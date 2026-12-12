@@ -1,5 +1,5 @@
 "use client";
-import { CircleAlert, FileUp, Lightbulb, Lock, PlugZap, RefreshCw, Save, ShieldCheck, Trash2, Unplug, WifiOff } from "lucide-react";
+import { CircleAlert, FileUp, ImageUp, Lightbulb, Lock, PlugZap, RefreshCw, Save, ShieldCheck, Trash2, Unplug, WifiOff } from "lucide-react";
 import Link from "next/link";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
@@ -8,7 +8,8 @@ import { Alert, Badge, Card } from "@/components/ui/card";
 import { recordConnectEvent, saveConnectAsManual } from "@/features/connect/actions";
 import { demoGrades } from "@/lib/connect/demo";
 import { bookmarkletSource, EXCHANGE_MESSAGE, exchangeToRows, READY_MESSAGE, sanitizeSharedText } from "@/lib/connect/exchange";
-import { buildAuthorizeUrl, fetchSenimGrades, pkceChallenge, randomToken, SenimError, type SenimConfig } from "@/lib/connect/senim";
+import { extractGrades } from "@/features/grades/import-actions";
+import { shrinkImage } from "@/lib/shrink-image";
 import { connectInsights, crossSourceDuplicates, isAlreadyManual, type ManualEntry } from "@/lib/connect/insights";
 import { groupEntries, MAX_JOURNAL_CHARS, readJournal } from "@/lib/connect/journal";
 import { CONNECT_IDLE_MS, CONNECT_PROVIDER_IDS, nextState, PROVIDERS, type Availability, type ConnectEvent, type ConnectProviderId, type ConnectState } from "@/lib/connect/providers";
@@ -24,9 +25,8 @@ const MARK_TONE: Record<number, string> = {
   2: "bg-danger-soft text-danger",
 };
 
-type Source = "import" | "demo" | "senim";
-const SOURCES: Source[] = ["senim", "import", "demo"];
-const SENIM_PKCE_KEY = "nis-connect-senim-pkce"; // state + verifier only, removed right after the callback
+type Source = "screenshot" | "import" | "demo";
+const SOURCES: Source[] = ["screenshot", "import", "demo"];
 type Row = ParsedGrade & { uid: number; pick: boolean; source: Source };
 type Loaded = { rows: Row[]; fetchedAt: Date };
 
@@ -47,7 +47,7 @@ export function NisConnect({
   mySchoolId,
   manual,
   defaultQuarter,
-  senim,
+  ai,
 }: {
   refs: SubjectNames[];
   subjects: { id: string; name: string }[];
@@ -56,8 +56,8 @@ export function NisConnect({
   mySchoolId: string | null;
   manual: ManualEntry[];
   defaultQuarter: number;
-  /** Senim endpoints, only when the provider is available. */
-  senim?: SenimConfig | null;
+  /** Screenshot recognition: a vision model is configured and the student agreed to AI processing. */
+  ai: { ready: boolean; consent: boolean };
 }) {
   const t = useTranslations("grades.connect");
   const tg = useTranslations("grades");
@@ -82,6 +82,7 @@ export function NisConnect({
   const school = schools.find((s) => s.id === schoolId);
   const connected = CONNECT_PROVIDER_IDS.filter((p) => states[p] && states[p] !== "not_connected" && states[p] !== "expired");
   const hasData = Object.keys(loaded).length > 0;
+  const connectedImport = connected.includes("import");
 
   const send = useCallback(
     (p: ConnectProviderId, e: ConnectEvent) => setStates((m) => ({ ...m, [p]: nextState(m[p] ?? "not_connected", availability[p], e, PROVIDERS[p].needsNetwork) })),
@@ -127,10 +128,10 @@ export function NisConnect({
       setExpired(true);
       setStates((m) => {
         const next = { ...m };
-        for (const p of sources) next[p] = nextState(m[p] ?? "ready", availability[p], { type: "timeout" }, false);
+        for (const p of [...new Set(sources.map((x) => (x === "screenshot" ? "import" : x)))] as ConnectProviderId[]) next[p] = nextState(m[p] ?? "ready", availability[p], { type: "timeout" }, false);
         return next;
       });
-      for (const p of sources) void recordConnectEvent(p, "expired");
+      for (const p of sources) void recordConnectEvent(p === "screenshot" ? "import" : p, "expired");
     }
     const bump = () => {
       window.clearTimeout(timer);
@@ -145,46 +146,6 @@ export function NisConnect({
     };
   }, [hasData, loaded, dropAll, availability]);
 
-  // Back from Senim: code in the URL fragment (or query), exchanged in the browser, never stored.
-  const senimHandled = useRef(false);
-  useEffect(() => {
-    if (senimHandled.current) return;
-    const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
-    const code = params.get("code");
-    const state = params.get("state");
-    const oauthError = params.get("error");
-    if (!code && !oauthError) return;
-    senimHandled.current = true;
-    queueMicrotask(() => handleSenimReturn(code, state, oauthError));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  function handleSenimReturn(code: string | null, state: string | null, oauthError: string | null) {
-    const saved = sessionStorage.getItem(SENIM_PKCE_KEY);
-    sessionStorage.removeItem(SENIM_PKCE_KEY);
-    window.history.replaceState(null, "", "/grades?mode=connect");
-    const pkce = saved ? (JSON.parse(saved) as { state: string; verifier: string }) : null;
-    setConsent(true);
-    if (!senim || !pkce || !code || pkce.state !== state) {
-      if (senim) send("senim", { type: "connect" });
-      send("senim", { type: "fail", reason: oauthError === "access_denied" ? "expired" : "unavailable" });
-      setError(t(oauthError === "access_denied" ? "senimDenied" : "senimFailed"));
-      return;
-    }
-    send("senim", { type: "connect" });
-    send("senim", { type: "fetch" });
-    fetchSenimGrades(senim, code, pkce.verifier, redirectUri())
-      .then((data) => {
-        if (data.quarter) setQuarter(data.quarter);
-        load("senim", exchangeToRows(data, refs) ?? []);
-      })
-      .catch((e: unknown) => {
-        const reason = e instanceof SenimError && e.reason === "expired" ? "expired" : "unavailable";
-        send("senim", { type: "fail", reason });
-        setError(t(reason === "expired" ? "senimExpired" : "senimFailed"));
-        void recordConnectEvent("senim", reason === "expired" ? "expired" : "unavailable");
-      });
-  }
 
   // Opened by the journal bookmarklet (or a source's "share" button): receive the student's own grades by postMessage.
   const pendingShare = useRef<string | null>(null);
@@ -229,14 +190,12 @@ export function NisConnect({
       return;
     }
     send(p, { type: "connect" });
-    if (p === "senim") void startSenim();
   }
 
   function agree() {
     setConsent(true);
     if (askConsentFor) {
       send(askConsentFor, { type: "connect" });
-      if (askConsentFor === "senim") void startSenim();
     }
     if (pendingShare.current) {
       const text = pendingShare.current;
@@ -247,14 +206,6 @@ export function NisConnect({
     setAskConsentFor(null);
   }
 
-  /** "Подключить Senim": the student signs in on Senim's own page (OAuth 2.0 + PKCE). */
-  async function startSenim() {
-    if (!senim) return;
-    const state = randomToken(16);
-    const verifier = randomToken(32);
-    sessionStorage.setItem(SENIM_PKCE_KEY, JSON.stringify({ state, verifier }));
-    window.location.assign(buildAuthorizeUrl(senim, redirectUri(), state, await pkceChallenge(verifier)));
-  }
 
   function disconnect(p: ConnectProviderId) {
     send(p, { type: "disconnect" });
@@ -262,6 +213,7 @@ export function NisConnect({
       setLoaded((m) => {
         const next = { ...m };
         delete next[p];
+        if (p === "import") delete next.screenshot;
         return next;
       });
       if (p === "import") setText("");
@@ -275,7 +227,9 @@ export function NisConnect({
     dropAll();
   }
 
-  function load(p: Source, parsed: ParsedGrade[]) {
+  function load(source: Source, parsed: ParsedGrade[]) {
+    // A screenshot is part of the Import provider; it only gets its own label.
+    const p: ConnectProviderId = source === "screenshot" ? "import" : source;
     send(p, { type: "fetch" });
     if (parsed.length === 0) {
       send(p, { type: "empty" });
@@ -285,10 +239,53 @@ export function NisConnect({
       return;
     }
     setError(null);
-    setLoaded((m) => ({ ...m, [p]: { fetchedAt: new Date(), rows: parsed.map((g) => ({ ...g, uid: ++uid.current, pick: false, source: p })) } }));
+    setLoaded((m) => ({ ...m, [source]: { fetchedAt: new Date(), rows: parsed.map((g) => ({ ...g, uid: ++uid.current, pick: false, source })) } }));
     send(p, { type: "success" });
     void recordConnectEvent(p, "ok");
   }
+
+
+  /** Screenshot → vision model (through the NIS Pulse server, nothing stored) → rows the student can fix. */
+  const shotInput = useRef<HTMLInputElement>(null);
+  const [reading, setReading] = useState(false);
+  async function onShot(f: File | undefined | null) {
+    if (shotInput.current) shotInput.current.value = "";
+    if (!f || !f.type.startsWith("image/")) return;
+    setError(null);
+    setReading(true);
+    send("import", { type: "fetch" });
+    try {
+      const form = new FormData();
+      form.set("quarter", String(quarter));
+      form.set("file", await shrinkImage(f));
+      const res = await extractGrades(form).catch(() => ({ ok: false as const, error: "network" }));
+      if (!res.ok) {
+        send("import", { type: "empty" });
+        send("import", { type: "connect" });
+        setError(t(res.error === "nothing_found" ? "shotNothing" : res.error === "ai_not_configured" ? "shotAiOff" : res.error === "no_consent" ? "shotNoConsent" : "shotFailed"));
+        void recordConnectEvent("import", res.error === "nothing_found" ? "empty" : "error");
+        return;
+      }
+      if (res.rows[0]) setQuarter(res.rows[0].quarter);
+      load("screenshot", res.rows.map((r) => ({ subjectId: r.subjectId, subjectText: r.subjectText, kind: r.kind, score: r.score, maxScore: r.maxScore, date: r.date, title: r.title })));
+    } finally {
+      setReading(false);
+    }
+  }
+
+  // Ctrl+V / ⌘V of a screenshot while Import is connected.
+  useEffect(() => {
+    if (!connectedImport || !ai.ready || !ai.consent) return;
+    const onPaste = (e: ClipboardEvent) => {
+      const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/"));
+      if (f) {
+        e.preventDefault();
+        void onShot(f);
+      }
+    };
+    window.addEventListener("paste", onPaste);
+    return () => window.removeEventListener("paste", onPaste);
+  });
 
   async function onFile(f: File | undefined) {
     if (!f) return;
@@ -334,7 +331,7 @@ export function NisConnect({
         setConfirmSave(false);
         setUnderstood(false);
         for (const r of picked) patch(r.uid, { pick: false });
-        for (const s of sources) void recordConnectEvent(s, "saved_manual");
+        for (const s of sources) void recordConnectEvent(s === "screenshot" ? "import" : s, "saved_manual");
       } else setSaveMsg(t("saveFailed"));
     });
   }
@@ -429,6 +426,37 @@ export function NisConnect({
 
       {connected.includes("import") && (
         <Card className="flex flex-col gap-3">
+          <div
+            className="flex flex-col gap-2 rounded-field border-2 border-dashed border-accent/60 bg-accent-soft/20 p-4"
+            data-testid="connect-shot"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              if (ai.ready && ai.consent) void onShot(e.dataTransfer.files[0]);
+            }}
+          >
+            <h3 className="flex items-center gap-2 font-semibold text-text">
+              <ImageUp className="size-5 text-accent-ink" aria-hidden />
+              {t("shotTitle")}
+            </h3>
+            <p className="text-sm text-muted">{t("shotText")}</p>
+            {!ai.ready ? (
+              <Alert tone="warning">{t("shotAiOff")}</Alert>
+            ) : !ai.consent ? (
+              <Alert tone="warning">
+                {t("shotNoConsent")} <Link href="/profile" className="font-semibold underline">{t("toProfile")}</Link>
+              </Alert>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => shotInput.current?.click()} loading={reading} data-testid="connect-shot-pick">
+                  <ImageUp className="size-4" aria-hidden />
+                  {reading ? t("shotReading") : t("shotPick")}
+                </Button>
+                <input ref={shotInput} type="file" accept="image/*" className="sr-only" aria-label={t("shotPick")} data-testid="connect-shot-file" onChange={(e) => onShot(e.target.files?.[0])} />
+              </div>
+            )}
+            <p className="text-xs text-muted">{t("shotPrivacy")}</p>
+          </div>
           <div className="flex flex-col gap-2 rounded-field border border-accent/40 bg-accent-soft/20 p-3" data-testid="bookmarklet">
             <h3 className="font-semibold text-text">{t("bookmarkletTitle")}</h3>
             <p className="text-sm text-muted">{t("bookmarkletText")}</p>
@@ -487,8 +515,8 @@ export function NisConnect({
               <span key={s} className="inline-flex flex-wrap items-center gap-2 text-sm text-muted">
                 <Badge tone={s === "demo" ? "warning" : "accent"}>{sourceLabel(s)}</Badge>
                 {t("fetchedAt", { time: loaded[s]!.fetchedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}
-                {s !== "import" && (
-                  <button type="button" onClick={() => (s === "demo" ? load("demo", demoGrades(subjects)) : void startSenim())} aria-label={t("refresh")} className="rounded-control p-1 hover:text-text">
+                {s === "demo" && (
+                  <button type="button" onClick={() => load("demo", demoGrades(subjects))} aria-label={t("refresh")} className="rounded-control p-1 hover:text-text">
                     <RefreshCw className="size-4" aria-hidden />
                   </button>
                 )}
@@ -540,7 +568,7 @@ export function NisConnect({
                         <span className="text-muted">/</span>
                         <NumInput value={r.maxScore} onChange={(v) => patch(r.uid, { maxScore: v })} label={tg("fields.maxScore")} />
                         {r.title && <span className="text-xs text-muted">{r.title}</span>}
-                        <Badge tone={r.source === "demo" ? "warning" : r.source === "senim" ? "accent" : "neutral"}>{t(`sourceShort.${r.source}`)}</Badge>
+                        <Badge tone={r.source === "demo" ? "warning" : r.source === "screenshot" ? "accent" : "neutral"}>{t(`sourceShort.${r.source}`)}</Badge>
                         {dup && <Badge tone="neutral">{t("alreadyManual")}</Badge>}
                         <button type="button" onClick={() => removeRow(r.uid)} aria-label={t("removeRow")} className="ml-auto rounded-control p-1 text-muted hover:text-danger">
                           <Trash2 className="size-4" aria-hidden />
@@ -612,10 +640,6 @@ export function NisConnect({
       )}
     </div>
   );
-}
-
-function redirectUri() {
-  return `${window.location.origin}/grades?mode=connect`;
 }
 
 function QuarterSelect({ value, onChange, label, format }: { value: number; onChange: (n: number) => void; label: string; format: (n: number) => string }) {
