@@ -2,7 +2,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runAsUser } from "@/db/rls";
-import { aiConversations, aiMemories, aiMessages, gradeEntries, gradeTargets, homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
+import { assessments, materials, prepTopics, aiConversations, aiMemories, aiMessages, gradeEntries, gradeTargets, homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
 import { APP_URL, connect, createUser, hasDb, OWNER_URL, resetDatabase } from "./setup";
 
 describe.skipIf(!hasDb)("schedule row-level security", () => {
@@ -104,5 +104,18 @@ describe.skipIf(!hasDb)("schedule row-level security", () => {
       expect(await runAsUser(app.db, bob, (tx) => tx.select().from(table))).toHaveLength(0);
     }
     await expect(runAsUser(app.db, bob, (tx) => tx.insert(aiMessages).values({ conversationId: conv.id, userId: bob, role: "assistant", text: "x" }))).rejects.toThrow();
+  });
+
+  it("class materials are shared with the class, personal ones and prep topics stay private", async () => {
+    await expect(runAsUser(app.db, alice, (tx) => tx.insert(materials).values({ classId: classA, subjectId, title: "x", type: "theory" }))).rejects.toThrow();
+    await runAsUser(app.db, editor, (tx) => tx.insert(materials).values({ classId: classA, subjectId, title: "class notes", type: "notes" }));
+    await runAsUser(app.db, alice, (tx) => tx.insert(materials).values({ userId: alice, subjectId, title: "my link", type: "video", url: "https://example.com" }));
+    expect((await runAsUser(app.db, alice, (tx) => tx.select().from(materials))).map((m) => m.title).sort()).toEqual(["class notes", "my link"]);
+    expect(await runAsUser(app.db, bob, (tx) => tx.select().from(materials))).toHaveLength(0);
+    expect(await runAsUser(app.db, editor, (tx) => tx.select().from(materials))).toHaveLength(1);
+    expect(await runAsUser(app.db, alice, (tx) => tx.delete(materials).where(eq(materials.title, "class notes")).returning())).toHaveLength(0);
+    const [a] = await owner.db.insert(assessments).values({ classId: classA, subjectId, kind: "soch", date: "2026-12-24" }).returning();
+    await runAsUser(app.db, alice, (tx) => tx.insert(prepTopics).values({ userId: alice, assessmentId: a.id, title: "Оптика" }));
+    expect(await runAsUser(app.db, editor, (tx) => tx.select().from(prepTopics))).toHaveLength(0);
   });
 });

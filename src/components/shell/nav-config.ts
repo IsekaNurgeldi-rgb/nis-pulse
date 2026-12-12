@@ -40,7 +40,7 @@ export const NAV: Record<SectionKey, NavItem> = {
   grades: { key: "grades", href: "/grades", icon: ChartLine, stage: null },
   ai: { key: "ai", href: "/ai", icon: Sparkles, stage: null },
   diary: { key: "diary", href: "/diary", icon: NotebookPen, stage: 6 },
-  prepare: { key: "prepare", href: "/prepare", icon: GraduationCap, stage: 5 },
+  prepare: { key: "prepare", href: "/prepare", icon: GraduationCap, stage: null },
   focus: { key: "focus", href: "/focus", icon: Sprout, stage: 7 },
   tasks: { key: "tasks", href: "/tasks", icon: ListChecks, stage: null },
   weekly: { key: "weekly", href: "/weekly", icon: ChartNoAxesColumn, stage: 8 },

@@ -63,3 +63,37 @@ test("Pulse AI page is honest without a model key and asks for consent", async (
   await page.getByRole("button", { name: "Запомнить" }).click();
   await expect(page.getByText("Хочу 5 по физике", { exact: true })).toBeVisible();
 });
+
+test("exam mode: upcoming SAT, topics, personal material, honest AI and video states", async ({ page, isMobile }) => {
+  test.skip(isMobile || !process.env.DATABASE_OWNER_URL, "desktop only, needs database access");
+  const email = uniqueEmail("prep");
+  await signUp(page, "Подготовка", email);
+  await completeOnboarding(page, "Ж");
+  const pool = new Pool({ connectionString: process.env.DATABASE_OWNER_URL, max: 1 });
+  try {
+    await pool.query(
+      `insert into assessments (id, class_id, subject_id, kind, date, title, quarter)
+       select gen_random_uuid(), p.class_id, (select id from subjects where code = 'physics'), 'soch', current_date + 5, 'Оптика', 2
+       from users u join user_profiles p on p.user_id = u.id where u.email = $1`,
+      [email],
+    );
+  } finally {
+    await pool.end();
+  }
+  await page.goto("/prepare");
+  await page.getByRole("link", { name: /Физика/ }).first().click();
+  await expect(page.getByRole("heading", { level: 1, name: "Физика" })).toBeVisible();
+  await expect(page.getByText("через 5 дн.")).toBeVisible();
+  await page.getByPlaceholder("Новая тема").fill("Линзы");
+  await page.getByRole("button", { name: "Добавить", exact: true }).click();
+  await expect(page.getByText("Линзы")).toBeVisible();
+  await page.getByRole("checkbox", { name: /Линзы/ }).click();
+  await expect(page.getByText("1 из 1")).toBeVisible();
+  await expect(page.getByText(/Генерация заданий заработает/)).toBeVisible();
+  await expect(page.getByRole("link", { name: /Искать на YouTube/ })).toHaveAttribute("href", /youtube\.com\/results/);
+  await page.getByRole("button", { name: "Добавить материал" }).click();
+  await page.getByLabel("Название").fill("Конспект по оптике");
+  await page.getByLabel("Ссылка (https)").fill("https://example.com/optics");
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  await expect(page.getByRole("link", { name: /Конспект по оптике/ })).toBeVisible();
+});
