@@ -33,3 +33,27 @@ export function isAlreadyManual(e: { subjectId: string | null; kind: "sor" | "so
     (m) => m.subjectId === e.subjectId && m.quarter === quarter && m.kind === e.kind && m.score === e.score && m.maxScore === e.maxScore && (m.date === null || e.date === null || m.date === e.date),
   );
 }
+
+/**
+ * Several sources can be connected at once. For each identical result (subject, type,
+ * score, maximum) the source that shows it most often is kept and the same result from
+ * other sources is not counted again. Repeats inside one source stay: two equal СОР
+ * scores are legitimate.
+ */
+export function crossSourceDuplicates<T extends { uid: number; source: string; subjectId: string | null; subjectText: string; kind: "sor" | "soch"; score: number; maxScore: number | null }>(rows: T[]): Set<number> {
+  const byKey = new Map<string, Map<string, T[]>>();
+  for (const r of rows) {
+    const k = `${r.subjectId ?? r.subjectText.toLowerCase()}|${r.kind}|${r.score}|${r.maxScore}`;
+    const bySource = byKey.get(k) ?? new Map<string, T[]>();
+    bySource.set(r.source, [...(bySource.get(r.source) ?? []), r]);
+    byKey.set(k, bySource);
+  }
+  const dup = new Set<number>();
+  for (const bySource of byKey.values()) {
+    if (bySource.size < 2) continue;
+    let winner: string | null = null;
+    for (const [src, list] of bySource) if (!winner || list.length > bySource.get(winner)!.length) winner = src;
+    for (const [src, list] of bySource) if (src !== winner) list.forEach((r) => dup.add(r.uid));
+  }
+  return dup;
+}

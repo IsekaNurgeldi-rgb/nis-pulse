@@ -29,7 +29,14 @@ test("NIS Connect imports own grades temporarily and keeps manual grades intact"
   await page.getByTestId("connect-agree").click();
   await page.getByLabel("Скопированный журнал").fill("Математика СОР 1 — 17/20\nФизика СОР 2 — 6/10\nФизика СОЧ 12/30");
   await page.getByTestId("connect-read").click();
-  await expect(page.getByTestId("connect-state")).toHaveText("Данные получены");
+  await expect(page.getByTestId("provider-import")).toContainText("Данные получены");
+  // A second source at the same time.
+  await page.getByTestId("connect-demo").click();
+  await page.getByTestId("connect-demo-load").click();
+  await expect(page.getByTestId("connect-state")).toHaveText("Подключено источников: 2");
+  await expect(page.getByText("Демонстрационные данные")).toBeVisible();
+  await page.getByTestId("disconnect-demo").click();
+  await expect(page.getByText("Демонстрационные данные")).toHaveCount(0);
   const result = page.getByTestId("connect-result");
   await expect(result.getByRole("heading", { name: "Физика" })).toBeVisible();
   await expect(page.getByText("Импортировано пользователем · временно")).toBeVisible();
