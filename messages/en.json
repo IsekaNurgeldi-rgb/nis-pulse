@@ -1,0 +1,378 @@
+{
+  "meta": {
+    "description": "NIS Pulse: schedule, summative assessments, grades by the official NIS rules and a personal AI assistant for NIS students. An independent project, not an official NIS service."
+  },
+  "common": {
+    "classLabel": "Class {grade}{letter}"
+  },
+  "preferences": {
+    "language": "Interface language",
+    "theme": "Theme",
+    "themes": {
+      "light": "Light",
+      "dark": "Dark",
+      "system": "System"
+    }
+  },
+  "landing": {
+    "eyebrow": "For students of Nazarbayev Intellectual Schools",
+    "title": "All of school in one calm place",
+    "subtitle": "Lesson schedule, SAU and SAT dates, grades by the official NIS rules, a personal AI assistant and Focus Garden for deep work. No noise, no needless notifications.",
+    "ctaSignUp": "Create account",
+    "ctaSignIn": "Sign in",
+    "features": {
+      "schedule": {
+        "title": "Schedule, SAU and SAT",
+        "text": "Your class schedule comes from the school’s official sources. No need to type it in yourself."
+      },
+      "grades": {
+        "title": "Grades by NIS rules",
+        "text": "An exact quarter grade and the score you need on the SAT. Calculated by code, not guesswork."
+      },
+      "ai": {
+        "title": "Personal AI assistant",
+        "text": "Knows your schedule and grades, but sees only your data and only with your consent."
+      },
+      "focus": {
+        "title": "Focus Garden",
+        "text": "A focus timer that grows your tree. Breaks never take anything away."
+      }
+    },
+    "independent": "An independent project. Not an official NIS service.",
+    "privacyLink": "Privacy"
+  },
+  "auth": {
+    "sign-in": {
+      "title": "Welcome back",
+      "subtitle": "Sign in to continue.",
+      "submit": "Sign in",
+      "switchPrompt": "No account yet?",
+      "switchLink": "Create one"
+    },
+    "sign-up": {
+      "title": "Create your account",
+      "subtitle": "Takes less than a minute. You will pick your school and class next.",
+      "submit": "Create account",
+      "switchPrompt": "Already have an account?",
+      "switchLink": "Sign in"
+    },
+    "name": "Name",
+    "nameHint": "What should we call you? No surname needed.",
+    "email": "Email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters. Do not reuse your school e-journal password.",
+    "google": "Continue with Google",
+    "resetUnavailable": "Password reset by email is not connected yet.",
+    "errors": {
+      "USER_ALREADY_EXISTS": "An account with this email already exists. Try signing in.",
+      "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password.",
+      "INVALID_EMAIL": "Check the email address.",
+      "PASSWORD_TOO_SHORT": "The password must be at least 8 characters.",
+      "PASSWORD_TOO_LONG": "The password is too long.",
+      "TOO_MANY_REQUESTS": "Too many attempts. Wait a minute and try again.",
+      "generic": "Something went wrong. Please try again.",
+      "network": "Can’t reach the server. Check your connection and try again."
+    }
+  },
+  "schoolClass": {
+    "city": "City",
+    "cityPlaceholder": "Choose a city",
+    "school": "School",
+    "schoolPlaceholder": "Choose a school",
+    "grade": "Grade",
+    "existingClasses": "Classes already on NIS Pulse",
+    "letter": "Class letter",
+    "letterOther": "Or another letter",
+    "letterHint": "One or two letters, for example A or B.",
+    "letterInvalid": "Letters only, two at most."
+  },
+  "onboarding": {
+    "metaTitle": "Set up your profile",
+    "progress": "Step {current} of {total}",
+    "steps": {
+      "about": {
+        "title": "Let’s get to know you",
+        "subtitle": "You can change your name and languages in your profile any time."
+      },
+      "school": {
+        "title": "Your school",
+        "subtitle": "We use it to find your class schedule and events."
+      },
+      "class": {
+        "title": "Your class",
+        "subtitle": "Pick your grade and class letter for this school year."
+      },
+      "goals": {
+        "title": "Study goals",
+        "subtitle": "Optional. For example: “Get a 5 on the physics SAT” or “Improve my English”."
+      },
+      "consents": {
+        "title": "One last step",
+        "subtitle": "A short note on how we handle your data."
+      }
+    },
+    "name": "Name",
+    "uiLocale": "Interface language",
+    "materialsLocale": "Study materials language",
+    "materialsLocaleHint": "Explanations, videos and tests will be in this language. It can differ from the interface language.",
+    "goalPlaceholder": "New goal",
+    "addGoal": "Add goal",
+    "removeGoal": "Remove goal",
+    "goalsEmpty": "No goals yet. You can skip this step.",
+    "age": {
+      "question": "How old are you?",
+      "minor": "Under 18",
+      "adult": "18 or older"
+    },
+    "parental": {
+      "label": "My parent or legal guardian knows about this sign-up and agrees",
+      "description": "Kazakhstan law requires parental consent for students under 18."
+    },
+    "terms": "I accept the <link>terms of use and privacy policy</link>",
+    "ai": {
+      "label": "Allow the AI assistant to work with my study data",
+      "description": "Optional. Data is sent to the AI model without your name, email or school. You can turn this off in your profile."
+    },
+    "back": "Back",
+    "next": "Next",
+    "skip": "Skip",
+    "finish": "Done",
+    "errors": {
+      "school_not_found": "School not found. Please choose it again.",
+      "grade_out_of_range": "This school has no such grade.",
+      "class_not_created": "Couldn’t save the class. Please try again.",
+      "invalid": "Check that every field is filled in.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "network": "Can’t reach the server. Check your connection and try again.",
+      "generic": "Couldn’t save. Please try again."
+    }
+  },
+  "nav": {
+    "label": "Main navigation",
+    "home": "Home",
+    "schedule": "Schedule",
+    "grades": "Grades",
+    "ai": "Pulse AI",
+    "diary": "Diary",
+    "prepare": "Test prep",
+    "focus": "Focus Garden",
+    "tasks": "Homework",
+    "weekly": "Weekly review",
+    "profile": "Profile",
+    "admin": "Administration",
+    "soon": "soon",
+    "groups": {
+      "study": "Study",
+      "tools": "Tools"
+    },
+    "short": {
+      "home": "Home",
+      "schedule": "Schedule",
+      "grades": "Grades",
+      "ai": "Pulse AI"
+    },
+    "more": "More",
+    "moreDescription": "Other sections and sign out",
+    "close": "Close",
+    "signOut": "Sign out"
+  },
+  "sections": {
+    "home": "Your school day.",
+    "schedule": "Lessons, SAU and SAT for your class from the school’s official sources.",
+    "grades": "Grades, charts and quarter forecasts by the NIS rules.",
+    "ai": "A personal assistant that knows your schedule and grades.",
+    "diary": "Personal notes, calendar and reminders you create yourself.",
+    "prepare": "Diagnostics, practice tests and mistake review before SAU and SAT.",
+    "focus": "A focus timer and a garden that grows with you.",
+    "tasks": "Class homework and personal tasks with deadlines.",
+    "weekly": "Your week in review: what went well and what needs attention.",
+    "profile": "Your data and settings.",
+    "admin": "Schools, classes, roles and the audit log."
+  },
+  "comingSoon": {
+    "title": "This section arrives in stage {stage}",
+    "description": "We are building NIS Pulse in stages. This section is still in development, so it is empty for now.",
+    "noFakeData": "We never show made-up data"
+  },
+  "states": {
+    "offline": "You are offline. Changes will not be saved until the connection is back.",
+    "errorTitle": "Something went wrong",
+    "errorDescription": "The page didn’t load. Your data is safe, please try again.",
+    "retry": "Try again",
+    "notFoundTitle": "Page not found",
+    "notFoundDescription": "The link may be outdated or have a typo.",
+    "toStart": "Go home"
+  },
+  "home": {
+    "greeting": {
+      "morning": "Good morning, {name}",
+      "day": "Good afternoon, {name}",
+      "evening": "Good evening, {name}",
+      "night": "Good night, {name}"
+    },
+    "classShort": "Class {label}",
+    "unverified": "Class awaiting confirmation",
+    "unverifiedHint": "This class is new on NIS Pulse. A school admin will confirm it.",
+    "today": {
+      "title": "Today",
+      "emptyTitle": "The schedule for {label} is not connected yet",
+      "emptyDescription": "A school admin will add it from the official source. You don’t need to enter it yourself."
+    },
+    "goals": {
+      "title": "My goals",
+      "edit": "Edit",
+      "emptyTitle": "No goals yet",
+      "emptyDescription": "Add a goal or two in your profile and the AI assistant will take them into account."
+    }
+  },
+  "profile": {
+    "title": "Profile",
+    "subtitle": "Only you can see your data. We don’t publish it or show it to other students.",
+    "account": "Account",
+    "name": "Name",
+    "email": "Email",
+    "save": "Save",
+    "saved": "Saved",
+    "change": "Change",
+    "cancel": "Cancel",
+    "schoolTitle": "School and class",
+    "classValue": "Class {label}",
+    "unverified": "Awaiting confirmation",
+    "classChangeNote": "After changing class, the schedule and events will be shown for the new class.",
+    "languageTitle": "Languages",
+    "uiLocale": "Interface language",
+    "materialsLocale": "Study materials language",
+    "materialsLocaleHint": "Explanations, videos and tests will be in this language.",
+    "appearance": "Appearance",
+    "goalsTitle": "Study goals",
+    "goalsDescription": "Up to 5 goals. The AI assistant will take them into account.",
+    "goalPlaceholder": "New goal",
+    "addGoal": "Add goal",
+    "removeGoal": "Remove goal",
+    "goalsEmpty": "No goals yet.",
+    "privacyTitle": "Data access",
+    "privacyDescription": "AI memory and history settings arrive together with Pulse AI.",
+    "aiConsent": {
+      "label": "The AI assistant may work with my study data",
+      "description": "We remove your name, email and school before anything is sent to the model. If you turn this off, AI features are unavailable."
+    },
+    "dataTitle": "My data",
+    "dataDescription": "Download everything NIS Pulse stores about you, or delete your account for good.",
+    "export": "Download my data",
+    "delete": {
+      "button": "Delete account",
+      "title": "Delete your account for good?",
+      "description": "Your profile, settings, consents and all personal data will be deleted right away. This cannot be undone.",
+      "word": "DELETE",
+      "prompt": "To confirm, type {word}",
+      "mismatch": "The word doesn’t match.",
+      "failed": "Couldn’t delete the account. Please try again.",
+      "cancel": "Cancel",
+      "confirm": "Delete for good"
+    },
+    "errors": {
+      "invalid": "Check what you entered.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "network": "Can’t reach the server. Please try again.",
+      "generic": "Couldn’t save. Please try again.",
+      "school_not_found": "School not found.",
+      "grade_out_of_range": "This school has no such grade.",
+      "class_not_created": "Couldn’t save the class."
+    }
+  },
+  "admin": {
+    "title": "Administration",
+    "subtitle": "Roles and the audit log. Student diaries, AI chats and grades are not available here.",
+    "schoolAdminSoon": "School admin tools arrive in stage 2",
+    "schoolAdminSoonDescription": "They will cover classes, schedule sources and import review.",
+    "grantTitle": "Grant a role",
+    "grantDescription": "The person must sign up first. Every action is written to the audit log.",
+    "email": "User email",
+    "role": "Role",
+    "school": "School",
+    "schoolPlaceholder": "Choose a school",
+    "class": "Class",
+    "classPlaceholder": "Choose a class",
+    "noClasses": "This school has no classes for the current year yet.",
+    "grant": "Grant",
+    "granted": "Role granted",
+    "revoke": "Revoke role",
+    "revokeLabel": "Revoke role “{role}”",
+    "roles": {
+      "student": "Student",
+      "class_editor": "Class editor",
+      "school_admin": "School admin",
+      "platform_admin": "Platform admin"
+    },
+    "usersTitle": "Users ({total})",
+    "usersPrivacy": "Only name, email, sign-up date and roles are shown.",
+    "searchPlaceholder": "Search by email or name",
+    "search": "Search",
+    "noUsers": "Nobody found",
+    "prev": "Previous",
+    "next": "Next",
+    "auditTitle": "Audit log",
+    "auditDescription": "Last 30 entries. Entries cannot be edited or deleted.",
+    "auditEmpty": "No entries yet",
+    "system": "system",
+    "actions": {
+      "role": {
+        "grant": "Role granted",
+        "revoke": "Role revoked"
+      },
+      "account": {
+        "delete": "Account deleted"
+      }
+    },
+    "errors": {
+      "forbidden": "Not enough permissions.",
+      "invalid": "Check the form fields.",
+      "user_not_found": "No user with this email.",
+      "already_granted": "This role is already granted.",
+      "not_found": "The role was already revoked.",
+      "self_revoke": "You can’t revoke your own platform admin role.",
+      "network": "Can’t reach the server.",
+      "generic": "Something went wrong. Please try again."
+    }
+  },
+  "privacy": {
+    "title": "Privacy",
+    "updated": "Version of 12 December 2026",
+    "back": "Back",
+    "intro": "NIS Pulse is an independent project for NIS students. It is not an official service of AEO “Nazarbayev Intellectual Schools”. Here is, in plain words, what data we keep and why.",
+    "sections": {
+      "collect": {
+        "title": "What we keep",
+        "text": "Your name, email, city, school, class, languages and the goals you enter yourself. Later, the grades, homework and notes you add. Your password is stored only as a secure hash. We never ask for your school e-journal password."
+      },
+      "why": {
+        "title": "Why",
+        "text": "Only to show your schedule, calculate grades and give advice. We don’t sell data, show ads or track you in secret. We collect no biometrics."
+      },
+      "access": {
+        "title": "Who can see it",
+        "text": "Only you can see your personal data. Access is checked both in the code and in the database itself. Admins manage schools and roles but cannot see your diary, AI chats or AI memory."
+      },
+      "ai": {
+        "title": "AI assistant",
+        "text": "The AI works with your study data only with separate consent. We remove your name, email and school before anything is sent to the model. The model runs at a provider outside Kazakhstan, so this is a cross-border data transfer. AI advice is a recommendation only."
+      },
+      "storage": {
+        "title": "Where data is stored",
+        "text": "Before launching with real students, the database will move to servers in Kazakhstan, as the Law on Personal Data and Its Protection requires."
+      },
+      "minors": {
+        "title": "Students under 18",
+        "text": "Signing up requires consent from a parent or legal guardian."
+      },
+      "rights": {
+        "title": "Your rights",
+        "text": "In your profile you can download all your data and delete your account. Deletion erases personal data immediately; it disappears from backups when their retention period ends."
+      },
+      "contact": {
+        "title": "Contact",
+        "text": "The personal data operator and a contact address will be listed here before launching with real students."
+      }
+    }
+  }
+}

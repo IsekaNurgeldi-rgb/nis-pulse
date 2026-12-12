@@ -1,0 +1,144 @@
+@import "tailwindcss";
+
+/* Dark theme is a class on <html>, set by next-themes. */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Fresh Green design tokens (ТЗ 3.1). Green is for accents, active states,
+ * progress and nature graphics; surfaces stay white or very light.
+ * accent-ink is a darker green used only for small text on light surfaces,
+ * where #8DC63F alone would fail WCAG contrast.
+ */
+:root {
+  --bg: #f5f8f2;
+  --surface: #ffffff;
+  --surface-2: #f9fbf7;
+  --text: #1f2937;
+  --muted: #68736a;
+  --border: #e2e6de;
+  --border-strong: #cfd6c8;
+  --accent: #8dc63f;
+  --accent-hover: #7fb735;
+  --accent-2: #b5d88c;
+  --accent-soft: #e3efce;
+  --accent-ink: #4b7a17;
+  --on-accent: #17210c;
+  --danger: #c23b3b;
+  --danger-soft: #fbeaea;
+  --warning: #9a6a00;
+  --warning-soft: #fbf3dc;
+  --ring: rgba(141, 198, 63, 0.45);
+  --shadow-sm: 0 1px 2px rgba(31, 41, 55, 0.04), 0 1px 1px rgba(31, 41, 55, 0.03);
+  --shadow-md: 0 8px 24px -12px rgba(31, 41, 55, 0.14);
+  color-scheme: light;
+}
+
+.dark {
+  --bg: #151719;
+  --surface: #1d2023;
+  --surface-2: #23272a;
+  --text: #e8ebe6;
+  --muted: #9ba49c;
+  --border: #2e3337;
+  --border-strong: #3b4146;
+  --accent: #8dc63f;
+  --accent-hover: #9dd350;
+  --accent-2: #6f9a35;
+  --accent-soft: rgba(141, 198, 63, 0.14);
+  --accent-ink: #a9d46a;
+  --on-accent: #142008;
+  --danger: #f07a7a;
+  --danger-soft: rgba(240, 122, 122, 0.12);
+  --warning: #e3b553;
+  --warning-soft: rgba(227, 181, 83, 0.12);
+  --ring: rgba(141, 198, 63, 0.5);
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-text: var(--text);
+  --color-muted: var(--muted);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-accent: var(--accent);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-2: var(--accent-2);
+  --color-accent-soft: var(--accent-soft);
+  --color-accent-ink: var(--accent-ink);
+  --color-on-accent: var(--on-accent);
+  --color-danger: var(--danger);
+  --color-danger-soft: var(--danger-soft);
+  --color-warning: var(--warning);
+  --color-warning-soft: var(--warning-soft);
+  --color-ring: var(--ring);
+
+  --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
+
+  --radius-control: 14px;
+  --radius-card: 20px;
+  --radius-field: 16px;
+
+  --shadow-card: var(--shadow-sm);
+  --shadow-pop: var(--shadow-md);
+
+  --ease-out-soft: cubic-bezier(0.22, 1, 0.36, 1);
+
+  --animate-fade-up: fade-up 360ms var(--ease-out-soft) both;
+  --animate-fade-in: fade-in 240ms ease-out both;
+  --animate-sheet-up: sheet-up 320ms var(--ease-out-soft) both;
+
+  @keyframes fade-up {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: none; }
+  }
+  @keyframes fade-in {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes sheet-up {
+    from { transform: translateY(100%); }
+    to { transform: none; }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-rendering: optimizeLegibility;
+  }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: var(--accent-soft);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 1ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+@utility capitalize-first {
+  &::first-letter {
+    text-transform: uppercase;
+  }
+}

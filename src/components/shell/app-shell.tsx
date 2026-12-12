@@ -1,0 +1,191 @@
+"use client";
+import { Ellipsis, LogOut, X } from "lucide-react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { useTranslations } from "next-intl";
+import { Dialog } from "radix-ui";
+import { useState, type ReactNode } from "react";
+import { Logo } from "@/components/logo";
+import { OfflineBanner } from "@/components/offline-banner";
+import { authClient } from "@/lib/auth-client";
+import { cn } from "@/lib/utils";
+import { BOTTOM_BAR, isActive, MORE_SHEET, NAV, SIDEBAR_GROUPS, type SectionKey } from "./nav-config";
+
+function useSignOut() {
+  const router = useRouter();
+  return async () => {
+    await authClient.signOut();
+    router.replace("/");
+    router.refresh();
+  };
+}
+
+function SidebarLink({ k, pathname }: { k: SectionKey; pathname: string }) {
+  const t = useTranslations("nav");
+  const item = NAV[k];
+  const active = isActive(pathname, item.href);
+  const Icon = item.icon;
+  return (
+    <Link
+      href={item.href}
+      aria-current={active ? "page" : undefined}
+      className={cn(
+        "group flex items-center gap-3 rounded-control px-3 py-2.5 text-[14.5px] font-semibold transition-colors",
+        active ? "bg-accent-soft text-accent-ink" : "text-muted hover:bg-surface-2 hover:text-text",
+      )}
+    >
+      <Icon className={cn("size-[18px] shrink-0", active ? "text-accent-ink" : "text-muted group-hover:text-text")} aria-hidden />
+      <span className="min-w-0 flex-1 truncate">{t(k)}</span>
+      {item.stage !== null && <span className="text-[11px] font-semibold text-muted/80">{t("soon")}</span>}
+    </Link>
+  );
+}
+
+export function AppShell({
+  children,
+  userName,
+  classLabel,
+  showAdmin,
+}: {
+  children: ReactNode;
+  userName: string;
+  classLabel: string | null;
+  showAdmin: boolean;
+}) {
+  const pathname = usePathname();
+  const t = useTranslations("nav");
+  const signOut = useSignOut();
+  const [moreOpen, setMoreOpen] = useState(false);
+  const moreItems: SectionKey[] = showAdmin ? [...MORE_SHEET, "admin"] : MORE_SHEET;
+  const moreActive = moreItems.some((k) => isActive(pathname, NAV[k].href));
+
+  return (
+    <div className="min-h-dvh lg:flex">
+      {/* Desktop sidebar */}
+      <aside className="sticky top-0 hidden h-dvh w-64 shrink-0 flex-col border-r border-border bg-surface px-3 py-5 lg:flex">
+        <Link href="/home" className="mb-7 px-3">
+          <Logo />
+        </Link>
+        <nav aria-label={t("label")} className="flex flex-1 flex-col gap-6 overflow-y-auto">
+          {SIDEBAR_GROUPS.map((group) => (
+            <div key={group.label} className="flex flex-col gap-0.5">
+              <p className="px-3 pb-1.5 text-[11px] font-bold tracking-wider text-muted/80 uppercase">{t(`groups.${group.label}`)}</p>
+              {group.items.map((k) => (
+                <SidebarLink key={k} k={k} pathname={pathname} />
+              ))}
+            </div>
+          ))}
+        </nav>
+        <div className="flex flex-col gap-0.5 border-t border-border pt-3">
+          {showAdmin && <SidebarLink k="admin" pathname={pathname} />}
+          <SidebarLink k="profile" pathname={pathname} />
+          <button
+            type="button"
+            onClick={signOut}
+            className="flex items-center gap-3 rounded-control px-3 py-2.5 text-[14.5px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text"
+          >
+            <LogOut className="size-[18px]" aria-hidden />
+            {t("signOut")}
+          </button>
+          <div className="mt-3 px-3">
+            <p className="truncate text-sm font-bold text-text">{userName}</p>
+            {classLabel && <p className="truncate text-xs text-muted">{classLabel}</p>}
+          </div>
+        </div>
+      </aside>
+
+      {/* Phone top bar */}
+      <header className="sticky top-0 z-30 flex items-center justify-between border-b border-border bg-bg/90 px-5 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden">
+        <Link href="/home" className="py-3">
+          <Logo />
+        </Link>
+        <Link href="/profile" className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-sm font-extrabold text-accent-ink" aria-label={t("profile")}>
+          {userName.trim().charAt(0).toUpperCase() || "·"}
+        </Link>
+      </header>
+
+      <main className="min-w-0 flex-1 px-5 pt-6 pb-[calc(6rem+env(safe-area-inset-bottom))] sm:px-8 lg:px-10 lg:pt-10 lg:pb-12">
+        <div className="mx-auto w-full max-w-5xl">
+          <OfflineBanner />
+          {children}
+        </div>
+      </main>
+
+      {/* Phone bottom bar */}
+      <nav
+        aria-label={t("label")}
+        className="fixed inset-x-0 bottom-0 z-30 border-t border-border bg-surface/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+      >
+        <ul className="mx-auto grid max-w-md grid-cols-5">
+          {BOTTOM_BAR.map((k) => {
+            const item = NAV[k];
+            const active = isActive(pathname, item.href);
+            const Icon = item.icon;
+            return (
+              <li key={k}>
+                <Link
+                  href={item.href}
+                  aria-current={active ? "page" : undefined}
+                  className={cn(
+                    "flex flex-col items-center gap-1 py-2.5 text-[11px] font-semibold transition-colors",
+                    active ? "text-accent-ink" : "text-muted",
+                  )}
+                >
+                  <span className={cn("flex h-7 w-12 items-center justify-center rounded-full transition-colors", active && "bg-accent-soft")}>
+                    <Icon className="size-5" aria-hidden />
+                  </span>
+                  <span className="max-w-full truncate px-1">{t(`short.${k}`)}</span>
+                </Link>
+              </li>
+            );
+          })}
+          <li>
+            <Dialog.Root open={moreOpen} onOpenChange={setMoreOpen}>
+              <Dialog.Trigger
+                className={cn(
+                  "flex w-full flex-col items-center gap-1 py-2.5 text-[11px] font-semibold",
+                  moreActive ? "text-accent-ink" : "text-muted",
+                )}
+              >
+                <span className={cn("flex h-7 w-12 items-center justify-center rounded-full", moreActive && "bg-accent-soft")}>
+                  <Ellipsis className="size-5" aria-hidden />
+                </span>
+                {t("more")}
+              </Dialog.Trigger>
+              <Dialog.Portal>
+                <Dialog.Overlay className="fixed inset-0 z-40 animate-fade-in bg-black/30" />
+                <Dialog.Content className="fixed inset-x-0 bottom-0 z-50 max-h-[85dvh] animate-sheet-up overflow-y-auto rounded-t-[24px] bg-surface px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-pop outline-none">
+                  <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-border-strong" aria-hidden />
+                  <div className="mb-2 flex items-center justify-between px-2">
+                    <Dialog.Title className="text-base font-bold text-text">{t("more")}</Dialog.Title>
+                    <Dialog.Close className="rounded-lg p-1.5 text-muted hover:text-text" aria-label={t("close")}>
+                      <X className="size-5" />
+                    </Dialog.Close>
+                  </div>
+                  <Dialog.Description className="sr-only">{t("moreDescription")}</Dialog.Description>
+                  <ul className="flex flex-col gap-0.5" onClick={() => setMoreOpen(false)}>
+                    {moreItems.map((k) => (
+                      <li key={k}>
+                        <SidebarLink k={k} pathname={pathname} />
+                      </li>
+                    ))}
+                    <li>
+                      <button
+                        type="button"
+                        onClick={signOut}
+                        className="flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-[14.5px] font-semibold text-muted hover:bg-surface-2 hover:text-text"
+                      >
+                        <LogOut className="size-[18px]" aria-hidden />
+                        {t("signOut")}
+                      </button>
+                    </li>
+                  </ul>
+                </Dialog.Content>
+              </Dialog.Portal>
+            </Dialog.Root>
+          </li>
+        </ul>
+      </nav>
+    </div>
+  );
+}
