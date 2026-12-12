@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Alert, Badge, Card } from "@/components/ui/card";
 import { recordConnectEvent, saveConnectAsManual } from "@/features/connect/actions";
 import { demoGrades } from "@/lib/connect/demo";
-import { connectInsights, isAlreadyManual, type ManualEntry } from "@/lib/connect/insights";
+import { connectInsights, crossSourceDuplicates, isAlreadyManual, type ManualEntry } from "@/lib/connect/insights";
 import { groupEntries, MAX_JOURNAL_CHARS, readJournal } from "@/lib/connect/journal";
 import { CONNECT_IDLE_MS, CONNECT_PROVIDER_IDS, nextState, PROVIDERS, type Availability, type ConnectEvent, type ConnectProviderId, type ConnectState } from "@/lib/connect/providers";
 import type { Mark } from "@/lib/grades/nis";
@@ -22,16 +22,18 @@ const MARK_TONE: Record<number, string> = {
   2: "bg-danger-soft text-danger",
 };
 
-type Row = ParsedGrade & { uid: number; pick: boolean };
-type Session = { provider: "import" | "demo"; quarter: number; rows: Row[]; fetchedAt: Date };
+type Source = "import" | "demo";
+type Row = ParsedGrade & { uid: number; pick: boolean; source: Source };
+type Loaded = { rows: Row[]; fetchedAt: Date };
 
 export type SchoolOption = { id: string; name: string; source: "none" | "official_nis" | "senim"; status: "not_verified" | "awaiting_permission" | "verified" | "disabled" };
 
 /**
- * Mode B — NIS Connect. Zero retention: results live only in this component's memory.
- * They are never sent to the server (except an explicit, confirmed copy into manual grades),
- * never written to localStorage / IndexedDB / Cache API, and are dropped on disconnect,
- * leaving the page, reload, sign-out or 30 minutes of inactivity.
+ * Mode B — NIS Connect. Several sources can be connected at the same time; each one
+ * connects and disconnects on its own. Zero retention: results live only in this
+ * component's memory. They are never sent to the server (except an explicit, confirmed
+ * copy into manual grades), never written to localStorage / IndexedDB / Cache API, and
+ * are dropped on disconnect, leaving the page, reload, sign-out or 30 minutes of inactivity.
  */
 export function NisConnect({
   refs,
@@ -53,14 +55,15 @@ export function NisConnect({
   const t = useTranslations("grades.connect");
   const tg = useTranslations("grades");
   const [schoolId, setSchoolId] = useState(mySchoolId ?? schools[0]?.id ?? "");
-  const [provider, setProvider] = useState<ConnectProviderId | null>(null);
-  const [state, setState] = useState<ConnectState>("not_connected");
+  const [states, setStates] = useState<Partial<Record<ConnectProviderId, ConnectState>>>({});
   const [consent, setConsent] = useState(false);
+  const [askConsentFor, setAskConsentFor] = useState<ConnectProviderId | null>(null);
   const [text, setText] = useState("");
   const [quarter, setQuarter] = useState(defaultQuarter);
-  const [session, setSession] = useState<Session | null>(null);
+  const [loaded, setLoaded] = useState<Partial<Record<Source, Loaded>>>({});
   const [error, setError] = useState<string | null>(null);
   const [online, setOnline] = useState(true);
+  const [expired, setExpired] = useState(false);
   const [showInsights, setShowInsights] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
   const [understood, setUnderstood] = useState(false);
@@ -70,17 +73,16 @@ export function NisConnect({
   const uid = useRef(0);
   const names = useMemo(() => new Map(subjects.map((s) => [s.id, s.name])), [subjects]);
   const school = schools.find((s) => s.id === schoolId);
+  const connected = CONNECT_PROVIDER_IDS.filter((p) => states[p] && states[p] !== "not_connected" && states[p] !== "expired");
+  const hasData = Object.keys(loaded).length > 0;
 
   const send = useCallback(
-    (e: ConnectEvent, p: ConnectProviderId | null = provider) => {
-      if (!p) return;
-      setState((s) => nextState(s, availability[p], e, PROVIDERS[p].needsNetwork));
-    },
-    [availability, provider],
+    (p: ConnectProviderId, e: ConnectEvent) => setStates((m) => ({ ...m, [p]: nextState(m[p] ?? "not_connected", availability[p], e, PROVIDERS[p].needsNetwork) })),
+    [availability],
   );
 
-  const drop = useCallback(() => {
-    setSession(null);
+  const dropAll = useCallback(() => {
+    setLoaded({});
     setText("");
     setShowInsights(false);
     setConfirmSave(false);
@@ -93,7 +95,11 @@ export function NisConnect({
     const update = () => {
       const on = navigator.onLine;
       setOnline(on);
-      send({ type: on ? "online" : "offline" });
+      setStates((m) => {
+        const next = { ...m };
+        for (const p of Object.keys(m) as ConnectProviderId[]) next[p] = nextState(m[p]!, availability[p], { type: on ? "online" : "offline" }, PROVIDERS[p].needsNetwork);
+        return next;
+      });
     };
     update();
     window.addEventListener("online", update);
@@ -102,16 +108,22 @@ export function NisConnect({
       window.removeEventListener("online", update);
       window.removeEventListener("offline", update);
     };
-  }, [send]);
+  }, [availability]);
 
-  // Session expiry: transient data disappears after inactivity.
+  // Session expiry: all temporary data disappears after inactivity.
   useEffect(() => {
-    if (!session) return;
+    if (!hasData) return;
+    const sources = Object.keys(loaded) as Source[];
     let timer = window.setTimeout(expire, CONNECT_IDLE_MS);
     function expire() {
-      drop();
-      send({ type: "timeout" });
-      void recordConnectEvent(session!.provider, "expired");
+      dropAll();
+      setExpired(true);
+      setStates((m) => {
+        const next = { ...m };
+        for (const p of sources) next[p] = nextState(m[p] ?? "ready", availability[p], { type: "timeout" }, false);
+        return next;
+      });
+      for (const p of sources) void recordConnectEvent(p, "expired");
     }
     const bump = () => {
       window.clearTimeout(timer);
@@ -124,34 +136,56 @@ export function NisConnect({
       window.removeEventListener("pointerdown", bump);
       window.removeEventListener("keydown", bump);
     };
-  }, [session, drop, send]);
+  }, [hasData, loaded, dropAll, availability]);
 
-  function choose(p: ConnectProviderId) {
-    drop();
+  function connectProvider(p: ConnectProviderId) {
     setError(null);
-    setProvider(p);
-    setState(nextState("not_connected", availability[p], { type: "connect" }, PROVIDERS[p].needsNetwork));
+    setExpired(false);
     if (availability[p] === "disabled") void recordConnectEvent(p, "disabled");
+    if (!consent && availability[p] === "available") {
+      setAskConsentFor(p);
+      return;
+    }
+    send(p, { type: "connect" });
   }
 
-  function disconnect() {
-    if (provider) send({ type: "disconnect" });
-    drop();
-    setProvider(null);
-    setState("not_connected");
+  function agree() {
+    setConsent(true);
+    if (askConsentFor) send(askConsentFor, { type: "connect" });
+    setAskConsentFor(null);
   }
 
-  function load(p: "import" | "demo", parsed: ParsedGrade[]) {
-    send({ type: "fetch" }, p);
+  function disconnect(p: ConnectProviderId) {
+    send(p, { type: "disconnect" });
+    if (p === "import" || p === "demo") {
+      setLoaded((m) => {
+        const next = { ...m };
+        delete next[p];
+        return next;
+      });
+      if (p === "import") setText("");
+    }
+    setConfirmSave(false);
+    setSaveMsg(null);
+  }
+
+  function disconnectAll() {
+    for (const p of connected) send(p, { type: "disconnect" });
+    dropAll();
+  }
+
+  function load(p: Source, parsed: ParsedGrade[]) {
+    send(p, { type: "fetch" });
     if (parsed.length === 0) {
-      send({ type: "empty" }, p);
+      send(p, { type: "empty" });
+      send(p, { type: "connect" });
       setError(t("nothingFound"));
       void recordConnectEvent(p, "empty");
       return;
     }
     setError(null);
-    setSession({ provider: p, quarter, fetchedAt: new Date(), rows: parsed.map((g) => ({ ...g, uid: ++uid.current, pick: false })) });
-    send({ type: "success" }, p);
+    setLoaded((m) => ({ ...m, [p]: { fetchedAt: new Date(), rows: parsed.map((g) => ({ ...g, uid: ++uid.current, pick: false, source: p })) } }));
+    send(p, { type: "success" });
     void recordConnectEvent(p, "ok");
   }
 
@@ -163,33 +197,48 @@ export function NisConnect({
   }
 
   function patch(id: number, p: Partial<Row>) {
-    setSession((s) => (s ? { ...s, rows: s.rows.map((r) => (r.uid === id ? { ...r, ...p } : r)) } : s));
+    setLoaded((m) => {
+      const next = { ...m };
+      for (const k of Object.keys(next) as Source[]) next[k] = { ...next[k]!, rows: next[k]!.rows.map((r) => (r.uid === id ? { ...r, ...p } : r)) };
+      return next;
+    });
   }
 
-  const groups = useMemo(() => (session ? groupEntries(session.rows, names) : []), [session, names]);
+  function removeRow(id: number) {
+    setLoaded((m) => {
+      const next = { ...m };
+      for (const k of Object.keys(next) as Source[]) next[k] = { ...next[k]!, rows: next[k]!.rows.filter((r) => r.uid !== id) };
+      return next;
+    });
+  }
+
+  const allRows = useMemo(() => (["import", "demo"] as const).flatMap((s) => loaded[s]?.rows ?? []), [loaded]);
+  const dups = useMemo(() => crossSourceDuplicates(allRows), [allRows]);
+  const groups = useMemo(() => groupEntries(allRows.filter((r) => !dups.has(r.uid)), names), [allRows, dups, names]);
   const insights = useMemo(() => connectInsights(groups), [groups]);
-  const savable = (r: Row) => Boolean(r.subjectId) && r.maxScore !== null && r.maxScore > 0 && r.score >= 0 && r.score <= r.maxScore && !isAlreadyManual(r, session?.quarter ?? quarter, manual);
-  const picked = session?.rows.filter((r) => r.pick && savable(r)) ?? [];
-  const sourceLabel = session?.provider === "demo" ? t("source.demo") : t("source.import");
+  const savable = (r: Row) => Boolean(r.subjectId) && r.maxScore !== null && r.maxScore > 0 && r.score >= 0 && r.score <= r.maxScore && !isAlreadyManual(r, quarter, manual);
+  const picked = allRows.filter((r) => r.pick && !dups.has(r.uid) && savable(r));
+  const sourceLabel = (s: Source) => (s === "demo" ? t("source.demo") : t("source.import"));
 
   function saveManual() {
-    if (!session || picked.length === 0) return;
+    if (picked.length === 0) return;
+    const sources = [...new Set(picked.map((r) => r.source))];
     start(async () => {
       const res = await saveConnectAsManual(
-        picked.map((r) => ({ subjectId: r.subjectId!, kind: r.kind, score: r.score, maxScore: r.maxScore!, date: r.date, title: r.title, quarter: session.quarter })),
+        picked.map((r) => ({ subjectId: r.subjectId!, kind: r.kind, score: r.score, maxScore: r.maxScore!, date: r.date, title: r.title, quarter })),
         understood,
       ).catch(() => ({ ok: false as const, error: "network" }));
       if (res.ok) {
         setSaveMsg(t("saved", { n: res.saved ?? 0, skipped: res.skipped ?? 0 }));
         setConfirmSave(false);
         setUnderstood(false);
-        setSession((s) => (s ? { ...s, rows: s.rows.map((r) => ({ ...r, pick: false })) } : s));
-        void recordConnectEvent(session.provider, "saved_manual");
+        for (const r of picked) patch(r.uid, { pick: false });
+        for (const s of sources) void recordConnectEvent(s, "saved_manual");
       } else setSaveMsg(t("saveFailed"));
     });
   }
 
-  const stateTone = state === "ready" ? "accent" : state === "awaiting_permission" || state === "expired" || state === "offline" ? "warning" : "neutral";
+  const headerText = connected.length > 0 ? t("connectedN", { n: connected.length }) : t("state.not_connected");
 
   return (
     <div className="flex flex-col gap-4" data-testid="nis-connect">
@@ -202,7 +251,7 @@ export function NisConnect({
             <h2 className="font-bold text-text">{t("title")}</h2>
             <p className="text-sm text-muted">{t("description")}</p>
           </div>
-          <Badge tone={stateTone} data-testid="connect-state">{t(`state.${state}`)}</Badge>
+          <Badge tone={connected.length > 0 ? "accent" : "neutral"} data-testid="connect-state">{headerText}</Badge>
         </div>
 
         <label className="flex flex-col gap-1 text-sm">
@@ -212,26 +261,36 @@ export function NisConnect({
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
-          {school && (
-            <span className="text-xs text-muted">
-              {t("schoolStatus", { status: t(`schoolStatuses.${school.status}`) })}
-            </span>
-          )}
+          {school && <span className="text-xs text-muted">{t("schoolStatus", { status: t(`schoolStatuses.${school.status}`) })}</span>}
         </label>
 
+        <p className="text-xs text-muted">{t("multiHint")}</p>
         <ul className="grid gap-2 sm:grid-cols-2">
           {CONNECT_PROVIDER_IDS.map((p) => {
             const a = availability[p];
+            const st = states[p];
+            const on = connected.includes(p);
             return (
-              <li key={p} className={cn("flex flex-col gap-2 rounded-field border p-3", provider === p ? "border-accent bg-accent-soft/30" : "border-border")}>
+              <li key={p} className={cn("flex flex-col gap-2 rounded-field border p-3", on ? "border-accent bg-accent-soft/30" : "border-border")} data-testid={`provider-${p}`}>
                 <span className="flex flex-wrap items-center gap-2 text-sm font-semibold text-text">
                   {t(`providers.${p}.name`)}
-                  <Badge tone={a === "available" ? "accent" : a === "awaiting_permission" ? "warning" : "neutral"}>{t(`availability.${a}`)}</Badge>
+                  {on && st ? (
+                    <Badge tone={st === "ready" ? "accent" : st === "offline" || st === "unavailable" ? "warning" : "neutral"}>{t(`state.${st}`)}</Badge>
+                  ) : (
+                    <Badge tone={a === "available" ? "accent" : a === "awaiting_permission" ? "warning" : "neutral"}>{t(`availability.${a}`)}</Badge>
+                  )}
                 </span>
                 <span className="text-xs text-muted">{t(`providers.${p}.note`)}</span>
-                <Button size="sm" variant={a === "available" ? "secondary" : "ghost"} disabled={a !== "available"} onClick={() => choose(p)} className="self-start" data-testid={`connect-${p}`}>
-                  {t("connect")}
-                </Button>
+                {on ? (
+                  <Button size="sm" variant="ghost" onClick={() => disconnect(p)} className="self-start" data-testid={`disconnect-${p}`}>
+                    <Unplug className="size-4" aria-hidden />
+                    {t("disconnect")}
+                  </Button>
+                ) : (
+                  <Button size="sm" variant={a === "available" ? "secondary" : "ghost"} disabled={a !== "available"} onClick={() => connectProvider(p)} className="self-start" data-testid={`connect-${p}`}>
+                    {t("connect")}
+                  </Button>
+                )}
               </li>
             );
           })}
@@ -245,10 +304,10 @@ export function NisConnect({
             <span className="inline-flex items-center gap-2"><WifiOff className="size-4" aria-hidden />{t("offline")}</span>
           </Alert>
         )}
-        {state === "expired" && <Alert tone="warning">{t("expired")}</Alert>}
+        {expired && <Alert tone="warning">{t("expired")}</Alert>}
       </Card>
 
-      {provider && availability[provider] === "available" && !consent && (
+      {askConsentFor && (
         <Card className="flex flex-col gap-3">
           <h3 className="flex items-center gap-2 font-semibold text-text">
             <ShieldCheck className="size-5 text-accent-ink" aria-hidden />
@@ -261,13 +320,13 @@ export function NisConnect({
             <li>{t("consent4")}</li>
           </ul>
           <div className="flex flex-wrap gap-2">
-            <Button onClick={() => setConsent(true)} data-testid="connect-agree">{t("agree")}</Button>
-            <Button variant="ghost" onClick={disconnect}>{t("cancel")}</Button>
+            <Button onClick={agree} data-testid="connect-agree">{t("agree")}</Button>
+            <Button variant="ghost" onClick={() => setAskConsentFor(null)}>{t("cancel")}</Button>
           </div>
         </Card>
       )}
 
-      {provider === "import" && consent && (
+      {connected.includes("import") && (
         <Card className="flex flex-col gap-3">
           <h3 className="font-semibold text-text">{t("howTitle")}</h3>
           <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
@@ -293,8 +352,7 @@ export function NisConnect({
             />
           </label>
           <div className="flex flex-wrap items-center gap-2">
-            <QuarterSelect value={quarter} onChange={setQuarter} label={tg("fields.quarter")} format={(n) => tg("quarterShort", { n })} />
-            <Button onClick={() => load("import", readJournal(text, refs).entries)} disabled={!text.trim()} data-testid="connect-read">{t("read")}</Button>
+            <Button onClick={() => load("import", readJournal(text, refs).entries)} disabled={!text.trim()} data-testid="connect-read">{loaded.import ? t("refresh") : t("read")}</Button>
             <Button variant="secondary" onClick={() => fileInput.current?.click()}>
               <FileUp className="size-4" aria-hidden />
               {t("file")}
@@ -304,7 +362,7 @@ export function NisConnect({
         </Card>
       )}
 
-      {provider === "demo" && consent && !session && (
+      {connected.includes("demo") && !loaded.demo && (
         <Card className="flex flex-wrap items-center gap-3">
           <p className="flex-1 text-sm text-muted">{t("demoIntro")}</p>
           <Button onClick={() => load("demo", demoGrades(subjects))} data-testid="connect-demo-load">{t("demoLoad")}</Button>
@@ -313,24 +371,29 @@ export function NisConnect({
 
       {error && <Alert tone="warning">{error}</Alert>}
 
-      {session && (
+      {hasData && (
         <>
           <Card className="flex flex-wrap items-center gap-3">
-            <Badge tone={session.provider === "demo" ? "warning" : "accent"}>{sourceLabel}</Badge>
-            <span className="text-sm text-muted">
-              {t("fetchedAt", { time: session.fetchedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })} · {tg("quarterN", { n: session.quarter })}
-            </span>
-            <div className="ml-auto flex flex-wrap gap-2">
-              <Button size="sm" variant="secondary" onClick={() => (session.provider === "demo" ? load("demo", demoGrades(subjects)) : text.trim() ? load("import", readJournal(text, refs).entries) : fileInput.current?.click())}>
-                <RefreshCw className="size-4" aria-hidden />
-                {t("refresh")}
-              </Button>
-              <Button size="sm" variant="ghost" onClick={disconnect} data-testid="connect-disconnect">
+            {(["import", "demo"] as const).filter((s) => loaded[s]).map((s) => (
+              <span key={s} className="inline-flex flex-wrap items-center gap-2 text-sm text-muted">
+                <Badge tone={s === "demo" ? "warning" : "accent"}>{sourceLabel(s)}</Badge>
+                {t("fetchedAt", { time: loaded[s]!.fetchedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}
+                {s === "demo" && (
+                  <button type="button" onClick={() => load("demo", demoGrades(subjects))} aria-label={t("refresh")} className="rounded-control p-1 hover:text-text">
+                    <RefreshCw className="size-4" aria-hidden />
+                  </button>
+                )}
+              </span>
+            ))}
+            <div className="ml-auto flex flex-wrap items-center gap-2">
+              <QuarterSelect value={quarter} onChange={setQuarter} label={tg("fields.quarter")} format={(n) => tg("quarterN", { n })} />
+              <Button size="sm" variant="ghost" onClick={disconnectAll} data-testid="connect-disconnect">
                 <Unplug className="size-4" aria-hidden />
-                {t("disconnect")}
+                {t("disconnectAll")}
               </Button>
             </div>
             <p className="w-full text-xs text-muted">{t("separate")}</p>
+            {dups.size > 0 && <p className="w-full text-xs text-muted" data-testid="connect-dups">{t("crossDuplicates", { n: dups.size })}</p>}
           </Card>
 
           <div className="grid gap-4 lg:grid-cols-2" data-testid="connect-result">
@@ -350,7 +413,7 @@ export function NisConnect({
                 </div>
                 <ul className="flex flex-col gap-2 text-sm">
                   {g.entries.map((r) => {
-                    const dup = isAlreadyManual(r, session.quarter, manual);
+                    const dup = isAlreadyManual(r, quarter, manual);
                     return (
                       <li key={r.uid} className="flex flex-wrap items-center gap-2 rounded-field border border-border p-2">
                         <input type="checkbox" checked={r.pick && savable(r)} disabled={!savable(r)} onChange={(e) => patch(r.uid, { pick: e.target.checked })} aria-label={t("pick")} className="size-5 accent-[var(--color-accent)]" />
@@ -368,8 +431,9 @@ export function NisConnect({
                         <span className="text-muted">/</span>
                         <NumInput value={r.maxScore} onChange={(v) => patch(r.uid, { maxScore: v })} label={tg("fields.maxScore")} />
                         {r.title && <span className="text-xs text-muted">{r.title}</span>}
+                        <Badge tone={r.source === "demo" ? "warning" : "neutral"}>{t(`sourceShort.${r.source}`)}</Badge>
                         {dup && <Badge tone="neutral">{t("alreadyManual")}</Badge>}
-                        <button type="button" onClick={() => setSession((s) => (s ? { ...s, rows: s.rows.filter((x) => x.uid !== r.uid) } : s))} aria-label={t("removeRow")} className="ml-auto rounded-control p-1 text-muted hover:text-danger">
+                        <button type="button" onClick={() => removeRow(r.uid)} aria-label={t("removeRow")} className="ml-auto rounded-control p-1 text-muted hover:text-danger">
                           <Trash2 className="size-4" aria-hidden />
                         </button>
                       </li>

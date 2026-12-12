@@ -993,7 +993,15 @@
       "saveUnderstand": "I understand, save as my grades",
       "saveConfirm": "Save",
       "saved": "Saved: {n}, skipped as duplicates: {skipped}.",
-      "saveFailed": "Couldn't save."
+      "saveFailed": "Couldn't save.",
+      "connectedN": "Sources connected: {n}",
+      "multiHint": "You can connect several sources at once. Matching grades from different sources count once.",
+      "disconnectAll": "Disconnect all",
+      "crossDuplicates": "Matches between sources: {n}. Each counted once.",
+      "sourceShort": {
+        "import": "import",
+        "demo": "demo"
+      }
     }
   },
   "ai": {

@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { demoGrades } from "@/lib/connect/demo";
-import { connectInsights, isAlreadyManual } from "@/lib/connect/insights";
+import { connectInsights, crossSourceDuplicates, isAlreadyManual } from "@/lib/connect/insights";
 import { groupEntries, htmlToText, readJournal } from "@/lib/connect/journal";
 import { DEFAULT_SETTINGS, nextState, providerAvailability, PROVIDERS } from "@/lib/connect/providers";
 import type { SubjectNames } from "@/lib/grades/parse";
@@ -87,6 +87,17 @@ describe("no double counting and insights", () => {
     const ins = connectInsights(groupEntries(demo, names));
     expect(ins.some((i) => i.key === "phys" && i.kind === "low")).toBe(true);
     expect(ins.some((i) => i.key === "phys" && i.kind === "no_soch")).toBe(true);
+  });
+});
+
+describe("several sources at once", () => {
+  const row = (uid: number, source: string, score: number) => ({ uid, source, subjectId: "math", subjectText: "Математика", kind: "sor" as const, score, maxScore: 10 });
+  it("counts a result seen in two sources once, keeps repeats inside one source", () => {
+    const dup = crossSourceDuplicates([row(1, "import", 8), row(2, "import", 8), row(3, "demo", 8), row(4, "demo", 9)]);
+    expect([...dup]).toEqual([3]);
+  });
+  it("keeps everything when only one source is connected", () => {
+    expect(crossSourceDuplicates([row(1, "import", 8), row(2, "import", 8)]).size).toBe(0);
   });
 });
 
