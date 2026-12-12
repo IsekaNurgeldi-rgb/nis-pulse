@@ -2,7 +2,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runAsUser } from "@/db/rls";
-import { homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
+import { gradeEntries, gradeTargets, homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
 import { APP_URL, connect, createUser, hasDb, OWNER_URL, resetDatabase } from "./setup";
 
 describe.skipIf(!hasDb)("schedule row-level security", () => {
@@ -82,5 +82,17 @@ describe.skipIf(!hasDb)("schedule row-level security", () => {
     expect(await runAsUser(app.db, bob, (tx) => tx.delete(personalTasks).returning())).toHaveLength(0);
     await expect(runAsUser(app.db, bob, (tx) => tx.insert(personalTasks).values({ userId: alice, title: "x" }))).rejects.toThrow();
     expect(await runAsUser(app.db, alice, (tx) => tx.select().from(personalTasks))).toHaveLength(1);
+  });
+
+  it("grades and targets are private, even from class editors", async () => {
+    await runAsUser(app.db, alice, (tx) => tx.insert(gradeEntries).values({ userId: alice, subjectId, academicYear: 2026, quarter: 2, kind: "sor", score: 8, maxScore: 10 }));
+    await runAsUser(app.db, alice, (tx) => tx.insert(gradeTargets).values({ userId: alice, subjectId, academicYear: 2026, target: 5 }));
+    for (const other of [bob, editor]) {
+      expect(await runAsUser(app.db, other, (tx) => tx.select().from(gradeEntries))).toHaveLength(0);
+      expect(await runAsUser(app.db, other, (tx) => tx.select().from(gradeTargets))).toHaveLength(0);
+      expect(await runAsUser(app.db, other, (tx) => tx.update(gradeEntries).set({ score: 10 }).returning())).toHaveLength(0);
+    }
+    await expect(runAsUser(app.db, bob, (tx) => tx.insert(gradeEntries).values({ userId: alice, subjectId, academicYear: 2026, quarter: 2, kind: "sor", score: 1, maxScore: 10 }))).rejects.toThrow();
+    await expect(runAsUser(app.db, alice, (tx) => tx.insert(gradeEntries).values({ userId: alice, subjectId, academicYear: 2026, quarter: 2, kind: "sor", score: 11, maxScore: 10 }))).rejects.toThrow();
   });
 });
