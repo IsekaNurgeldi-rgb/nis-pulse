@@ -61,3 +61,11 @@ export const MORE_SHEET: SectionKey[] = ["tasks", "prepare", "diary", "focus", "
 export function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/**
+ * Sections whose full page data may be prefetched ahead of a tap. /grades is left
+ * out on purpose: it can show NIS Connect data, which we never keep in any cache.
+ */
+export const FULL_PREFETCH = new Set(["/home", "/schedule", "/tasks", "/ai", "/diary", "/prepare", "/focus", "/weekly", "/profile"]);
+/** Prefetched once the browser is idle after the app opens: the most used sections. */
+export const IDLE_PREFETCH = ["/home", "/schedule", "/tasks", "/ai"];

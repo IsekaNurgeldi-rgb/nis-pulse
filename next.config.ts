@@ -29,7 +29,13 @@ const nextConfig: NextConfig = {
   serverExternalPackages: ["pg"],
   // Grade screenshots and PDFs (images are downscaled in the browser first).
   // Vercel caps request bodies at 4.5 MB anyway.
-  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
+  experimental: {
+    serverActions: { bodySizeLimit: "4.5mb" },
+    // Client router cache only (this browser tab's memory, never shared or stored):
+    // revisiting a section within 30 s is instant; prefetched pages stay fresh for 60 s.
+    // Every server action that changes data calls revalidatePath, which clears it.
+    staleTimes: { dynamic: 30, static: 60 },
+  },
   turbopack: {
     rules: {
       "*.css": {

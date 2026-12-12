@@ -14,7 +14,7 @@ import { aiConfigured } from "@/server/ai/agent";
 import { getCalendar } from "@/server/calendar";
 import { getFocusState } from "@/server/focus";
 import { getRecommendations } from "@/server/recommendations";
-import { getUpcomingItems } from "@/server/upcoming";
+import { getUpcomingItems, upcomingRange } from "@/server/upcoming";
 import { pickLocalized } from "@/i18n/localized";
 import { addDays, daysBetween, hhmm, localDate, localTime, weekdayOf } from "@/lib/dates";
 import { dayPart, hourIn } from "@/lib/time";
@@ -42,17 +42,20 @@ export default async function HomePage() {
   const classLabel = profile.classGrade ? `${profile.classGrade}${profile.classLetter}` : null;
   const schoolName = profile.schoolName ? pickLocalized(profile.schoolName, locale) : null;
 
-  const [schedule, tasks, calendar, upcomingItems, focus] = await Promise.all([
-    profile.classId ? getClassSchedule(viewer.user.id, profile.classId, locale, { from: today, to: addDays(today, 14) }) : null,
-    getTasks(viewer.user.id, profile.classId, locale),
+  // One schedule read serves both today's lessons and the СОР/СОЧ countdown,
+  // and recommendations start in the same wave instead of after it.
+  const wideSchedule = getClassSchedule(viewer.user.id, profile.classId, locale, upcomingRange(today));
+  const tasksP = getTasks(viewer.user.id, profile.classId, locale);
+  const upcomingP = getUpcomingItems(viewer.user.id, profile.classId, locale, today, wideSchedule);
+  const [schedule, tasks, calendar, upcomingItems, focus, tm, tf, recs] = await Promise.all([
+    profile.classId ? wideSchedule : null,
+    tasksP,
     getCalendar(viewer.user.id, profile.schoolId, academicYearStart(now, tz)),
-    getUpcomingItems(viewer.user.id, profile.classId, locale, today),
+    upcomingP,
     getFocusState(viewer.user.id),
-  ]);
-  const [tm, tf, recs] = await Promise.all([
     getTranslations("upcoming"),
     getTranslations("focus"),
-    getRecommendations(viewer.user.id, locale, today, upcomingItems, tasks.filter((x) => !x.done && x.dueDate === today).length),
+    getRecommendations(viewer.user.id, locale, today, upcomingP, tasksP.then((ts) => ts.filter((x) => !x.done && x.dueDate === today).length)),
   ]);
   const plantGrowth = focus.plant ? growthFraction(focus.plant.growthSeconds) : null;
   const lessonsOn = (d: string) => (schedule?.lessons ?? []).filter((l) => l.weekday === weekdayOf(d));

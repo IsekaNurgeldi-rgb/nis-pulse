@@ -10,9 +10,20 @@ import { assessmentKey, getClassSchedule, prepareHref } from "./schedule";
  * СОР/СОЧ for the countdown: from the student's schedule (class + own changes),
  * with their topics and preparation progress. One schedule read + two small queries.
  */
-export async function getUpcomingItems(userId: string, classId: string | null, locale: string, today: string): Promise<UpcomingItem[]> {
-  const [schedule, extra] = await Promise.all([
-    getClassSchedule(userId, classId, locale, { from: addDays(today, -60), to: addDays(today, 120) }),
+export function upcomingRange(today: string) {
+  return { from: addDays(today, -60), to: addDays(today, 120) };
+}
+
+/** Pass `schedule` (read with upcomingRange) when the caller already needs it, to avoid a second read. */
+export async function getUpcomingItems(
+  userId: string,
+  classId: string | null,
+  locale: string,
+  today: string,
+  schedule?: ReturnType<typeof getClassSchedule>,
+): Promise<UpcomingItem[]> {
+  const [scheduleData, extra] = await Promise.all([
+    schedule ?? getClassSchedule(userId, classId, locale, upcomingRange(today)),
     withUser(userId, async (tx) => ({
       topics: await tx.select({ a: prepTopics.assessmentId, p: prepTopics.personalAssessmentId, title: prepTopics.title, done: prepTopics.done }).from(prepTopics).where(eq(prepTopics.userId, userId)),
       items: await tx
@@ -22,7 +33,7 @@ export async function getUpcomingItems(userId: string, classId: string | null, l
         .where(and(eq(studyPlans.userId, userId), eq(studyPlans.status, "active"), ne(studyPlanItems.status, "declined"))),
     })),
   ]);
-  return schedule.assessments.map((a) => {
+  return scheduleData.assessments.map((a) => {
     const key = assessmentKey(a);
     const topics = extra.topics.filter((x) => (x.a ?? x.p) === key);
     const items = extra.items.filter((x) => (x.a ?? x.p) === key);
