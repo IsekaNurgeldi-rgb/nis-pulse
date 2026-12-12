@@ -905,7 +905,7 @@
         },
         "senim": {
           "name": "Senim",
-          "note": "Unofficial third-party service with no public API. We never pass passwords or cookies to it."
+          "note": "You sign in on Senim's own site only; NIS Pulse never sees your password or cookies. It turns on once Senim gives NIS Pulse official access."
         },
         "import": {
           "name": "Import your grades",
@@ -964,7 +964,8 @@
       "demoLoad": "Show demo",
       "source": {
         "import": "Imported by you · temporary",
-        "demo": "Demo data"
+        "demo": "Demo data",
+        "senim": "Senim · temporary"
       },
       "fetchedAt": "Received at {time}",
       "refresh": "Refresh",
@@ -1000,8 +1001,17 @@
       "crossDuplicates": "Matches between sources: {n}. Each counted once.",
       "sourceShort": {
         "import": "import",
-        "demo": "demo"
-      }
+        "demo": "demo",
+        "senim": "Senim"
+      },
+      "senimDenied": "You cancelled access on Senim. Nothing was received.",
+      "senimFailed": "Senim is unavailable or replied with something unexpected. My grades and import still work.",
+      "senimExpired": "The Senim permission expired. Press Connect again.",
+      "bookmarkletTitle": "One button instead of copying",
+      "bookmarkletText": "Drag the button below to your bookmarks bar. Then open your journal (SMS, Senim or another one you are signed in to) and click the bookmark: the grade tables open here.",
+      "bookmarkletName": "→ NIS Pulse",
+      "bookmarkletNote": "The bookmark runs only in your browser: it reads the tables you see and passes them to this tab. It doesn't sign in, doesn't touch passwords or cookies, and nothing goes to our server. IINs, e-mails and phone numbers are stripped.",
+      "bookmarkletEmpty": "No tables found on this page. Open the grades page or select the table and click again."
     }
   },
   "ai": {
@@ -1956,6 +1966,8 @@
       "expired": "session expired",
       "saved_manual": "moved to manual",
       "error": "error"
-    }
+    },
+    "senimConfigured": "Senim OAuth endpoints are configured.",
+    "senimNotConfigured": "Senim OAuth endpoints are not configured: Senim hasn't granted access yet."
   }
 }

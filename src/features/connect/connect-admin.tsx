@@ -9,7 +9,7 @@ import { updateConnectSettings, updateSchoolSource } from "./actions";
 
 const SWITCHES = ["enabled", "importEnabled", "demoEnabled", "officialEnabled", "senimEnabled"] as const;
 
-export function ConnectSettingsForm({ settings }: { settings: ConnectSettingsView }) {
+export function ConnectSettingsForm({ settings, senimAllowed }: { settings: ConnectSettingsView; senimAllowed: boolean }) {
   const t = useTranslations("connectAdmin");
   const router = useRouter();
   const [v, setV] = useState(settings);
@@ -27,7 +27,7 @@ export function ConnectSettingsForm({ settings }: { settings: ConnectSettingsVie
   return (
     <div className="flex flex-col gap-3">
       {SWITCHES.map((k) => {
-        const locked = k === "officialEnabled" || k === "senimEnabled";
+        const locked = k === "officialEnabled" || (k === "senimEnabled" && !senimAllowed && !v.senimEnabled);
         return (
           <label key={k} className="flex items-start gap-3 text-sm">
             <input type="checkbox" checked={v[k]} disabled={locked} onChange={(e) => setV({ ...v, [k]: e.target.checked })} className="mt-0.5 size-5 accent-[var(--color-accent)]" />

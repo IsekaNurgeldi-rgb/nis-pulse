@@ -102,10 +102,16 @@ describe("several sources at once", () => {
 });
 
 describe("zero retention guard", () => {
-  it("Mode B code never touches persistent browser storage or logs data", () => {
-    for (const f of ["src/features/grades/nis-connect.tsx", "src/lib/connect/journal.ts", "src/lib/connect/insights.ts", "src/lib/connect/providers.ts", "src/lib/connect/demo.ts"]) {
-      const src = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
-      expect(src, f).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\.|console\.(log|info|warn|error)|fetch\(/);
+  it("Mode B code never puts grades in persistent browser storage or logs", () => {
+    const files = ["src/features/grades/nis-connect.tsx", "src/lib/connect/journal.ts", "src/lib/connect/insights.ts", "src/lib/connect/providers.ts", "src/lib/connect/demo.ts", "src/lib/connect/exchange.ts", "src/lib/connect/senim.ts"];
+    for (const f of files) {
+      const src = readFileSync(f, "utf8")
+        .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")
+        // The only storage use: the OAuth state + PKCE verifier (no grades), removed on return.
+        .replace(/sessionStorage\.(setItem|getItem|removeItem)\(SENIM_PKCE_KEY[^)]*\)/g, "");
+      expect(src, f).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\.|console\.(log|info|warn|error)/);
+      // Network calls only to Senim's configured endpoints.
+      if (f !== "src/lib/connect/senim.ts") expect(src, f).not.toMatch(/\bfetch\(/);
     }
   });
 });

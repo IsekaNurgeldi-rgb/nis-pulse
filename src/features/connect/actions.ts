@@ -8,6 +8,7 @@ import { gradeInputSchema } from "@/features/grades/schema";
 import { academicYearStart } from "@/lib/academic-year";
 import { CONNECT_OUTCOMES, CONNECT_PROVIDER_IDS } from "@/lib/connect/providers";
 import { audit } from "@/server/audit";
+import { realDataFlag, senimConfig } from "@/server/connect";
 import { getSession, getViewer } from "@/server/session";
 
 type Result = { ok: true; saved?: number; skipped?: number } | { ok: false; error: string };
@@ -89,8 +90,10 @@ export async function updateConnectSettings(input: z.input<typeof settingsSchema
   if (!userId) return { ok: false, error: "forbidden" };
   const p = settingsSchema.safeParse(input);
   if (!p.success) return { ok: false, error: "invalid" };
-  // Real school sources have no permitted adapter: refuse to switch them on (server-side, not only in the UI).
-  if (p.data.officialEnabled || p.data.senimEnabled) return { ok: false, error: "no_permission" };
+  // Real school sources: the official one has no adapter; Senim only once Senim gave us endpoints
+  // and the deploy flag allows real data. Checked here, not only in the UI.
+  if (p.data.officialEnabled) return { ok: false, error: "no_permission" };
+  if (p.data.senimEnabled && !(senimConfig() && realDataFlag())) return { ok: false, error: "no_permission" };
   await withUser(userId, async (tx) => {
     await tx.update(connectSettings).set({ ...p.data, pauseNote: p.data.pauseNote || null, updatedBy: userId, updatedAt: new Date() }).where(eq(connectSettings.id, 1));
     await audit(tx, userId, "connect.settings", { type: "connect", id: "settings" }, { ...p.data });

@@ -10,7 +10,7 @@ import { consents, subjects as subjectsTable } from "@/db/schema";
 import { GradeImport } from "@/features/grades/grade-import";
 import { NisConnectLazy } from "@/features/grades/nis-connect-lazy";
 import { CONNECT_PROVIDER_IDS, providerAvailability } from "@/lib/connect/providers";
-import { getConnectSettings, listSchoolSources, realDataFlag } from "@/server/connect";
+import { getConnectSettings, listSchoolSources, realDataFlag, senimConfig } from "@/server/connect";
 import { getSchoolDirectory } from "@/server/reference";
 import { GradeEntryRow, QuickGradeEntry, SochCalculator } from "@/features/grades/grades-ui";
 import { gradeVisionProvider } from "@/server/ai/grade-vision";
@@ -89,7 +89,8 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
       );
     }
     const real = realDataFlag();
-    const availability = Object.fromEntries(CONNECT_PROVIDER_IDS.map((id) => [id, providerAvailability(id, settings, real)])) as Parameters<typeof NisConnectLazy>[0]["availability"];
+    const senim = senimConfig();
+    const availability = Object.fromEntries(CONNECT_PROVIDER_IDS.map((id) => [id, providerAvailability(id, settings, real, { senim: senim !== null })])) as Parameters<typeof NisConnectLazy>[0]["availability"];
     const bySchool = new Map(sources.map((s) => [s.schoolId, s]));
     return (
       <>
@@ -103,6 +104,7 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
           mySchoolId={viewer.profile.schoolId ?? null}
           manual={grades.flatMap((g) => ([1, 2, 3, 4] as const).flatMap((q) => g.quarters[q].entries.map((e) => ({ subjectId: g.subjectId, quarter: q, kind: e.kind, score: e.score, maxScore: e.maxScore, date: e.date }))))}
           defaultQuarter={view === "year" ? currentQuarter(today) : view}
+          senim={availability.senim === "available" ? senim : null}
         />
       </>
     );

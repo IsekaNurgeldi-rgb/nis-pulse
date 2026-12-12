@@ -7,7 +7,7 @@ import { PageHeader } from "@/components/page-header";
 import { Alert, Card, CardHeader } from "@/components/ui/card";
 import { ConnectSettingsForm, SchoolSourceRow } from "@/features/connect/connect-admin";
 import { CONNECT_PROVIDER_IDS, providerAvailability } from "@/lib/connect/providers";
-import { getConnectSettings, getConnectStats, listSchoolSources, realDataFlag } from "@/server/connect";
+import { getConnectSettings, getConnectStats, listSchoolSources, realDataFlag, senimConfig } from "@/server/connect";
 import { getSchoolDirectory } from "@/server/reference";
 import { requireViewer } from "@/server/session";
 
@@ -22,6 +22,7 @@ export default async function ConnectAdminPage() {
   const [t, tc, locale] = await Promise.all([getTranslations("connectAdmin"), getTranslations("grades.connect"), getLocale()]);
   const [settings, sources, stats, directory] = await Promise.all([getConnectSettings(viewer.user.id), listSchoolSources(viewer.user.id), getConnectStats(viewer.user.id), getSchoolDirectory(locale)]);
   const real = realDataFlag();
+  const senimReady = senimConfig() !== null;
   const bySchool = new Map(sources.map((s) => [s.schoolId, s]));
   const totals = new Map<string, number>();
   for (const s of stats) totals.set(`${s.provider}:${s.outcome}`, (totals.get(`${s.provider}:${s.outcome}`) ?? 0) + s.count);
@@ -34,7 +35,7 @@ export default async function ConnectAdminPage() {
       <div className="flex flex-col gap-4">
         <Card>
           <CardHeader title={t("settingsTitle")} description={t("settingsDescription")} />
-          <ConnectSettingsForm settings={settings} />
+          <ConnectSettingsForm settings={settings} senimAllowed={senimReady && real} />
         </Card>
 
         <Card>
@@ -43,11 +44,12 @@ export default async function ConnectAdminPage() {
             {CONNECT_PROVIDER_IDS.map((id) => (
               <li key={id} className="rounded-field border border-border px-4 py-3 text-sm">
                 <span className="font-semibold text-text">{tc(`providers.${id}.name`)}</span>
-                <span className="block text-muted">{tc(`availability.${providerAvailability(id, settings, real)}`)}</span>
+                <span className="block text-muted">{tc(`availability.${providerAvailability(id, settings, real, { senim: senimReady })}`)}</span>
               </li>
             ))}
           </ul>
           <p className="mt-3 text-xs text-muted">{t(real ? "flagOn" : "flagOff")}</p>
+          <p className="mt-1 text-xs text-muted">{t(senimReady ? "senimConfigured" : "senimNotConfigured")}</p>
         </Card>
 
         <Card className="overflow-x-auto">

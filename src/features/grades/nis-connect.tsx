@@ -7,6 +7,8 @@ import { Button } from "@/components/ui/button";
 import { Alert, Badge, Card } from "@/components/ui/card";
 import { recordConnectEvent, saveConnectAsManual } from "@/features/connect/actions";
 import { demoGrades } from "@/lib/connect/demo";
+import { bookmarkletSource, EXCHANGE_MESSAGE, exchangeToRows, READY_MESSAGE, sanitizeSharedText } from "@/lib/connect/exchange";
+import { buildAuthorizeUrl, fetchSenimGrades, pkceChallenge, randomToken, SenimError, type SenimConfig } from "@/lib/connect/senim";
 import { connectInsights, crossSourceDuplicates, isAlreadyManual, type ManualEntry } from "@/lib/connect/insights";
 import { groupEntries, MAX_JOURNAL_CHARS, readJournal } from "@/lib/connect/journal";
 import { CONNECT_IDLE_MS, CONNECT_PROVIDER_IDS, nextState, PROVIDERS, type Availability, type ConnectEvent, type ConnectProviderId, type ConnectState } from "@/lib/connect/providers";
@@ -22,7 +24,9 @@ const MARK_TONE: Record<number, string> = {
   2: "bg-danger-soft text-danger",
 };
 
-type Source = "import" | "demo";
+type Source = "import" | "demo" | "senim";
+const SOURCES: Source[] = ["senim", "import", "demo"];
+const SENIM_PKCE_KEY = "nis-connect-senim-pkce"; // state + verifier only, removed right after the callback
 type Row = ParsedGrade & { uid: number; pick: boolean; source: Source };
 type Loaded = { rows: Row[]; fetchedAt: Date };
 
@@ -43,6 +47,7 @@ export function NisConnect({
   mySchoolId,
   manual,
   defaultQuarter,
+  senim,
 }: {
   refs: SubjectNames[];
   subjects: { id: string; name: string }[];
@@ -51,6 +56,8 @@ export function NisConnect({
   mySchoolId: string | null;
   manual: ManualEntry[];
   defaultQuarter: number;
+  /** Senim endpoints, only when the provider is available. */
+  senim?: SenimConfig | null;
 }) {
   const t = useTranslations("grades.connect");
   const tg = useTranslations("grades");
@@ -138,6 +145,81 @@ export function NisConnect({
     };
   }, [hasData, loaded, dropAll, availability]);
 
+  // Back from Senim: code in the URL fragment (or query), exchanged in the browser, never stored.
+  const senimHandled = useRef(false);
+  useEffect(() => {
+    if (senimHandled.current) return;
+    const params = new URLSearchParams(window.location.hash.slice(1) || window.location.search);
+    const code = params.get("code");
+    const state = params.get("state");
+    const oauthError = params.get("error");
+    if (!code && !oauthError) return;
+    senimHandled.current = true;
+    queueMicrotask(() => handleSenimReturn(code, state, oauthError));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function handleSenimReturn(code: string | null, state: string | null, oauthError: string | null) {
+    const saved = sessionStorage.getItem(SENIM_PKCE_KEY);
+    sessionStorage.removeItem(SENIM_PKCE_KEY);
+    window.history.replaceState(null, "", "/grades?mode=connect");
+    const pkce = saved ? (JSON.parse(saved) as { state: string; verifier: string }) : null;
+    setConsent(true);
+    if (!senim || !pkce || !code || pkce.state !== state) {
+      if (senim) send("senim", { type: "connect" });
+      send("senim", { type: "fail", reason: oauthError === "access_denied" ? "expired" : "unavailable" });
+      setError(t(oauthError === "access_denied" ? "senimDenied" : "senimFailed"));
+      return;
+    }
+    send("senim", { type: "connect" });
+    send("senim", { type: "fetch" });
+    fetchSenimGrades(senim, code, pkce.verifier, redirectUri())
+      .then((data) => {
+        if (data.quarter) setQuarter(data.quarter);
+        load("senim", exchangeToRows(data, refs) ?? []);
+      })
+      .catch((e: unknown) => {
+        const reason = e instanceof SenimError && e.reason === "expired" ? "expired" : "unavailable";
+        send("senim", { type: "fail", reason });
+        setError(t(reason === "expired" ? "senimExpired" : "senimFailed"));
+        void recordConnectEvent("senim", reason === "expired" ? "expired" : "unavailable");
+      });
+  }
+
+  // Opened by the journal bookmarklet (or a source's "share" button): receive the student's own grades by postMessage.
+  const pendingShare = useRef<string | null>(null);
+  const consentRef = useRef(consent);
+  consentRef.current = consent;
+  useEffect(() => {
+    if (!new URLSearchParams(window.location.search).has("receive") || !window.opener) return;
+    const opener = window.opener as Window;
+    const onMessage = (e: MessageEvent) => {
+      if (e.source !== opener || !e.data || e.data.type !== EXCHANGE_MESSAGE || e.data.v !== 1) return;
+      window.removeEventListener("message", onMessage);
+      window.history.replaceState(null, "", "/grades?mode=connect");
+      const structured = e.data.grades ? exchangeToRows(e.data.grades, refs) : null;
+      const text = typeof e.data.text === "string" ? sanitizeSharedText(e.data.text) : "";
+      if (!consentRef.current) {
+        pendingShare.current = text;
+        setAskConsentFor("import");
+        return;
+      }
+      send("import", { type: "connect" });
+      load("import", structured ?? readJournal(text, refs).entries);
+    };
+    window.addEventListener("message", onMessage);
+    // "Ready" carries no data, so any opener may hear it.
+    opener.postMessage({ type: READY_MESSAGE }, "*");
+    return () => window.removeEventListener("message", onMessage);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const bookmarkRef = useRef<HTMLAnchorElement>(null);
+  useEffect(() => {
+    // React refuses javascript: hrefs in JSX, so the bookmarklet link is set directly.
+    bookmarkRef.current?.setAttribute("href", bookmarkletSource(window.location.origin, t("bookmarkletEmpty")));
+  });
+
   function connectProvider(p: ConnectProviderId) {
     setError(null);
     setExpired(false);
@@ -147,12 +229,31 @@ export function NisConnect({
       return;
     }
     send(p, { type: "connect" });
+    if (p === "senim") void startSenim();
   }
 
   function agree() {
     setConsent(true);
-    if (askConsentFor) send(askConsentFor, { type: "connect" });
+    if (askConsentFor) {
+      send(askConsentFor, { type: "connect" });
+      if (askConsentFor === "senim") void startSenim();
+    }
+    if (pendingShare.current) {
+      const text = pendingShare.current;
+      pendingShare.current = null;
+      send("import", { type: "connect" });
+      load("import", readJournal(text, refs).entries);
+    }
     setAskConsentFor(null);
+  }
+
+  /** "Подключить Senim": the student signs in on Senim's own page (OAuth 2.0 + PKCE). */
+  async function startSenim() {
+    if (!senim) return;
+    const state = randomToken(16);
+    const verifier = randomToken(32);
+    sessionStorage.setItem(SENIM_PKCE_KEY, JSON.stringify({ state, verifier }));
+    window.location.assign(buildAuthorizeUrl(senim, redirectUri(), state, await pkceChallenge(verifier)));
   }
 
   function disconnect(p: ConnectProviderId) {
@@ -212,13 +313,13 @@ export function NisConnect({
     });
   }
 
-  const allRows = useMemo(() => (["import", "demo"] as const).flatMap((s) => loaded[s]?.rows ?? []), [loaded]);
+  const allRows = useMemo(() => SOURCES.flatMap((s) => loaded[s]?.rows ?? []), [loaded]);
   const dups = useMemo(() => crossSourceDuplicates(allRows), [allRows]);
   const groups = useMemo(() => groupEntries(allRows.filter((r) => !dups.has(r.uid)), names), [allRows, dups, names]);
   const insights = useMemo(() => connectInsights(groups), [groups]);
   const savable = (r: Row) => Boolean(r.subjectId) && r.maxScore !== null && r.maxScore > 0 && r.score >= 0 && r.score <= r.maxScore && !isAlreadyManual(r, quarter, manual);
   const picked = allRows.filter((r) => r.pick && !dups.has(r.uid) && savable(r));
-  const sourceLabel = (s: Source) => (s === "demo" ? t("source.demo") : t("source.import"));
+  const sourceLabel = (s: Source) => t(`source.${s}`);
 
   function saveManual() {
     if (picked.length === 0) return;
@@ -328,6 +429,14 @@ export function NisConnect({
 
       {connected.includes("import") && (
         <Card className="flex flex-col gap-3">
+          <div className="flex flex-col gap-2 rounded-field border border-accent/40 bg-accent-soft/20 p-3" data-testid="bookmarklet">
+            <h3 className="font-semibold text-text">{t("bookmarkletTitle")}</h3>
+            <p className="text-sm text-muted">{t("bookmarkletText")}</p>
+            <a ref={bookmarkRef} href="#" onClick={(e) => e.preventDefault()} draggable className="self-start rounded-control border border-accent bg-surface px-3 py-2 text-sm font-semibold text-accent-ink" data-testid="bookmarklet-link">
+              {t("bookmarkletName")}
+            </a>
+            <p className="text-xs text-muted">{t("bookmarkletNote")}</p>
+          </div>
           <h3 className="font-semibold text-text">{t("howTitle")}</h3>
           <ol className="list-decimal space-y-1 pl-5 text-sm text-muted">
             <li>{t("how1")}</li>
@@ -374,12 +483,12 @@ export function NisConnect({
       {hasData && (
         <>
           <Card className="flex flex-wrap items-center gap-3">
-            {(["import", "demo"] as const).filter((s) => loaded[s]).map((s) => (
+            {SOURCES.filter((s) => loaded[s]).map((s) => (
               <span key={s} className="inline-flex flex-wrap items-center gap-2 text-sm text-muted">
                 <Badge tone={s === "demo" ? "warning" : "accent"}>{sourceLabel(s)}</Badge>
                 {t("fetchedAt", { time: loaded[s]!.fetchedAt.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) })}
-                {s === "demo" && (
-                  <button type="button" onClick={() => load("demo", demoGrades(subjects))} aria-label={t("refresh")} className="rounded-control p-1 hover:text-text">
+                {s !== "import" && (
+                  <button type="button" onClick={() => (s === "demo" ? load("demo", demoGrades(subjects)) : void startSenim())} aria-label={t("refresh")} className="rounded-control p-1 hover:text-text">
                     <RefreshCw className="size-4" aria-hidden />
                   </button>
                 )}
@@ -431,7 +540,7 @@ export function NisConnect({
                         <span className="text-muted">/</span>
                         <NumInput value={r.maxScore} onChange={(v) => patch(r.uid, { maxScore: v })} label={tg("fields.maxScore")} />
                         {r.title && <span className="text-xs text-muted">{r.title}</span>}
-                        <Badge tone={r.source === "demo" ? "warning" : "neutral"}>{t(`sourceShort.${r.source}`)}</Badge>
+                        <Badge tone={r.source === "demo" ? "warning" : r.source === "senim" ? "accent" : "neutral"}>{t(`sourceShort.${r.source}`)}</Badge>
                         {dup && <Badge tone="neutral">{t("alreadyManual")}</Badge>}
                         <button type="button" onClick={() => removeRow(r.uid)} aria-label={t("removeRow")} className="ml-auto rounded-control p-1 text-muted hover:text-danger">
                           <Trash2 className="size-4" aria-hidden />
@@ -503,6 +612,10 @@ export function NisConnect({
       )}
     </div>
   );
+}
+
+function redirectUri() {
+  return `${window.location.origin}/grades?mode=connect`;
 }
 
 function QuarterSelect({ value, onChange, label, format }: { value: number; onChange: (n: number) => void; label: string; format: (n: number) => string }) {
