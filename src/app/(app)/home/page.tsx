@@ -144,7 +144,7 @@ export default async function HomePage() {
           <Card className="animate-fade-up [animation-delay:120ms]">
             <CardHeader title={t("tomorrow.title")} />
             {tomorrowLessons.length === 0 ? (
-              <p className="text-sm text-muted">{t("today.noLessons")}</p>
+              <p className="text-sm text-muted">{t("today.noLessonsTomorrow")}</p>
             ) : (
               <ul className="flex flex-col gap-2">
                 {tomorrowLessons.map((l) => (

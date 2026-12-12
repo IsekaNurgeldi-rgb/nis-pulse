@@ -217,7 +217,8 @@
       "title": "Today",
       "emptyTitle": "The schedule for {label} is not connected yet",
       "emptyDescription": "A school admin will add it from the official source. You don’t need to enter it yourself.",
-      "noLessons": "No lessons today."
+      "noLessons": "No lessons today.",
+      "noLessonsTomorrow": "No lessons tomorrow."
     },
     "goals": {
       "title": "My goals",
