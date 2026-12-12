@@ -956,5 +956,116 @@
       "reminder_in_past": "The reminder time has already passed. Pick another date or time.",
       "reminder_needs_date": "A reminder needs a date."
     }
+  },
+  "focus": {
+    "title": "Focus Garden",
+    "description": "Focus on studying and grow your tree. Missed days never hurt it.",
+    "skip": "Skip",
+    "minimal": "Minimal mode",
+    "showPanel": "Show settings",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "timer": "Timer",
+    "paused": "Paused",
+    "focusing": "Focus",
+    "flowFocusing": "Flowtime: finish when you feel like it",
+    "onBreak": "Break",
+    "pause": "Pause",
+    "resume": "Resume",
+    "finish": "Finish",
+    "cancel": "Cancel session",
+    "skipBreak": "Skip break",
+    "toGarden": "Move to garden",
+    "continue": "Continue growing",
+    "plant": "Plant a seed",
+    "grownHint": "Your tree is grown. Move it to the garden and plant a new one.",
+    "current": "Current session",
+    "settings": "Settings",
+    "method": "Method",
+    "focusMinutes": "Focus, min",
+    "restMinutes": "Rest, min",
+    "subject": "Subject",
+    "noSubject": "No subject",
+    "topic": "Topic or task",
+    "topicPlaceholder": "For example: lens problems",
+    "speciesLabel": "What to plant",
+    "sound": "Background sound",
+    "volume": "Volume",
+    "plantSound": "Soft planting sound",
+    "history": "Session history",
+    "fairness": "Plants grow from calm regular sessions: at most an hour of one session counts, and a tree is grown after about 5 hours of focus. Time after finishing never counts.",
+    "species": {
+      "oak": "Oak",
+      "sakura": "Sakura",
+      "spruce": "Spruce"
+    },
+    "stages": {
+      "1": "sprout",
+      "2": "new leaves",
+      "3": "first trunk",
+      "4": "branches",
+      "5": "young tree",
+      "6": "mature tree"
+    },
+    "sounds": {
+      "silence": "Silence",
+      "rain": "Rain",
+      "forest": "Forest",
+      "fireplace": "Fireplace",
+      "library": "Quiet library",
+      "white": "White noise"
+    },
+    "methods": {
+      "pomodoro": {
+        "name": "Pomodoro 25/5",
+        "description": "25 minutes of focus, 5 minutes of rest; a 15-minute break after 4 cycles. A good default."
+      },
+      "52_17": {
+        "name": "52/17",
+        "description": "52 minutes of work and 17 of rest. Not for everyone: try it and compare."
+      },
+      "flowtime": {
+        "name": "Flowtime",
+        "description": "Work as long as it flows and decide yourself when to stop and rest."
+      },
+      "micro": {
+        "name": "Micro Focus 10/3",
+        "description": "10 minutes of work, 3 of rest. Helps to start a hard task."
+      },
+      "deep": {
+        "name": "Deep Work 45/15",
+        "description": "45 minutes on one task without switching, then 15 minutes of rest."
+      },
+      "custom": {
+        "name": "Custom",
+        "description": "Set your own focus and rest length. Your settings are remembered."
+      }
+    },
+    "stats": {
+      "title": "This week",
+      "sessions": "sessions",
+      "minutes": "focus minutes",
+      "trees": "trees in the garden",
+      "weekChart": "Focus minutes by day of week",
+      "min": "min",
+      "bySubject": "By subject (30 days)",
+      "byMethod": "Methods (30 days)",
+      "empty": "No finished sessions yet.",
+      "note": "Quality matters more than hours. Links between sessions and grades are hints, not proof."
+    },
+    "garden": {
+      "title": "My garden",
+      "empty": "Your garden is empty",
+      "emptyDescription": "When a tree is grown, move it here and plant a new one.",
+      "grownIn": "Grown with {hours} h of focus"
+    },
+    "errors": {
+      "already_active": "You already have a session running.",
+      "not_grown": "The tree is still growing.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "invalid": "Check the settings.",
+      "network": "Can’t reach the server.",
+      "generic": "Something went wrong."
+    }
   }
 }
