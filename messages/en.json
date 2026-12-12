@@ -693,7 +693,11 @@
       "create_task": "task created",
       "remember": "remembered",
       "forget": "forgotten",
-      "other": "data"
+      "other": "data",
+      "list_diary": "diary",
+      "create_diary_entry": "diary entry",
+      "list_reminders": "reminders",
+      "set_reminder": "reminder"
     },
     "newChat": "New chat",
     "noChats": "No chats yet",
@@ -845,6 +849,112 @@
       "unavailable": "Couldn't create questions. Try later.",
       "network": "Can’t reach the server.",
       "generic": "Something went wrong."
+    }
+  },
+  "diary": {
+    "title": "Diary",
+    "description": "Private notes, to-dos, events and reminders. Only you can see them.",
+    "add": "New entry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "markDone": "Mark “{title}” as done",
+    "hasReminder": "reminder",
+    "aiVisibleBadge": "visible to Pulse AI",
+    "today": "Today",
+    "prev": "Previous",
+    "next": "Next",
+    "emptyDay": "Nothing planned.",
+    "notesTitle": "Notes and undated to-dos",
+    "search": "Search the diary",
+    "allCategories": "All categories",
+    "apply": "Show",
+    "noMatches": "Nothing found",
+    "noNotes": "No notes yet",
+    "noNotesDescription": "Write down a thought, a to-do list or an idea. Undated entries land here.",
+    "weekdaysShort": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+    "privacy": "Your diary is private: other students and admins can't see it. Pulse AI only reads entries marked “Pulse AI can see this”.",
+    "views": {
+      "label": "Calendar view",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "legend": {
+      "personal": "My entries",
+      "school": "Lessons",
+      "assessment": "SAU and SAT"
+    },
+    "school": {
+      "sor": "SAU",
+      "soch": "SAT",
+      "lessons": "Lessons: {n}"
+    },
+    "kinds": {
+      "event": "Event",
+      "todo": "To-do",
+      "note": "Note"
+    },
+    "recurrence": {
+      "none": "Don't repeat",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month"
+    },
+    "fields": {
+      "kind": "Entry type",
+      "title": "Title",
+      "date": "Date",
+      "dueDate": "Due date (optional)",
+      "start": "Start",
+      "end": "End",
+      "recurrence": "Repeat",
+      "repeatUntil": "Repeat until",
+      "remind": "Remind me",
+      "category": "Category",
+      "categoryPlaceholder": "For example: study, sport, personal",
+      "body": "Text",
+      "aiVisible": "Pulse AI can see this entry"
+    },
+    "remind": {
+      "none": "No reminder",
+      "atTime": "At the time of the event",
+      "min": "{n} minutes before",
+      "hour": "1 hour before",
+      "day": "1 day before",
+      "note": "Without a time the reminder fires at 18:00. Reminders arrive while NIS Pulse is open in a browser tab or installed as an app and running."
+    },
+    "reminders": {
+      "title": "Reminders",
+      "empty": "No reminders.",
+      "new": "New reminder",
+      "add": "Set reminder",
+      "delete": "Delete reminder",
+      "missed": "Missed while the app was closed",
+      "dismiss": "Dismiss",
+      "fields": {
+        "title": "Remind me to",
+        "date": "Date",
+        "time": "Time",
+        "description": "Description",
+        "sound": "Sound"
+      },
+      "channelAsk": "When you create it, the browser will ask for notification permission. Without it the reminder shows inside the app.",
+      "channelSystem": "Channel: browser system notifications.",
+      "channelDenied": "Notifications are blocked in your browser, so the reminder will show inside the app.",
+      "channelUnsupported": "Your browser doesn't support notifications; the reminder will show inside the app."
+    },
+    "errors": {
+      "invalid": "Check the fields.",
+      "date_required": "An event needs a date.",
+      "end_before_start": "The end must be after the start.",
+      "in_past": "That time has already passed.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "network": "Can’t reach the server.",
+      "generic": "Couldn’t save.",
+      "reminder_in_past": "The reminder time has already passed. Pick another date or time.",
+      "reminder_needs_date": "A reminder needs a date."
     }
   }
 }

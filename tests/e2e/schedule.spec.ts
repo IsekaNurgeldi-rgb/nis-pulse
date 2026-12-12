@@ -97,3 +97,39 @@ test("exam mode: upcoming SAT, topics, personal material, honest AI and video st
   await page.getByRole("button", { name: "Сохранить" }).click();
   await expect(page.getByRole("link", { name: /Конспект по оптике/ })).toBeVisible();
 });
+
+test("diary: event with reminder, undated note, search, and an in-app reminder firing", async ({ page, isMobile }) => {
+  test.skip(isMobile || !process.env.DATABASE_OWNER_URL, "desktop only, needs database access");
+  const email = uniqueEmail("diary");
+  await signUp(page, "Дневник", email);
+  await completeOnboarding(page);
+  await page.goto("/diary");
+  await page.getByRole("button", { name: "Новая запись" }).click();
+  await page.getByLabel("Название").fill("Подготовиться к химии");
+  const tomorrow = new Date(Date.now() + 86400_000).toLocaleDateString("sv-SE", { timeZone: "Asia/Almaty" });
+  await page.locator("form").filter({ hasText: "Повторять до" }).getByLabel("Дата", { exact: true }).fill(tomorrow);
+  await page.getByLabel("Начало").fill("18:00");
+  await page.getByLabel("Напомнить", { exact: true }).selectOption({ label: "За час" });
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  await expect(page.getByRole("button", { name: "Новая запись" })).toBeVisible();
+  await page.goto(`/diary?view=day&date=${tomorrow}`);
+  await expect(page.getByText("Подготовиться к химии").first()).toBeVisible();
+  await expect(page.getByText("напоминание", { exact: true })).toBeVisible();
+
+  await page.getByRole("button", { name: "Новая запись" }).click();
+  await page.getByRole("radio", { name: "Заметка" }).click();
+  await page.getByLabel("Название").fill("Идея проекта по биологии");
+  await page.getByRole("button", { name: "Сохранить" }).click();
+  await page.getByPlaceholder("Поиск по дневнику").fill("биолог");
+  await page.getByRole("button", { name: "Показать" }).click();
+  await expect(page.getByText("Идея проекта по биологии")).toBeVisible();
+
+  const pool = new Pool({ connectionString: process.env.DATABASE_OWNER_URL, max: 1 });
+  try {
+    await pool.query("insert into reminders (id, user_id, title, remind_at) select gen_random_uuid(), id, 'Выпить воды', now() + interval '3 seconds' from users where email = $1", [email]);
+  } finally {
+    await pool.end();
+  }
+  await page.goto("/home");
+  await expect(page.getByRole("status").getByText("Выпить воды")).toBeVisible({ timeout: 15000 });
+});

@@ -1,9 +1,11 @@
 import "server-only";
 import type Anthropic from "@anthropic-ai/sdk";
-import { and, eq } from "drizzle-orm";
+import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withUser } from "@/db";
-import { aiMemories, personalTasks } from "@/db/schema";
+import { aiMemories, diaryEntries, personalTasks, reminders } from "@/db/schema";
+import { zonedToUtc } from "@/lib/time-zone";
+import { getDiary, getReminders } from "@/server/diary";
 import { academicYearStart } from "@/lib/academic-year";
 import { addDays, localDate } from "@/lib/dates";
 import { getGrades } from "@/server/grades";
@@ -99,6 +101,77 @@ const TOOLS = {
     async run(ctx: ToolContext, input: { memory_id: string }) {
       await withUser(ctx.userId, (tx) => tx.delete(aiMemories).where(and(eq(aiMemories.id, input.memory_id), eq(aiMemories.userId, ctx.userId))));
       return { deleted: true };
+    },
+  },
+  list_diary: {
+    description: "List the student's diary entries between two dates (YYYY-MM-DD, at most 62 days). Only entries the student allowed Pulse AI to see are returned; others are private.",
+    schema: z.object({ from: isoDate, to: isoDate }),
+    input_schema: { type: "object", properties: { from: { type: "string", format: "date" }, to: { type: "string", format: "date" } }, required: ["from", "to"], additionalProperties: false },
+    async run(ctx: ToolContext, input: { from: string; to: string }) {
+      const to = input.to < input.from ? input.from : input.to > addDays(input.from, 62) ? addDays(input.from, 62) : input.to;
+      const d = await getDiary(ctx.userId, input.from, to);
+      const visible = d.dated.filter((o) => o.entry.aiVisible);
+      return {
+        entries: visible.map((o) => ({ date: o.date, time: o.entry.startTime?.slice(0, 5) ?? null, kind: o.entry.kind, title: o.entry.title, done: Boolean(o.entry.doneAt) })),
+        hidden_private_entries: d.dated.length - visible.length,
+      };
+    },
+  },
+  create_diary_entry: {
+    description: "Create a diary entry (event, todo or note) when the student asks, optionally with a reminder N minutes before (for entries without time the reference time is 18:00). Use the student's local date/time.",
+    schema: z.object({ kind: z.enum(["event", "todo", "note"]), title: z.string().trim().min(1).max(200), date: isoDate.nullable(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable(), remind_minutes_before: z.number().int().min(0).max(10080).nullable() }),
+    input_schema: {
+      type: "object",
+      properties: { kind: { type: "string", enum: ["event", "todo", "note"] }, title: { type: "string" }, date: { type: ["string", "null"], format: "date" }, time: { type: ["string", "null"], description: "HH:MM" }, remind_minutes_before: { type: ["integer", "null"] } },
+      required: ["kind", "title", "date", "time", "remind_minutes_before"],
+      additionalProperties: false,
+    },
+    async run(ctx: ToolContext, input: { kind: "event" | "todo" | "note"; title: string; date: string | null; time: string | null; remind_minutes_before: number | null }) {
+      if (input.kind === "event" && !input.date) return { error: "An event needs a date. Ask the student for it." };
+      return withUser(ctx.userId, async (tx) => {
+        const [e] = await tx.insert(diaryEntries).values({ userId: ctx.userId, kind: input.kind, title: input.title, date: input.date, startTime: input.date ? input.time : null, aiVisible: true }).returning({ id: diaryEntries.id });
+        let reminderAt: string | null = null;
+        if (input.date && input.remind_minutes_before !== null) {
+          const at = new Date(zonedToUtc(input.date, input.time ?? "18:00", ctx.timeZone).getTime() - input.remind_minutes_before * 60_000);
+          if (at > new Date()) {
+            await tx.insert(reminders).values({ userId: ctx.userId, entryId: e.id, title: input.title, remindAt: at });
+            reminderAt = at.toISOString();
+          } else return { created: true, reminder: "not set: the reminder time is in the past" };
+        }
+        return { created: true, reminder_at_utc: reminderAt };
+      });
+    },
+  },
+  list_reminders: {
+    description: "List the student's active reminders with ids and local times.",
+    schema: z.object({}),
+    input_schema: { type: "object", properties: {}, additionalProperties: false },
+    async run(ctx: ToolContext) {
+      const rows = await getReminders(ctx.userId);
+      const fmt = new Intl.DateTimeFormat("sv-SE", { timeZone: ctx.timeZone, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+      return rows.slice(0, 50).map((r) => ({ id: r.id, title: r.title, local_time: fmt.format(r.remindAt), recurrence: r.recurrence }));
+    },
+  },
+  set_reminder: {
+    description: "Create a reminder (reminder_id null) or move an existing one to a new local date and time. Only when the student asks.",
+    schema: z.object({ reminder_id: z.uuid().nullable(), title: z.string().trim().min(1).max(200), date: isoDate, time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), recurrence: z.enum(["none", "daily", "weekly", "monthly"]) }),
+    input_schema: {
+      type: "object",
+      properties: { reminder_id: { type: ["string", "null"] }, title: { type: "string" }, date: { type: "string", format: "date" }, time: { type: "string", description: "HH:MM" }, recurrence: { type: "string", enum: ["none", "daily", "weekly", "monthly"] } },
+      required: ["reminder_id", "title", "date", "time", "recurrence"],
+      additionalProperties: false,
+    },
+    async run(ctx: ToolContext, input: { reminder_id: string | null; title: string; date: string; time: string; recurrence: "none" | "daily" | "weekly" | "monthly" }) {
+      const at = zonedToUtc(input.date, input.time, ctx.timeZone);
+      if (at <= new Date()) return { error: "That time is in the past." };
+      return withUser(ctx.userId, async (tx) => {
+        if (input.reminder_id) {
+          const [r] = await tx.update(reminders).set({ remindAt: at, title: input.title, recurrence: input.recurrence, updatedAt: new Date() }).where(and(eq(reminders.id, input.reminder_id), isNull(reminders.doneAt))).returning({ id: reminders.id });
+          return r ? { moved: true } : { error: "Reminder not found." };
+        }
+        await tx.insert(reminders).values({ userId: ctx.userId, title: input.title, remindAt: at, recurrence: input.recurrence });
+        return { created: true };
+      });
     },
   },
 } as const;
