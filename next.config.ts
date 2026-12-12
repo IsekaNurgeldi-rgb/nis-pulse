@@ -39,7 +39,12 @@ const nextConfig: NextConfig = {
     },
   },
   async headers() {
-    return [{ source: "/:path*", headers: securityHeaders }];
+    return [
+      { source: "/:path*", headers: securityHeaders },
+      // NIS Connect (Mode B) must never be cached by a browser, CDN or proxy.
+      { source: "/grades", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
+      { source: "/admin/connect", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
+    ];
   },
 };
 

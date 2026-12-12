@@ -410,7 +410,8 @@
     "toolsTitle": "Tools",
     "toolCalendar": "School calendar",
     "toolFeedback": "Bug reports",
-    "toolKnowledge": "Mentor knowledge base"
+    "toolKnowledge": "Mentor knowledge base",
+    "toolConnect": "NIS Connect"
   },
   "privacy": {
     "title": "Privacy",
@@ -880,6 +881,119 @@
         "https_only": "The link must start with https://.",
         "generic": "Could not open the link. Send a screenshot instead."
       }
+    },
+    "modes": {
+      "label": "Grades mode",
+      "manual": "My grades",
+      "connect": "NIS Connect"
+    },
+    "connect": {
+      "title": "NIS Connect",
+      "description": "View school grades temporarily, with nothing stored. Your manual grades stay unchanged.",
+      "school": "School",
+      "schoolStatus": "Integration for this school: {status}",
+      "schoolStatuses": {
+        "not_verified": "not verified",
+        "awaiting_permission": "awaiting NIS permission",
+        "verified": "verified",
+        "disabled": "disabled"
+      },
+      "providers": {
+        "official_nis": {
+          "name": "NIS school system (SMS)",
+          "note": "Needs an official API or written permission from NIS. Until then real school accounts can't be connected."
+        },
+        "senim": {
+          "name": "Senim",
+          "note": "Unofficial third-party service with no public API. We never pass passwords or cookies to it."
+        },
+        "import": {
+          "name": "Import your grades",
+          "note": "Copy the table from your journal or save the page. Read on this device only."
+        },
+        "demo": {
+          "name": "Demo",
+          "note": "Made-up grades to try the mode. Not real data."
+        },
+        "manual": {
+          "name": "Manual",
+          "note": "Regular grades in My grades."
+        }
+      },
+      "availability": {
+        "available": "available",
+        "awaiting_permission": "awaiting permission",
+        "disabled": "disabled by admin"
+      },
+      "state": {
+        "not_connected": "Not connected",
+        "awaiting_permission": "Awaiting integration permission",
+        "connecting": "Connecting",
+        "fetching": "Fetching data",
+        "ready": "Data received",
+        "expired": "Session expired",
+        "unavailable": "School server unavailable",
+        "offline": "No internet",
+        "disabled": "Integration disabled by admin"
+      },
+      "disabledNote": "NIS Connect is paused. My grades work as usual.",
+      "connect": "Connect",
+      "cancel": "Cancel",
+      "noPasswords": "NIS Pulse never asks for your school password, IIN or cookies. If someone asks for them on our behalf, it isn't us.",
+      "offline": "No internet: school sync isn't possible. Import and demo work on the device, My grades is available.",
+      "expired": "The NIS Connect session expired after 30 minutes of inactivity and the temporary data was cleared from memory. Connect again.",
+      "consentTitle": "Before you start",
+      "consent1": "Grades are read in this tab's memory and are not sent to the NIS Pulse server.",
+      "consent2": "We don't store them in the database, browser, logs or analytics. Reloading, signing out or Disconnect erases them.",
+      "consent3": "Use only your own grades. If you are under 18, talk it over with your parents.",
+      "consent4": "NIS Pulse is not an official NIS service. Official grades are in the school journal.",
+      "agree": "Got it, continue",
+      "howTitle": "How to import",
+      "how1": "Open your journal in the official school system (sign in there yourself).",
+      "how2": "Select the grades table and copy it (Ctrl+A, Ctrl+C) or save the page (Ctrl+S).",
+      "how3": "Paste the text here or pick the saved file. Check and fix the rows.",
+      "screenshotHint": "A screenshot can be read by the regular import, which also previews before saving:",
+      "toManual": "My grades",
+      "pasteLabel": "Copied journal",
+      "pastePlaceholder": "Mathematics SAU 1 — 17/20 …",
+      "read": "Read",
+      "file": "Page file",
+      "tooBig": "The file is too large.",
+      "nothingFound": "No SAU/SAT scores like \"17/20\" found. Try copying the grades table itself.",
+      "demoIntro": "The demo shows how the mode looks using made-up grades.",
+      "demoLoad": "Show demo",
+      "source": {
+        "import": "Imported by you · temporary",
+        "demo": "Demo data"
+      },
+      "fetchedAt": "Received at {time}",
+      "refresh": "Refresh",
+      "disconnect": "Disconnect",
+      "separate": "This data is separate from My grades and isn't counted there unless you move it yourself.",
+      "forecast": "Calculated forecast",
+      "officialUnavailable": "The official term grade is in the school journal.",
+      "pick": "Select to move",
+      "pickSubject": "Pick a subject",
+      "alreadyManual": "already in My grades",
+      "removeRow": "Remove row",
+      "incomplete": "Rows without a maximum: {n}. They are not counted (not treated as zero).",
+      "insightsButton": "Insights",
+      "insightsNote": "Computed on the device, no AI and nothing sent. A hint about scores, not a judgement of your knowledge.",
+      "insightsNone": "No clear risks.",
+      "insight": {
+        "low": "{name}: forecast {mark} ({percent}%) — worth some attention.",
+        "close": "{name}: {gap}% short of {next} — close.",
+        "no_soch": "{name}: no SAT yet — check what you need in the calculator above."
+      },
+      "insightsPrep": "Prepare and study:",
+      "toPrepare": "Prepare",
+      "toFocus": "Focus Garden",
+      "saveN": "Move to my grades ({n})",
+      "saveExplain": "Selected: {n}. After moving, these become regular manual grades stored in your account like ones you added yourself, not temporary NIS Connect data. Matching grades are skipped.",
+      "saveUnderstand": "I understand, save as my grades",
+      "saveConfirm": "Save",
+      "saved": "Saved: {n}, skipped as duplicates: {skipped}.",
+      "saveFailed": "Couldn't save."
     }
   },
   "ai": {
@@ -1780,5 +1894,60 @@
     "reportsTitle": "My reports",
     "reportsDescription": "Status of your bug reports.",
     "reportsEmpty": "No reports yet. The Report a bug button is in the menu."
+  },
+  "connectAdmin": {
+    "title": "NIS Connect",
+    "description": "Module switch, schools, data sources and anonymous stats. Students' temporary grades are not available here.",
+    "back": "Back to admin",
+    "noApi": "No official API for NIS SMS or Senim was found (checked 12.12.2026). Real school sources stay off until the system owners give written permission.",
+    "settingsTitle": "Module",
+    "settingsDescription": "Changes are checked on the server and written to the audit log.",
+    "switches": {
+      "enabled": "NIS Connect enabled",
+      "importEnabled": "Import your grades",
+      "demoEnabled": "Demo mode",
+      "officialEnabled": "NIS school system",
+      "senimEnabled": "Senim"
+    },
+    "lockedReal": "Can't be enabled: no permitted API or adapter.",
+    "pauseNote": "Message to students while paused",
+    "save": "Save",
+    "pauseNow": "Emergency disable",
+    "saved": "Saved.",
+    "savedShort": "Saved",
+    "errorShort": "Error",
+    "errors": {
+      "forbidden": "Not allowed.",
+      "invalid": "Check the fields.",
+      "no_permission": "Real sources can't be enabled without permission.",
+      "network": "No connection to the server.",
+      "generic": "Something went wrong."
+    },
+    "healthTitle": "Source status",
+    "flagOn": "Deploy flag NIS_CONNECT_REAL_DATA is on.",
+    "flagOff": "Deploy flag NIS_CONNECT_REAL_DATA is off: real school data is blocked.",
+    "schoolsTitle": "Schools",
+    "schoolsDescription": "\"Verified\" appears only after a permitted adapter has really been tested.",
+    "school": "School",
+    "source": "Source",
+    "sourceNone": "None",
+    "status": "Status",
+    "note": "Note",
+    "statsTitle": "Last 30 days",
+    "statsDescription": "Counters only: no users, grades or error text.",
+    "statsEmpty": "Nothing yet.",
+    "provider": "Source",
+    "outcome": "Outcome",
+    "count": "Count",
+    "outcomes": {
+      "ok": "success",
+      "empty": "nothing found",
+      "offline": "offline",
+      "disabled": "disabled",
+      "unavailable": "unavailable",
+      "expired": "session expired",
+      "saved_manual": "moved to manual",
+      "error": "error"
+    }
   }
 }

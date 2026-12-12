@@ -32,7 +32,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <Card>
       <CardHeader title={t("toolsTitle")} />
       <ul className="grid gap-2 sm:grid-cols-3">
-        {([["/admin/calendar", "toolCalendar"], ...(viewer.isPlatformAdmin ? [["/admin/feedback", "toolFeedback"], ["/admin/knowledge", "toolKnowledge"]] : [])] as [string, "toolCalendar" | "toolFeedback" | "toolKnowledge"][]).map(([href, key]) => (
+        {([["/admin/calendar", "toolCalendar"], ...(viewer.isPlatformAdmin ? [["/admin/feedback", "toolFeedback"], ["/admin/knowledge", "toolKnowledge"], ["/admin/connect", "toolConnect"]] : [])] as [string, "toolCalendar" | "toolFeedback" | "toolKnowledge" | "toolConnect"][]).map(([href, key]) => (
           <li key={href}>
             <Link href={href} className="block rounded-field border border-border px-4 py-3 text-sm font-semibold text-text hover:border-accent hover:bg-accent-soft/40">{t(key)}</Link>
           </li>
