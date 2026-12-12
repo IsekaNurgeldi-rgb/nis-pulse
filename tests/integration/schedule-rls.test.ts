@@ -2,7 +2,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runAsUser } from "@/db/rls";
-import { assessments, materials, prepTopics, aiConversations, aiMemories, aiMessages, gradeEntries, gradeTargets, homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
+import { diaryEntries, reminders, assessments, materials, prepTopics, aiConversations, aiMemories, aiMessages, gradeEntries, gradeTargets, homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
 import { APP_URL, connect, createUser, hasDb, OWNER_URL, resetDatabase } from "./setup";
 
 describe.skipIf(!hasDb)("schedule row-level security", () => {
@@ -117,5 +117,15 @@ describe.skipIf(!hasDb)("schedule row-level security", () => {
     const [a] = await owner.db.insert(assessments).values({ classId: classA, subjectId, kind: "soch", date: "2026-12-24" }).returning();
     await runAsUser(app.db, alice, (tx) => tx.insert(prepTopics).values({ userId: alice, assessmentId: a.id, title: "Оптика" }));
     expect(await runAsUser(app.db, editor, (tx) => tx.select().from(prepTopics))).toHaveLength(0);
+  });
+
+  it("diary and reminders are private; reminders cannot attach to someone else's entry", async () => {
+    const [e] = await runAsUser(app.db, alice, (tx) => tx.insert(diaryEntries).values({ userId: alice, kind: "note", title: "secret" }).returning());
+    await runAsUser(app.db, alice, (tx) => tx.insert(reminders).values({ userId: alice, entryId: e.id, title: "r", remindAt: new Date(Date.now() + 3600_000) }));
+    for (const other of [bob, editor]) {
+      expect(await runAsUser(app.db, other, (tx) => tx.select().from(diaryEntries))).toHaveLength(0);
+      expect(await runAsUser(app.db, other, (tx) => tx.select().from(reminders))).toHaveLength(0);
+    }
+    await expect(runAsUser(app.db, bob, (tx) => tx.insert(reminders).values({ userId: bob, entryId: e.id, title: "x", remindAt: new Date() }))).rejects.toThrow();
   });
 });
