@@ -127,6 +127,20 @@
       "when": 1797104409477,
       "tag": "0017_mentor_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797108701799,
+      "tag": "0018_connect",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797108714915,
+      "tag": "0019_connect_rls",
+      "breakpoints": true
     }
   ]
 }

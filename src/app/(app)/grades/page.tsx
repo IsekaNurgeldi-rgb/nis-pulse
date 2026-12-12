@@ -1,4 +1,4 @@
-import { GraduationCap } from "lucide-react";
+import { GraduationCap, PauseCircle } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
@@ -6,8 +6,12 @@ import { PageHeader } from "@/components/page-header";
 import { Card, EmptyState } from "@/components/ui/card";
 import { and, eq, isNull } from "drizzle-orm";
 import { withUser } from "@/db";
-import { consents } from "@/db/schema";
+import { consents, subjects as subjectsTable } from "@/db/schema";
 import { GradeImport } from "@/features/grades/grade-import";
+import { NisConnectLazy } from "@/features/grades/nis-connect-lazy";
+import { CONNECT_PROVIDER_IDS, providerAvailability } from "@/lib/connect/providers";
+import { getConnectSettings, listSchoolSources, realDataFlag } from "@/server/connect";
+import { getSchoolDirectory } from "@/server/reference";
 import { GradeEntryRow, QuickGradeEntry, SochCalculator } from "@/features/grades/grades-ui";
 import { gradeVisionProvider } from "@/server/ai/grade-vision";
 import { academicYearStart } from "@/lib/academic-year";
@@ -39,13 +43,71 @@ function MarkPill({ mark, label }: { mark: Mark | null | undefined; label: strin
 }
 
 
-export default async function GradesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
+export default async function GradesPage({ searchParams }: { searchParams: Promise<{ q?: string; mode?: string }> }) {
   const viewer = await requireViewer();
   const [t, locale, sp] = await Promise.all([getTranslations("grades"), getLocale(), searchParams]);
   const tz = viewer.profile.cityTimezone ?? "Asia/Almaty";
   const year = academicYearStart(new Date(), tz);
   const view = sp.q === "year" ? "year" : (Math.min(4, Math.max(1, Number(sp.q) || currentQuarter(localDate(new Date(), tz)))) as 1 | 2 | 3 | 4);
   const today = localDate(new Date(), tz);
+  const header = <PageHeader title={t("title")} description={t("description")} />;
+  const connectMode = sp.mode === "connect";
+  const modeSwitch = (
+    <div className="mb-4">
+    <nav aria-label={t("modes.label")} className="inline-flex gap-1 rounded-card border border-border bg-surface p-1" data-testid="grades-mode">
+      {([["manual", "/grades", t("modes.manual")], ["connect", "/grades?mode=connect", t("modes.connect")]] as const).map(([key, href, label]) => {
+        const active = (key === "connect") === connectMode;
+        return (
+          <Link key={key} href={href} aria-current={active ? "page" : undefined} className={cn("rounded-control px-4 py-2 text-sm font-semibold", active ? "bg-accent-soft text-accent-ink" : "text-muted hover:text-text")}>
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+    </div>
+  );
+
+  if (connectMode) {
+    // Mode B: only reference data and the student's own manual grades (for duplicate checks) are sent; nothing from NIS Connect is read from storage.
+    const [settings, sources, directory, subjectList, refRows, grades] = await Promise.all([
+      getConnectSettings(viewer.user.id),
+      listSchoolSources(viewer.user.id).catch(() => []),
+      getSchoolDirectory(locale),
+      getSubjects(viewer.user.id, locale),
+      withUser(viewer.user.id, (tx) => tx.select({ id: subjectsTable.id, code: subjectsTable.code, name: subjectsTable.name, aliases: subjectsTable.aliases }).from(subjectsTable)),
+      getGrades(viewer.user.id, year, locale),
+    ]);
+    if (!settings.enabled) {
+      return (
+        <>
+          {header}
+          {modeSwitch}
+          <Card>
+            <EmptyState icon={<PauseCircle className="size-6" aria-hidden />} title={t("connect.state.disabled")} description={settings.pauseNote || t("connect.disabledNote")} />
+          </Card>
+        </>
+      );
+    }
+    const real = realDataFlag();
+    const availability = Object.fromEntries(CONNECT_PROVIDER_IDS.map((id) => [id, providerAvailability(id, settings, real)])) as Parameters<typeof NisConnectLazy>[0]["availability"];
+    const bySchool = new Map(sources.map((s) => [s.schoolId, s]));
+    return (
+      <>
+        {header}
+        {modeSwitch}
+        <NisConnectLazy
+          refs={refRows.map((r) => ({ id: r.id, code: r.code, aliases: r.aliases, names: Object.values(r.name).filter(Boolean) as string[] }))}
+          subjects={subjectList}
+          availability={availability}
+          schools={directory.schools.map((s) => ({ id: s.id, name: s.name, source: bySchool.get(s.id)?.source ?? "none", status: bySchool.get(s.id)?.status ?? "not_verified" }))}
+          mySchoolId={viewer.profile.schoolId ?? null}
+          manual={grades.flatMap((g) => ([1, 2, 3, 4] as const).flatMap((q) => g.quarters[q].entries.map((e) => ({ subjectId: g.subjectId, quarter: q, kind: e.kind, score: e.score, maxScore: e.maxScore, date: e.date }))))}
+          defaultQuarter={view === "year" ? currentQuarter(today) : view}
+        />
+      </>
+    );
+  }
+
   const [grades, subjects, schedule, consent] = await Promise.all([
     getGrades(viewer.user.id, year, locale),
     getSubjects(viewer.user.id, locale),
@@ -61,7 +123,8 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
 
   return (
     <>
-      <PageHeader title={t("title")} description={t("description")} />
+      {header}
+      {modeSwitch}
       <nav aria-label={t("periods")} className="mb-5 inline-flex flex-wrap gap-1 rounded-card border border-border bg-surface p-1">
         {tabs.map((tab) => (
           <Link key={tab.key} href={`/grades?q=${tab.key}`} aria-current={String(view) === tab.key ? "page" : undefined}

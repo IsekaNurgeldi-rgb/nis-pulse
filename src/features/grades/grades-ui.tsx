@@ -299,7 +299,8 @@ export function DeleteGrade({ id, label }: { id: string; label: string }) {
 }
 
 /** "What do I need on the СОЧ?" — computed in the browser from the official formula. */
-export function SochCalculator({ subjectId, entries, target }: { subjectId: string; entries: Entry[]; target: Mark | null }) {
+/** persist=false (NIS Connect): the goal stays in memory and is not saved to the account. */
+export function SochCalculator({ subjectId, entries, target, persist = true }: { subjectId: string; entries: Entry[]; target: Mark | null; persist?: boolean }) {
   const t = useTranslations("grades");
   const router = useRouter();
   const [goal, setGoal] = useState<Mark>(target ?? 5);
@@ -321,7 +322,7 @@ export function SochCalculator({ subjectId, entries, target }: { subjectId: stri
             onChange={(e) => {
               const v = Number(e.target.value) as Mark;
               setGoal(v);
-              start(async () => { await setTarget(subjectId, v).catch(() => null); router.refresh(); });
+              if (persist) start(async () => { await setTarget(subjectId, v).catch(() => null); router.refresh(); });
             }}
             className="h-10 rounded-control border border-border bg-surface px-3"
           >
