@@ -717,5 +717,134 @@
       "too_many": "Too many messages this hour. Take a break and come back later.",
       "unavailable": "Pulse AI is unavailable right now. Your message is saved, try again later."
     }
+  },
+  "prepare": {
+    "title": "Test prep",
+    "description": "Exam mode for SAU and SAT: topics, materials, videos and practice work.",
+    "upcoming": "Upcoming assessments",
+    "noUpcoming": "No upcoming SAU or SAT",
+    "noUpcomingDescription": "They appear once the school connects its assessment schedule.",
+    "today": "today",
+    "inDays": "in {days} d",
+    "passed": "passed",
+    "progress": "{done} of {total}",
+    "quarter": "Term {n}",
+    "back": "Test prep",
+    "backToPrep": "Back to prep",
+    "save": "Save",
+    "cancel": "Cancel",
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "topics": {
+      "title": "Topics to revise",
+      "description": "Add topics from the assessment specification. The diagnostic marks weak ones.",
+      "empty": "No topics yet.",
+      "add": "New topic",
+      "addShort": "Add",
+      "markDone": "Topic “{title}” revised",
+      "weak": "weak",
+      "delete": "Delete topic"
+    },
+    "practice": {
+      "title": "Practice with Pulse AI",
+      "notConfigured": "Question generation works once Pulse AI is connected.",
+      "noConsent": "To generate questions, give consent to AI data processing.",
+      "toProfile": "Go to profile",
+      "aiNote": "Questions are made by AI for your topics. It can make mistakes: if an answer looks wrong, check your textbook.",
+      "generating": "Pulse is preparing questions, this takes up to a minute…",
+      "history": "My attempts",
+      "done": "Finished",
+      "continue": "Continue",
+      "modes": {
+        "diagnostic": "Diagnostic",
+        "practice": "Practice",
+        "mock": "Mock SAU/SAT"
+      },
+      "modeHints": {
+        "diagnostic": "6 questions to find weak topics",
+        "practice": "8 tasks focused on weak topics",
+        "mock": "10 tasks in assessment format"
+      },
+      "question": "Question {n}",
+      "answer": "Your answer",
+      "submit": "Check",
+      "correct": "Correct",
+      "wrong": "Wrong. Correct answer: {answer}",
+      "sample": "Model answer:",
+      "aiGenerated": "Questions are AI-generated. Check disputed answers with a textbook or teacher.",
+      "score": "{correct} of {total} correct",
+      "openNote": "Check open questions yourself against the model answer.",
+      "weak": "Worth revising: {list}. These topics were added to your prep plan.",
+      "allGood": "Great, no mistakes. Try the mock assessment.",
+      "estimateNote": "This is a rough estimate from a few questions, not an exact measure of your knowledge."
+    },
+    "videos": {
+      "title": "Video lessons",
+      "notConfigured": "Video suggestions come with a YouTube key. For now you can open a search.",
+      "none": "No suitable videos found.",
+      "search": "Search YouTube: {query}"
+    },
+    "materials": {
+      "title": "Materials",
+      "forSubject": "Materials: {subject}",
+      "add": "Add material",
+      "allSubjects": "All subjects",
+      "filter": "Show",
+      "empty": "No materials yet",
+      "emptySubject": "No materials for this subject yet",
+      "emptyDescription": "Add your own links, notes and tests. Class materials are added by the class editor.",
+      "delete": "Delete material",
+      "minutes": "{n} min",
+      "fields": {
+        "title": "Title",
+        "url": "Link (https)",
+        "subject": "Subject",
+        "type": "Type",
+        "topic": "Topic",
+        "language": "Language",
+        "level": "Level",
+        "minutes": "Minutes to study",
+        "source": "Source",
+        "sourcePlaceholder": "For example: textbook, Khan Academy",
+        "scope": "For whom",
+        "description": "Description"
+      },
+      "types": {
+        "video": "Video",
+        "theory": "Theory",
+        "rules": "Rules",
+        "formulas": "Formulas",
+        "notes": "Notes",
+        "practice": "Practice",
+        "test": "Test",
+        "flashcards": "Flashcards",
+        "textbook": "Textbook",
+        "mistakes": "Mistake review"
+      },
+      "levels": {
+        "basic": "Basic",
+        "medium": "Medium",
+        "advanced": "Advanced"
+      },
+      "scopes": {
+        "personal": "Personal",
+        "class": "For the class"
+      }
+    },
+    "errors": {
+      "invalid": "Check the fields. The link must start with https://.",
+      "forbidden": "Only the class editor can add class materials.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "no_consent": "Give consent to AI data processing in your profile first.",
+      "not_configured": "Pulse AI is not connected yet.",
+      "too_many": "Too many works created today. Try tomorrow.",
+      "refused": "The AI couldn't create questions on this topic.",
+      "rate_limited": "The service is busy, try again in a minute.",
+      "unavailable": "Couldn't create questions. Try later.",
+      "network": "Can’t reach the server.",
+      "generic": "Something went wrong."
+    }
   }
 }
