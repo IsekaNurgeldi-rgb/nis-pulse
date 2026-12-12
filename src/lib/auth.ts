@@ -11,9 +11,14 @@ const googleConfigured = Boolean(process.env.GOOGLE_CLIENT_ID && process.env.GOO
 export const PASSWORD_MIN = 8;
 export const PASSWORD_MAX = 128;
 
+// On Vercel, fall back to the production domain when BETTER_AUTH_URL is not set.
+const baseURL =
+  process.env.BETTER_AUTH_URL ||
+  (process.env.VERCEL_PROJECT_PRODUCTION_URL ? `https://${process.env.VERCEL_PROJECT_PRODUCTION_URL}` : undefined);
+
 export const auth = betterAuth({
   appName: "NIS Pulse",
-  baseURL: process.env.BETTER_AUTH_URL,
+  baseURL,
   secret: process.env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -52,7 +57,7 @@ export const auth = betterAuth({
   },
   advanced: {
     cookiePrefix: "nis-pulse",
-    useSecureCookies: (process.env.BETTER_AUTH_URL ?? "").startsWith("https://"),
+    useSecureCookies: (baseURL ?? "").startsWith("https://"),
     database: { generateId: () => uuidv7() },
     defaultCookieAttributes: { httpOnly: true, sameSite: "lax" },
   },
