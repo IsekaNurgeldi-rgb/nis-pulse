@@ -50,7 +50,6 @@ describe("providers and state", () => {
     const all = { ...DEFAULT_SETTINGS, officialEnabled: true, senimEnabled: true };
     expect(PROVIDERS.official_nis.implemented).toBe(false);
     expect(providerAvailability("official_nis", all, true)).toBe("awaiting_permission");
-    expect(providerAvailability("senim", all, true)).toBe("awaiting_permission");
     expect(providerAvailability("import", DEFAULT_SETTINGS, false)).toBe("available");
     expect(providerAvailability("demo", { ...DEFAULT_SETTINGS, demoEnabled: false }, false)).toBe("disabled");
     expect(providerAvailability("import", { ...DEFAULT_SETTINGS, enabled: false }, false)).toBe("disabled");
@@ -103,15 +102,11 @@ describe("several sources at once", () => {
 
 describe("zero retention guard", () => {
   it("Mode B code never puts grades in persistent browser storage or logs", () => {
-    const files = ["src/features/grades/nis-connect.tsx", "src/lib/connect/journal.ts", "src/lib/connect/insights.ts", "src/lib/connect/providers.ts", "src/lib/connect/demo.ts", "src/lib/connect/exchange.ts", "src/lib/connect/senim.ts"];
+    const files = ["src/features/grades/nis-connect.tsx", "src/lib/connect/journal.ts", "src/lib/connect/insights.ts", "src/lib/connect/providers.ts", "src/lib/connect/demo.ts", "src/lib/connect/exchange.ts"];
     for (const f of files) {
-      const src = readFileSync(f, "utf8")
-        .replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "")
-        // The only storage use: the OAuth state + PKCE verifier (no grades), removed on return.
-        .replace(/sessionStorage\.(setItem|getItem|removeItem)\(SENIM_PKCE_KEY[^)]*\)/g, "");
+      const src = readFileSync(f, "utf8").replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gm, "");
       expect(src, f).not.toMatch(/localStorage|sessionStorage|indexedDB|caches\.|console\.(log|info|warn|error)/);
-      // Network calls only to Senim's configured endpoints.
-      if (f !== "src/lib/connect/senim.ts") expect(src, f).not.toMatch(/\bfetch\(/);
+      expect(src, f).not.toMatch(/\bfetch\(/);
     }
   });
 });

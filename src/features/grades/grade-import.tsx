@@ -21,7 +21,7 @@ function rowValid(r: Row) {
   return Boolean(r.subjectId) && Number.isFinite(s) && Number.isFinite(m) && m > 0 && s >= 0 && s <= m;
 }
 
-export function GradeImport({ subjects, quarter, aiReady, aiConsent }: { subjects: { id: string; name: string }[]; quarter: number; aiReady: boolean; aiConsent: boolean }) {
+export function GradeImport({ subjects, quarter, aiReady, aiConsent, highlight = false }: { subjects: { id: string; name: string }[]; quarter: number; aiReady: boolean; aiConsent: boolean; highlight?: boolean }) {
   const t = useTranslations("grades.import");
   const tg = useTranslations("grades");
   const router = useRouter();
@@ -117,8 +117,8 @@ export function GradeImport({ subjects, quarter, aiReady, aiConsent }: { subject
   if (!open) {
     return (
       <div className="flex flex-col gap-2">
-        <Button variant="secondary" onClick={() => setOpen(true)} className="self-start">
-          <Sparkles className="size-4 text-accent-ink" aria-hidden />
+        <Button variant={highlight ? "primary" : "secondary"} onClick={() => setOpen(true)} className="self-start">
+          <Sparkles className={cn("size-4", highlight ? "" : "text-accent-ink")} aria-hidden />
           {t("open")}
         </Button>
         {done !== null && <p className="text-sm text-accent-ink" role="status">{t("saved", { n: done })}</p>}

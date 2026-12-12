@@ -4,11 +4,11 @@
  * Research (2026-12-12, rechecked): neither the official СУШ/SMS (sms.<city>.nis.edu.kz) nor
  * Senim (nisuralsk.help) publishes an API, OAuth/OpenID Connect or terms that allow a
  * third-party gateway. Senim itself asks for the school ИИН + password or a copied
- * session cookie, which NIS Pulse must never receive. So real sources have no adapter
- * for the official system, and Senim's adapter only runs with endpoints Senim gives us:
- * until then both stay "awaiting permission".
+ * session cookie, which NIS Pulse must never receive, and has no public owner to ask,
+ * so it is not offered at all. The official system has no adapter and stays
+ * "awaiting permission" until NIS grants access.
  */
-export type ProviderId = "manual" | "import" | "demo" | "official_nis" | "senim";
+export type ProviderId = "manual" | "import" | "demo" | "official_nis";
 
 export type ProviderInfo = {
   id: ProviderId;
@@ -27,12 +27,10 @@ export const PROVIDERS: Record<ProviderId, ProviderInfo> = {
   import: { id: "import", retention: "transient", implemented: true, needsNetwork: false, realSchoolData: false },
   demo: { id: "demo", retention: "transient", implemented: true, needsNetwork: false, realSchoolData: false },
   official_nis: { id: "official_nis", retention: "transient", implemented: false, needsNetwork: true, realSchoolData: true },
-  // Adapter exists (OAuth + PKCE in the browser, src/lib/connect/senim.ts) but needs Senim's endpoints and consent.
-  senim: { id: "senim", retention: "transient", implemented: true, needsNetwork: true, realSchoolData: true },
 };
 
 /** Mode B providers, in the order the student sees them. */
-export const CONNECT_PROVIDER_IDS = ["official_nis", "senim", "import", "demo"] as const;
+export const CONNECT_PROVIDER_IDS = ["official_nis", "import", "demo"] as const;
 export type ConnectProviderId = (typeof CONNECT_PROVIDER_IDS)[number];
 
 export type ConnectSettingsView = {
@@ -55,7 +53,7 @@ export type Availability = "available" | "awaiting_permission" | "disabled";
 export function providerAvailability(id: ConnectProviderId, s: ConnectSettingsView, realDataFlag: boolean, configured: Partial<Record<ConnectProviderId, boolean>> = {}): Availability {
   if (!s.enabled) return "disabled";
   const p = PROVIDERS[id];
-  const adminOn = { official_nis: s.officialEnabled, senim: s.senimEnabled, import: s.importEnabled, demo: s.demoEnabled }[id];
+  const adminOn = { official_nis: s.officialEnabled, import: s.importEnabled, demo: s.demoEnabled }[id];
   if (p.realSchoolData) return p.implemented && configured[id] === true && realDataFlag && adminOn ? "available" : "awaiting_permission";
   return adminOn ? "available" : "disabled";
 }

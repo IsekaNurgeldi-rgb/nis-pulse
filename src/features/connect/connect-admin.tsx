@@ -7,9 +7,9 @@ import { Alert } from "@/components/ui/card";
 import type { ConnectSettingsView } from "@/lib/connect/providers";
 import { updateConnectSettings, updateSchoolSource } from "./actions";
 
-const SWITCHES = ["enabled", "importEnabled", "demoEnabled", "officialEnabled", "senimEnabled"] as const;
+const SWITCHES = ["enabled", "importEnabled", "demoEnabled", "officialEnabled"] as const;
 
-export function ConnectSettingsForm({ settings, senimAllowed }: { settings: ConnectSettingsView; senimAllowed: boolean }) {
+export function ConnectSettingsForm({ settings }: { settings: ConnectSettingsView }) {
   const t = useTranslations("connectAdmin");
   const router = useRouter();
   const [v, setV] = useState(settings);
@@ -18,7 +18,7 @@ export function ConnectSettingsForm({ settings, senimAllowed }: { settings: Conn
 
   function save(next: ConnectSettingsView) {
     start(async () => {
-      const res = await updateConnectSettings(next).catch(() => ({ ok: false as const, error: "network" }));
+      const res = await updateConnectSettings({ ...next, senimEnabled: false }).catch(() => ({ ok: false as const, error: "network" }));
       setMsg(res.ok ? { ok: true, text: t("saved") } : { ok: false, text: t(`errors.${res.error as "generic"}`) });
       if (res.ok) router.refresh();
     });
@@ -27,7 +27,7 @@ export function ConnectSettingsForm({ settings, senimAllowed }: { settings: Conn
   return (
     <div className="flex flex-col gap-3">
       {SWITCHES.map((k) => {
-        const locked = k === "officialEnabled" || (k === "senimEnabled" && !senimAllowed && !v.senimEnabled);
+        const locked = k === "officialEnabled";
         return (
           <label key={k} className="flex items-start gap-3 text-sm">
             <input type="checkbox" checked={v[k]} disabled={locked} onChange={(e) => setV({ ...v, [k]: e.target.checked })} className="mt-0.5 size-5 accent-[var(--color-accent)]" />
@@ -70,7 +70,6 @@ export function SchoolSourceRow(props: { schoolId: string; name: string; source:
         <select value={source} onChange={(e) => setSource(e.target.value as typeof source)} aria-label={t("source")} className="h-9 rounded-control border border-border bg-surface px-2">
           <option value="none">{t("sourceNone")}</option>
           <option value="official_nis">{tc("providers.official_nis.name")}</option>
-          <option value="senim">{tc("providers.senim.name")}</option>
         </select>
       </td>
       <td className="py-2 pr-3">

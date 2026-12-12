@@ -903,10 +903,6 @@
           "name": "NIS school system (SMS)",
           "note": "Needs an official API or written permission from NIS. Until then real school accounts can't be connected."
         },
-        "senim": {
-          "name": "Senim",
-          "note": "You sign in on Senim's own site only; NIS Pulse never sees your password or cookies. It turns on once Senim gives NIS Pulse official access."
-        },
         "import": {
           "name": "Import your grades",
           "note": "Copy the table from your journal or save the page. Read on this device only."
@@ -965,7 +961,7 @@
       "source": {
         "import": "Imported by you · temporary",
         "demo": "Demo data",
-        "senim": "Senim · temporary"
+        "screenshot": "From a screenshot · temporary"
       },
       "fetchedAt": "Received at {time}",
       "refresh": "Refresh",
@@ -1002,16 +998,23 @@
       "sourceShort": {
         "import": "import",
         "demo": "demo",
-        "senim": "Senim"
+        "screenshot": "screenshot"
       },
-      "senimDenied": "You cancelled access on Senim. Nothing was received.",
-      "senimFailed": "Senim is unavailable or replied with something unexpected. My grades and import still work.",
-      "senimExpired": "The Senim permission expired. Press Connect again.",
       "bookmarkletTitle": "One button instead of copying",
-      "bookmarkletText": "Drag the button below to your bookmarks bar. Then open your journal (SMS, Senim or another one you are signed in to) and click the bookmark: the grade tables open here.",
+      "bookmarkletText": "Drag the button below to your bookmarks bar. Then open your journal in the school system (where you are signed in) and click the bookmark: the grade tables open here.",
       "bookmarkletName": "→ NIS Pulse",
       "bookmarkletNote": "The bookmark runs only in your browser: it reads the tables you see and passes them to this tab. It doesn't sign in, doesn't touch passwords or cookies, and nothing goes to our server. IINs, e-mails and phone numbers are stripped.",
-      "bookmarkletEmpty": "No tables found on this page. Open the grades page or select the table and click again."
+      "bookmarkletEmpty": "No tables found on this page. Open the grades page or select the table and click again.",
+      "shotTitle": "Journal screenshot → grades",
+      "shotText": "Take a screenshot of your grades in the school journal and upload or paste it (Ctrl+V / ⌘V). AI finds SAU and SAT scores, then you check and fix the rows.",
+      "shotPick": "Upload screenshot",
+      "shotReading": "Reading…",
+      "shotAiOff": "Screenshot recognition isn't connected yet: no AI model on the server. You can paste the table text below for now.",
+      "shotNoConsent": "To read screenshots, allow AI processing in your profile.",
+      "toProfile": "Open profile",
+      "shotNothing": "No SAU/SAT scores found on the screenshot. Try a larger one with only the grades table.",
+      "shotFailed": "Couldn't read the screenshot. Try again or paste the text.",
+      "shotPrivacy": "The screenshot is shrunk in your browser, sent to the AI model only to read it, and is not stored by us or in history. Crop out your name and IIN if they are visible."
     }
   },
   "ai": {
@@ -1917,15 +1920,14 @@
     "title": "NIS Connect",
     "description": "Module switch, schools, data sources and anonymous stats. Students' temporary grades are not available here.",
     "back": "Back to admin",
-    "noApi": "No official API for NIS SMS or Senim was found (checked 12.12.2026). Real school sources stay off until the system owners give written permission.",
+    "noApi": "No official API for NIS SMS was found (checked 12.12.2026). Real school sources stay off until the system owners give written permission.",
     "settingsTitle": "Module",
     "settingsDescription": "Changes are checked on the server and written to the audit log.",
     "switches": {
       "enabled": "NIS Connect enabled",
       "importEnabled": "Import your grades",
       "demoEnabled": "Demo mode",
-      "officialEnabled": "NIS school system",
-      "senimEnabled": "Senim"
+      "officialEnabled": "NIS school system"
     },
     "lockedReal": "Can't be enabled: no permitted API or adapter.",
     "pauseNote": "Message to students while paused",
@@ -1966,8 +1968,6 @@
       "expired": "session expired",
       "saved_manual": "moved to manual",
       "error": "error"
-    },
-    "senimConfigured": "Senim OAuth endpoints are configured.",
-    "senimNotConfigured": "Senim OAuth endpoints are not configured: Senim hasn't granted access yet."
+    }
   }
 }

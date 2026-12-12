@@ -3,16 +3,10 @@ import { desc, gte } from "drizzle-orm";
 import { withUser } from "@/db";
 import { connectSchoolSources, connectSettings, connectStats } from "@/db/schema";
 import { DEFAULT_SETTINGS, type ConnectSettingsView } from "@/lib/connect/providers";
-import { senimConfigFromEnv, type SenimConfig } from "@/lib/connect/senim";
 
 /** Deploy-time kill switch for real school data. Off unless explicitly set. */
 export function realDataFlag(): boolean {
   return process.env.NIS_CONNECT_REAL_DATA === "1";
-}
-
-/** Senim OAuth endpoints, only if Senim has provided them (env). Public values, no secrets. */
-export function senimConfig(): SenimConfig | null {
-  return senimConfigFromEnv(process.env);
 }
 
 export async function getConnectSettings(userId: string): Promise<ConnectSettingsView> {

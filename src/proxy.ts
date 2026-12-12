@@ -1,6 +1,5 @@
 import { getSessionCookie } from "better-auth/cookies";
 import { NextResponse, type NextRequest } from "next/server";
-import { senimConfigFromEnv, senimOrigins } from "@/lib/connect/senim";
 
 const APP_PREFIXES = [
   "/home",
@@ -26,8 +25,7 @@ function buildCsp(nonce: string, isHttps: boolean) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' blob: data:",
     "font-src 'self'",
-    // Senim's token/grades endpoints only when Senim has given them (NIS Connect, browser-side OAuth).
-    `connect-src 'self'${senimOrigins(senimConfigFromEnv(process.env)).map((o) => ` ${o}`).join("")}`,
+    "connect-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
