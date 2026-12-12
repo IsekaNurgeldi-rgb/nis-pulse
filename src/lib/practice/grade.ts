@@ -23,5 +23,13 @@ export function gradeAnswers(questions: PracticeQuestion[], answers: (string | n
   const gradable = results.filter((r) => r.correct !== null).length;
   const correct = results.filter((r) => r.correct === true).length;
   const weakTopics = [...new Set(questions.filter((_, i) => results[i].correct === false).map((q) => q.topic))];
-  return { results, gradable, correct, weakTopics };
+  const byTopic = new Map<string, { topic: string; correct: number; total: number }>();
+  questions.forEach((q, i) => {
+    if (results[i].correct === null) return;
+    const v = byTopic.get(q.topic) ?? { topic: q.topic, correct: 0, total: 0 };
+    v.total++;
+    if (results[i].correct) v.correct++;
+    byTopic.set(q.topic, v);
+  });
+  return { results, gradable, correct, weakTopics, perTopic: [...byTopic.values()] };
 }

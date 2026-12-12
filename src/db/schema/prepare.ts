@@ -8,7 +8,7 @@ import { boolean, check, index, integer, jsonb, pgEnum, pgTable, smallint, text,
 import { createdAt, id, updatedAt } from "./_helpers";
 import { users } from "./auth";
 import { classes } from "./reference";
-import { assessments, subjects } from "./schedule";
+import { assessments, personalAssessments, subjects } from "./schedule";
 
 export const materialType = pgEnum("material_type", ["video", "theory", "rules", "formulas", "notes", "practice", "test", "flashcards", "textbook", "mistakes"]);
 export const materialLevel = pgEnum("material_level", ["basic", "medium", "advanced"]);
@@ -50,14 +50,16 @@ export const prepTopics = pgTable(
   {
     id: id(),
     userId: uuid().notNull().references(() => users.id, { onDelete: "cascade" }),
-    assessmentId: uuid().notNull().references(() => assessments.id, { onDelete: "cascade" }),
+    assessmentId: uuid().references(() => assessments.id, { onDelete: "cascade" }),
+    /** Set instead of assessmentId for the student's own СОР/СОЧ. */
+    personalAssessmentId: uuid().references(() => personalAssessments.id, { onDelete: "cascade" }),
     title: text().notNull(),
     done: boolean().notNull().default(false),
     /** Set when a diagnostic marks the topic as weak. */
     weak: boolean().notNull().default(false),
     createdAt: createdAt(),
   },
-  (t) => [index().on(t.userId, t.assessmentId)],
+  (t) => [index().on(t.userId, t.assessmentId), check("prep_topics_target", sql`(${t.assessmentId} is null) <> (${t.personalAssessmentId} is null)`)],
 );
 
 export type PracticeQuestion =
@@ -74,6 +76,7 @@ export const practiceAttempts = pgTable(
     id: id(),
     userId: uuid().notNull().references(() => users.id, { onDelete: "cascade" }),
     assessmentId: uuid().references(() => assessments.id, { onDelete: "set null" }),
+    personalAssessmentId: uuid().references(() => personalAssessments.id, { onDelete: "set null" }),
     subjectId: uuid().notNull().references(() => subjects.id, { onDelete: "cascade" }),
     mode: practiceMode().notNull(),
     questions: jsonb().$type<PracticeQuestion[]>().notNull(),

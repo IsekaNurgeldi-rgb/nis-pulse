@@ -3,7 +3,7 @@ import { and, eq, isNull, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withUser } from "@/db";
-import { focusSessions, plants } from "@/db/schema";
+import { focusSessions, plants, studyPlanItems } from "@/db/schema";
 import { ADULT_SECONDS, focusedSeconds, MAX_GROWTH_PER_SESSION, MIN_SESSION_SECONDS } from "@/lib/focus";
 import { getSession } from "@/server/session";
 
@@ -19,6 +19,7 @@ const startSchema = z.object({
   subjectId: z.uuid().nullable(),
   topic: z.string().trim().max(200).optional().default(""),
   species: z.enum(["oak", "sakura", "spruce"]).default("oak"),
+  planItemId: z.uuid().nullable().optional().default(null),
 });
 
 export async function startFocus(input: z.input<typeof startSchema>): Promise<Result> {
@@ -36,6 +37,7 @@ export async function startFocus(input: z.input<typeof startSchema>): Promise<Re
         plantId: plant.id,
         subjectId: v.subjectId,
         topic: v.topic || null,
+        planItemId: v.planItemId,
         method: v.method,
         plannedSeconds: v.method === "flowtime" ? null : (v.plannedMinutes ?? 25) * 60,
       });
@@ -65,12 +67,12 @@ export async function pauseFocus(paused: boolean): Promise<Result> {
 }
 
 /** Ends the active session. Time is computed on the server from timestamps; planned sessions never count past their length. */
-export async function finishFocus(save: boolean): Promise<{ ok: true; counted: number } | { ok: false; error: string }> {
+export async function finishFocus(save: boolean): Promise<{ ok: true; counted: number; planItemId: string | null } | { ok: false; error: string }> {
   const userId = await uid();
   if (!userId) return { ok: false, error: "unauthorized" };
   const counted = await withUser(userId, async (tx) => {
     const [s] = await tx.select().from(focusSessions).where(and(eq(focusSessions.userId, userId), eq(focusSessions.status, "active")));
-    if (!s) return 0;
+    if (!s) return { counted: 0, planItemId: null };
     const now = new Date();
     let focused = focusedSeconds(s, now);
     if (s.plannedSeconds) focused = Math.min(focused, s.plannedSeconds);
@@ -80,10 +82,13 @@ export async function finishFocus(save: boolean): Promise<{ ok: true; counted: n
       const growth = Math.min(focused, MAX_GROWTH_PER_SESSION);
       await tx.update(plants).set({ growthSeconds: sql`least(${plants.growthSeconds} + ${growth}, ${ADULT_SECONDS})`, updatedAt: now }).where(eq(plants.id, s.plantId));
     }
-    return keep ? focused : 0;
+    // Focus time counts toward the plan item, but never marks it as learned on its own.
+    if (keep && s.planItemId) await tx.update(studyPlanItems).set({ focusSeconds: sql`${studyPlanItems.focusSeconds} + ${focused}`, updatedAt: now }).where(eq(studyPlanItems.id, s.planItemId));
+    return { counted: keep ? focused : 0, planItemId: keep ? s.planItemId : null };
   });
   revalidatePath("/focus");
-  return { ok: true, counted };
+  revalidatePath("/prepare", "layout");
+  return { ok: true, ...counted };
 }
 
 /** Moves a fully grown tree to the garden so a new one can be planted. */

@@ -18,6 +18,11 @@ import {
 } from "@/features/profile/profile-forms";
 import { pickLocalized } from "@/i18n/localized";
 import { getSchoolDirectory } from "@/server/reference";
+import { getMyReports } from "@/features/feedback/actions";
+import { MentorSettings } from "@/features/mentor/mentor-settings";
+import { InstallApp } from "@/features/offline/install-app";
+import { masteryLevel } from "@/lib/mentor/mastery";
+import { getMastery, getMentorSettings } from "@/server/mentor";
 import { requireViewer } from "@/server/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -36,7 +41,7 @@ function Section({ id, title, description, children }: { id?: string; title: str
 
 export default async function ProfilePage() {
   const viewer = await requireViewer();
-  const [t, locale] = await Promise.all([getTranslations("profile"), getLocale()]);
+  const [t, tm, tf, locale] = await Promise.all([getTranslations("profile"), getTranslations("mentorSettings"), getTranslations("feedback"), getLocale()]);
   const directory = await getSchoolDirectory(locale);
   const { profile, settings } = viewer;
   const aiConsent = await withUser(viewer.user.id, async (tx) => {
@@ -46,6 +51,7 @@ export default async function ProfilePage() {
       .where(and(eq(consents.userId, viewer.user.id), eq(consents.kind, "ai_processing"), isNull(consents.revokedAt)));
     return rows.length > 0;
   });
+  const [mentorSettings, mastery, reports] = await Promise.all([getMentorSettings(viewer.user.id), getMastery(viewer.user.id, locale), getMyReports()]);
 
   return (
     <>
@@ -106,6 +112,28 @@ export default async function ProfilePage() {
 
         <Section title={t("privacyTitle")} description={t("privacyDescription")}>
           <AiConsentToggle initial={aiConsent} />
+        </Section>
+
+        <Section id="mentor" title={tm("title")} description={tm("description")}>
+          <MentorSettings personalization={mentorSettings.personalization} minutes={mentorSettings.minutes} rows={mastery.map((m) => ({ id: m.id, topic: m.topic, subject: m.subject, level: masteryLevel(m.score), practice: `${m.practiceCorrect}/${m.practiceTotal}`, selfRating: m.selfRating, nextReviewOn: m.nextReviewOn }))} />
+        </Section>
+
+        <Section id="install" title={tm("installTitle")}>
+          <InstallApp />
+        </Section>
+
+        <Section id="reports" title={tm("reportsTitle")} description={tm("reportsDescription")}>
+          {reports.length === 0 ? <p className="text-sm text-muted">{tm("reportsEmpty")}</p> : (
+            <ul className="flex flex-col divide-y divide-border">
+              {reports.map((r) => (
+                <li key={r.id} className="flex flex-wrap items-center gap-2 py-2.5 text-sm">
+                  <span className="font-mono text-xs font-bold text-text">{r.publicId}</span>
+                  <span className="min-w-0 flex-1 truncate text-muted">{r.description}</span>
+                  <Badge tone={r.status === "fixed" ? "accent" : r.status === "new" ? "neutral" : "warning"}>{tf(`statuses.${r.status}`)}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
         </Section>
 
         <Section title={t("dataTitle")} description={t("dataDescription")}>

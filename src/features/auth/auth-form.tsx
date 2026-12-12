@@ -8,6 +8,7 @@ import { Alert, Card } from "@/components/ui/card";
 import { Field, Input } from "@/components/ui/field";
 import { translateDynamic } from "@/i18n/dynamic";
 import { authClient } from "@/lib/auth-client";
+import { clearOfflineData, PENDING_SIGNOUT_KEY } from "@/lib/offline/store";
 
 type Mode = "sign-in" | "sign-up";
 
@@ -52,6 +53,9 @@ export function AuthForm({ mode, google }: { mode: Mode; google: boolean }) {
         setError(describe(result.error));
         return;
       }
+      // A new sign-in replaces any earlier account's offline data and cancels a pending offline sign-out.
+      localStorage.removeItem(PENDING_SIGNOUT_KEY);
+      await clearOfflineData().catch(() => undefined);
       router.replace(mode === "sign-up" ? "/onboarding" : "/home");
       router.refresh();
     } catch {
@@ -111,7 +115,13 @@ export function AuthForm({ mode, google }: { mode: Mode; google: boolean }) {
           {t(`${mode}.switchLink`)}
         </Link>
       </p>
-      {mode === "sign-in" && <p className="mt-3 text-center text-xs text-muted">{t("resetUnavailable")}</p>}
+      {mode === "sign-in" && (
+        <p className="mt-3 text-center text-sm">
+          <Link href="/forgot-password" className="font-semibold text-accent-ink hover:underline">
+            {t("forgot.link")}
+          </Link>
+        </p>
+      )}
     </div>
   );
 }

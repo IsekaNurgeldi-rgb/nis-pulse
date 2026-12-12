@@ -10,7 +10,7 @@ import { aiConversations, aiMemories, aiMessages, consents } from "@/db/schema";
 import { Chat, DeleteConversationButton, MemoryList } from "@/features/ai/chat";
 import { AiConsentToggle } from "@/features/profile/profile-forms";
 import { cn } from "@/lib/utils";
-import { aiConfigured } from "@/server/ai/agent";
+import { MENTOR_MODES, type MentorMode, aiConfigured } from "@/server/ai/agent";
 import { requireViewer } from "@/server/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -18,7 +18,7 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("ai") };
 }
 
-export default async function AiPage({ searchParams }: { searchParams: Promise<{ c?: string }> }) {
+export default async function AiPage({ searchParams }: { searchParams: Promise<{ c?: string; mode?: string }> }) {
   const viewer = await requireViewer();
   const [t, sp] = await Promise.all([getTranslations("ai"), searchParams]);
   const userId = viewer.user.id;
@@ -48,7 +48,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
         </Card>
       )}
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-        <Chat key={data.current?.id ?? "new"} conversationId={data.current?.id ?? null} initial={data.messages} disabled={!configured || !data.consent} />
+        <Chat key={data.current?.id ?? "new"} conversationId={data.current?.id ?? null} initial={data.messages} disabled={!configured || !data.consent} initialMode={(MENTOR_MODES as readonly string[]).includes(sp.mode ?? "") ? (sp.mode as MentorMode) : "chat"} />
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-2">
             <Link href="/ai" className="mb-1 inline-flex items-center gap-2 text-sm font-semibold text-accent-ink"><MessageSquarePlus className="size-4" aria-hidden />{t("newChat")}</Link>

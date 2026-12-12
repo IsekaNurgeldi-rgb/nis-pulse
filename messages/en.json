@@ -62,7 +62,6 @@
     "password": "Password",
     "passwordHint": "At least 8 characters. Do not reuse your school e-journal password.",
     "google": "Continue with Google",
-    "resetUnavailable": "Password reset by email is not connected yet.",
     "errors": {
       "USER_ALREADY_EXISTS": "An account with this email already exists. Try signing in.",
       "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password.",
@@ -72,6 +71,26 @@
       "TOO_MANY_REQUESTS": "Too many attempts. Wait a minute and try again.",
       "generic": "Something went wrong. Please try again.",
       "network": "Can’t reach the server. Check your connection and try again."
+    },
+    "forgot": {
+      "link": "Forgot password?",
+      "title": "Reset password",
+      "subtitle": "Enter your account email and we'll send you a link to set a new password.",
+      "submit": "Send link",
+      "sent": "If an account with this email exists, a link is on its way. It's valid for 1 hour. Check your spam folder.",
+      "unavailable": "Email sending isn't set up yet, so you can't reset your password by email right now. Contact your school admin or support via Report a problem.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "New password",
+      "subtitle": "Choose a new password. After you save it, all other sessions will be signed out.",
+      "newPassword": "New password",
+      "confirm": "Repeat password",
+      "submit": "Save password",
+      "mismatch": "Passwords don't match.",
+      "invalid": "This link is invalid or expired. Request a new one.",
+      "again": "Request a new link",
+      "done": "Password changed. Opening sign in now."
     }
   },
   "schoolClass": {
@@ -174,7 +193,8 @@
     "more": "More",
     "moreDescription": "Other sections and sign out",
     "close": "Close",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "reportBug": "Report a bug"
   },
   "sections": {
     "home": "Your school day.",
@@ -245,6 +265,13 @@
       "title": "Due this week",
       "all": "All tasks",
       "empty": "Nothing urgent"
+    },
+    "focus": {
+      "title": "Focus Garden",
+      "open": "Open garden",
+      "active": "A focus session is running.",
+      "growing": "Your tree is growing: {stage}, {percent}%",
+      "empty": "Plant a tree: it grows while you study."
     }
   },
   "profile": {
@@ -379,7 +406,11 @@
     },
     "schoolsTitle": "Schools",
     "schoolsDescription": "Schedule sources, imports and classes of each school.",
-    "noSchools": "You have no schools to manage."
+    "noSchools": "You have no schools to manage.",
+    "toolsTitle": "Tools",
+    "toolCalendar": "School calendar",
+    "toolFeedback": "Bug reports",
+    "toolKnowledge": "Mentor knowledge base"
   },
   "privacy": {
     "title": "Privacy",
@@ -817,7 +848,9 @@
       "list_diary": "diary",
       "create_diary_entry": "diary entry",
       "list_reminders": "reminders",
-      "set_reminder": "reminder"
+      "set_reminder": "reminder",
+      "search_knowledge": "knowledge base",
+      "get_study_progress": "study progress"
     },
     "newChat": "New chat",
     "noChats": "No chats yet",
@@ -840,6 +873,18 @@
       "rate_limited": "The service is busy, try again in a minute.",
       "too_many": "Too many messages this hour. Take a break and come back later.",
       "unavailable": "Pulse AI is unavailable right now. Your message is saved, try again later."
+    },
+    "modes": {
+      "label": "Mentor mode",
+      "chat": "Free question",
+      "explain": "Explain a topic",
+      "check": "Test my knowledge",
+      "prep_sor": "Prepare me for SAU",
+      "prep_soch": "Prepare me for SAT",
+      "mistakes": "Go over mistakes",
+      "plan": "Make a plan",
+      "test": "Practice test",
+      "step_by_step": "Step-by-step problem"
     }
   },
   "prepare": {
@@ -868,7 +913,7 @@
       "add": "New topic",
       "addShort": "Add",
       "markDone": "Topic “{title}” revised",
-      "weak": "weak",
+      "weak": "review",
       "delete": "Delete topic"
     },
     "practice": {
@@ -1186,6 +1231,23 @@
       "invalid": "Check the settings.",
       "network": "Can’t reach the server.",
       "generic": "Something went wrong."
+    },
+    "planTask": "Task from your study plan: {topic}. The timer is already set.",
+    "understanding": {
+      "title": "How well do you understand the topic now?",
+      "levels": {
+        "1": "not at all",
+        "2": "a little",
+        "3": "partly",
+        "4": "mostly",
+        "5": "confidently"
+      },
+      "markDone": "Mark plan task as done",
+      "note": "Running the timer doesn't mean you've mastered the topic: you decide. Your rating helps the mentor adjust your plan.",
+      "save": "Save",
+      "later": "Later",
+      "saved": "Saved. The mentor will take this into account in its next tips.",
+      "backToPlan": "Back to plan"
     }
   },
   "weekly": {
@@ -1228,5 +1290,431 @@
     "prep": "prep {done}/{total}",
     "diary": "Diary",
     "disclaimer": "The review is computed from your grades, tasks, focus and diary. Links between them are hints, not proof."
+  },
+  "academic": {
+    "label": "School week",
+    "weekQuarter": "School week {week} · Term {quarter}, week {qweek}",
+    "unconfigured": "The school calendar hasn't been added yet",
+    "configure": "Set up calendar",
+    "holiday": "It's holiday time",
+    "holidayNamed": "It's holiday time: {title}",
+    "summer": "Summer holidays",
+    "beforeYear": "The school year hasn't started yet",
+    "holidays": "holidays",
+    "untilQuarter": "Term {quarter} starts in {n, plural, one {# day} other {# days}}",
+    "untilSchool": "School starts in {n, plural, one {# day} other {# days}}",
+    "nextSchoolDay": "Next school day: {day}",
+    "weeksLeft": "Until the end of term: {n, plural, =0 {this is the last week} one {# week} other {# weeks}}",
+    "daysLeft": "School days left: {n}",
+    "nextHoliday": "{title} in {n, plural, one {# day} other {# days}}",
+    "unconfirmed": "Calendar not confirmed",
+    "unconfirmedHint": "The dates were entered by an admin without official confirmation and may change."
+  },
+  "countdown": {
+    "daysHours": "{days}d {hours}h",
+    "days": "{days, plural, one {# day} other {# days}}",
+    "hoursMinutes": "{hours}h {minutes}m",
+    "minutes": "{minutes} min",
+    "tomorrow": "tomorrow",
+    "todayNoTime": "today",
+    "running": "in progress",
+    "done": "finished",
+    "tones": {
+      "calm": "More than a week",
+      "soon": "3–7 days",
+      "near": "1–3 days",
+      "imminent": "Less than a day",
+      "running": "In progress",
+      "done": "Finished"
+    }
+  },
+  "upcoming": {
+    "title": "Upcoming assessments",
+    "all": "All",
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "noTime": "time not set",
+    "week": "Week {n}",
+    "prep": "Prep: {done} of {total}",
+    "none": "No upcoming SAUs or SATs.",
+    "noneUpcoming": "All assessments are done. New ones will show up here automatically.",
+    "more": "And {n} more on the prep page",
+    "showHistory": "History ({n})",
+    "hideHistory": "Hide history"
+  },
+  "mentor": {
+    "title": "Your AI mentor",
+    "ask": "Ask",
+    "basis": "Tips are based on your schedule, plan and practice results, not just your grades.",
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "rec": {
+      "plan_today": "Your {kindLabel} in {subject} is {days, plural, =0 {less than a day away} one {# day away} other {# days away}}. Today: {topic} ({minutes} min){more, plural, =0 {} other { and # more}}.",
+      "make_plan": "Your {kindLabel} in {subject} is in {days, plural, =0 {less than a day} one {# day} other {# days}}. Shall we make a short study plan with breaks?",
+      "add_topics": "Your {kindLabel} in {subject} is in {days, plural, =0 {less than a day} one {# day} other {# days}}. Add the assessment topics or take a diagnostic so your plan is accurate.",
+      "review_due": "Time to review “{topic}” ({subject}): spaced repetition helps you remember better.",
+      "strong_then": "You're doing well with “{strong}”. Let's move on to “{next}” ({subject}).",
+      "busy_day": "You have {count, plural, one {# task} other {# tasks}} today. Do them in 25-minute blocks with short breaks.",
+      "diagnostic": "Not enough data yet. Take a short diagnostic for your next assessment and I'll tell you what to review.",
+      "no_data": "No tips yet: connect your schedule or add your SAUs and SATs."
+    },
+    "cta": {
+      "plan_today": "Start",
+      "make_plan": "Plan",
+      "add_topics": "Topics",
+      "review_due": "Review",
+      "strong_then": "Go",
+      "busy_day": "Tasks",
+      "diagnostic": "Diagnostic",
+      "no_data": "Schedule"
+    },
+    "formats": {
+      "learn": {
+        "name": "Learn",
+        "goal": "Understand the topic from scratch: rule, example, your own example.",
+        "done": "you can explain the topic in your own words"
+      },
+      "review": {
+        "name": "Review",
+        "goal": "Refresh key concepts and formulas.",
+        "done": "you wrote down the main points from memory"
+      },
+      "recall": {
+        "name": "Recall",
+        "goal": "Active recall: remember without hints, then check.",
+        "done": "you recalled the main points without notes"
+      },
+      "practice": {
+        "name": "Practice",
+        "goal": "Solve tasks of increasing difficulty.",
+        "done": "at least 4 of 5 tasks solved"
+      },
+      "test": {
+        "name": "Self-check",
+        "goal": "A short diagnostic to find real gaps.",
+        "done": "diagnostic done or 5 questions answered without hints"
+      },
+      "rest": {
+        "name": "Light review and rest",
+        "goal": "Skim the main points and get a good night's sleep before the assessment.",
+        "done": "quick review done, the rest of the time is for rest"
+      }
+    },
+    "priority": {
+      "high": "important",
+      "low": "optional"
+    },
+    "status": {
+      "planned": "planned",
+      "done": "done",
+      "skipped": "skipped",
+      "declined": "declined"
+    },
+    "min": "{n} min",
+    "focused": "{n} min focused",
+    "understood": "understanding {n}/5",
+    "focus": "In Focus Garden",
+    "markDone": "Done",
+    "skip": "Skip",
+    "decline": "Not needed",
+    "moveTo": "Move to…",
+    "undo": "Undo",
+    "minutesPerDay": "Minutes per day",
+    "replan": "Update plan",
+    "makePlan": "Make a plan",
+    "moved": "The assessment date changed, so the plan was rebuilt for the new date.",
+    "needTopics": "To make a plan, add the assessment topics below or take a diagnostic.",
+    "noPlan": "No plan yet. The mentor will spread topics across days, making time for rest.",
+    "planNote": "You can change the plan: move, skip or decline tasks. It updates itself after practice.",
+    "doneWhen": "Done when {criterion}.",
+    "today": "Today",
+    "start": "Start preparing",
+    "noTime": "time not set",
+    "week": "School week {n}",
+    "openFocus": "Focus Garden",
+    "planTitle": "Personal study plan",
+    "adviceTitle": "Mentor tips",
+    "adviceNoTopics": "The topics for this assessment aren't known yet. Add them from the specification or take a diagnostic.",
+    "levels": {
+      "unknown": "no data",
+      "needs_review": "needs review",
+      "getting_there": "getting there",
+      "confident": "confident",
+      "done": "reviewed"
+    },
+    "adviceDiagnostic": "Some topics have no data: a short diagnostic will show the real gaps.",
+    "adviceReview": "Start with the “needs review” topics: the plan already puts them first.",
+    "adviceGood": "Your topics are in good shape. Keep them fresh with short reviews.",
+    "fromKnowledge": "From the knowledge base (with sources):",
+    "noKnowledge": "The knowledge base has no materials on this topic yet. Tips are based on your topics and results.",
+    "modeLinks": {
+      "prep_sor": "Prepare me for SAU",
+      "prep_soch": "Prepare me for SAT",
+      "explain": "Explain a topic",
+      "check": "Test my knowledge",
+      "mistakes": "Go over my mistakes"
+    },
+    "aiNoConsent": "To study with AI, give your consent in your profile. The plan and tips work without AI too.",
+    "aiOff": "No AI provider is connected: the plan and tips follow built-in rules, without AI.",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "network": "Can't reach the server.",
+      "no_topics": "Add at least one topic first.",
+      "past": "This assessment has already passed.",
+      "bad_day": "This task can only be moved to a day before the assessment.",
+      "invalid": "Check your input.",
+      "unauthorized": "Please sign in."
+    }
+  },
+  "offline": {
+    "banner": "Offline mode. Showing saved data.",
+    "lastSync": "Synced: {date}",
+    "noChanges": "Changes and AI will be available once you're back online.",
+    "retry": "Check connection",
+    "noDataTitle": "No saved data",
+    "noDataDescription": "Open NIS Pulse at least once with internet, and your schedule will be available offline.",
+    "assessments": "SAUs and SATs",
+    "schedule": "Schedule",
+    "thisWeek": "This week",
+    "nextWeek": "Next week",
+    "noSchedule": "Schedule not saved yet.",
+    "plans": "Study plan",
+    "today": "today",
+    "min": "min",
+    "tasks": "Tasks",
+    "noTasks": "No saved tasks.",
+    "aiOffline": "The AI mentor isn't available offline."
+  },
+  "install": {
+    "why": "Install NIS Pulse as an app: open it from your home screen and use it offline.",
+    "installed": "The app is already installed on this device.",
+    "button": "Install app",
+    "ios": "iPhone and iPad: in Safari, tap Share → Add to Home Screen.",
+    "macSafari": "Mac (Safari): File menu → Add to Dock.",
+    "other": "Android, Windows, macOS: in Chrome or Edge, click the install icon in the address bar or Install app in the menu."
+  },
+  "feedback": {
+    "title": "Report a bug",
+    "description": "Tell us what happened. We read every report.",
+    "close": "Close",
+    "category": "Category",
+    "categories": {
+      "schedule": "Schedule error",
+      "grades": "Grade calculation error",
+      "ai": "AI problem",
+      "focus": "Focus Garden problem",
+      "design": "Design issue",
+      "auth": "Sign-in problem",
+      "feature": "Feature request",
+      "other": "Other"
+    },
+    "problem": "What happened",
+    "problemHint": "At least 10 characters. Steps to reproduce the bug help a lot.",
+    "expected": "What you expected to see",
+    "screenshot": "Screenshot (optional)",
+    "attach": "Attach screenshot",
+    "screenshotPreview": "Attached screenshot",
+    "removeScreenshot": "Remove screenshot",
+    "privacyWarning": "Screenshots may contain personal data: grades, names, messages. Cover them before sending. Image metadata (including location) is removed automatically.",
+    "tech": "Attach technical info",
+    "techList": "Page section, app version, browser, OS, screen size, time. No passwords, messages or location.",
+    "send": "Send",
+    "cancel": "Cancel",
+    "sent": "Thanks! Report number: {id}",
+    "sentHint": "You can check the status in your profile under My reports.",
+    "done": "Done",
+    "statuses": {
+      "new": "New",
+      "reviewing": "Under review",
+      "in_progress": "Being fixed",
+      "fixed": "Fixed",
+      "closed": "Closed"
+    },
+    "errors": {
+      "generic": "Couldn't send. Please try again.",
+      "offline": "No internet. Send it once you're back online.",
+      "invalid": "Check the fields: the description needs at least 10 characters.",
+      "too_many": "Too many reports in a row. Try again later.",
+      "duplicate": "This report has already been sent.",
+      "bad_image": "Couldn't read the image. Use PNG, JPEG or WebP up to 15 MB.",
+      "unauthorized": "Please sign in."
+    }
+  },
+  "feedbackAdmin": {
+    "title": "Bug reports",
+    "description": "All user reports: filters, statuses, priorities and internal notes.",
+    "back": "Admin",
+    "status": "Status",
+    "category": "Category",
+    "sort": "Sort",
+    "priority": "Priority",
+    "allStatuses": "All statuses",
+    "allCategories": "All categories",
+    "sorts": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "category": "By category",
+      "priority": "By priority"
+    },
+    "apply": "Show",
+    "empty": "No reports",
+    "priorities": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "duplicateBadge": "duplicate {id}",
+    "expected": "Expected:",
+    "techLine": "{section} · version {version} · {browser} · {os} · {screen}",
+    "screenshot": "Open screenshot",
+    "markFixed": "Mark as fixed",
+    "commentPlaceholder": "Internal comment (only admins can see it)",
+    "addComment": "Add",
+    "duplicateOf": "Duplicate of report",
+    "merge": "Merge",
+    "errors": {
+      "generic": "Something went wrong.",
+      "forbidden": "No permission.",
+      "invalid": "Check your input.",
+      "not_found": "No report with this number was found."
+    }
+  },
+  "knowledgeAdmin": {
+    "title": "Mentor knowledge base",
+    "description": "Curricula, learning objectives, criteria, descriptors, theory, formulas and common mistakes. The mentor searches them and cites the source.",
+    "back": "Admin",
+    "rules": "Only add materials that are legally available or used with permission. No confidential tasks from upcoming SAUs or SATs. Don't make up objectives or criteria: take them only from the source.",
+    "sources": "Sources",
+    "empty": "No sources yet",
+    "emptyDescription": "While the base is empty, the mentor honestly says there are no materials.",
+    "chunks": "{n, plural, one {# chunk} other {# chunks}}",
+    "addSource": "Add source",
+    "sourceTitle": "Document title",
+    "url": "Link (https)",
+    "publisher": "Publisher",
+    "language": "Language",
+    "license": "Basis for use",
+    "licenseHint": "For example: “official public document” or “author's permission dated …”.",
+    "addChunks": "Add material",
+    "addChunksDescription": "Paste the text. Start sections with “## Heading”, and put a learning objective on its own line as “цель: 8.2.1.3”.",
+    "needSource": "Add a source first.",
+    "source": "Source",
+    "subject": "Subject",
+    "anySubject": "Any subject",
+    "kind": "Type",
+    "kinds": {
+      "program": "Curriculum",
+      "objective": "Learning objective",
+      "topic": "Topic",
+      "criterion": "Assessment criterion",
+      "descriptor": "Descriptor",
+      "theory": "Theory",
+      "formula": "Formulas",
+      "example": "Permitted example",
+      "mistake": "Common mistake"
+    },
+    "grade": "Grade",
+    "quarter": "Term",
+    "any": "Any",
+    "chunkTitle": "Heading (if the text has no “##”)",
+    "text": "Text",
+    "textHint": "Long sections are split into chunks automatically.",
+    "added": "Chunks added: {n}",
+    "saved": "Saved",
+    "deleteSource": "Delete source and all its chunks",
+    "errors": {
+      "generic": "Something went wrong.",
+      "forbidden": "No permission.",
+      "invalid": "Check the fields (basis for use is required).",
+      "empty": "The text is empty."
+    }
+  },
+  "calendarAdmin": {
+    "title": "School calendar",
+    "description": "Terms, holidays, public holidays and day swaps. School weeks on the home page are counted from them.",
+    "back": "Admin",
+    "year": "School year",
+    "scope": "Applies to",
+    "allSchools": "All NIS schools (default)",
+    "show": "Show",
+    "noInvent": "Only enter dates from an official source (an order or a school letter). Until the calendar is confirmed, students see a “not confirmed” label.",
+    "statuses": {
+      "unconfirmed": "Not confirmed",
+      "confirmed": "Confirmed"
+    },
+    "usesDefault": "No custom calendar: the shared NIS calendar is used.",
+    "none": "No calendar created yet.",
+    "status": "Status",
+    "days": "School week",
+    "days5": "5 days (Mon–Fri)",
+    "days6": "6 days (Mon–Sat)",
+    "source": "Source of dates",
+    "sourceHint": "A link or document reference. Required for “confirmed” status.",
+    "save": "Save",
+    "create": "Create calendar",
+    "saved": "Saved",
+    "periods": "Periods",
+    "periodsDescription": "School days fall within terms, excluding holidays and days off. A workday moved to Saturday is a “school day (swap)”.",
+    "noPeriods": "No periods yet. Start with the terms.",
+    "quarterN": "Term {n}",
+    "kinds": {
+      "quarter": "Term",
+      "holiday": "Holidays",
+      "day_off": "Day off / public holiday",
+      "workday": "School day (swap)"
+    },
+    "kindHints": {
+      "quarter": "First and last school day of the term.",
+      "holiday": "Holidays between terms or within a term.",
+      "day_off": "A public holiday or a moved day off.",
+      "workday": "A Saturday or Sunday that became a school day due to a swap."
+    },
+    "kind": "Type",
+    "quarter": "Number",
+    "from": "From",
+    "to": "To",
+    "add": "Add",
+    "delete": "Delete",
+    "addHolidays": "Add public holidays",
+    "addHolidaysHint": "Only holidays with a fixed date by law. Add Kurban Ait and day swaps from this year's government decree.",
+    "errors": {
+      "generic": "Something went wrong.",
+      "network": "No connection.",
+      "forbidden": "No permission for this calendar.",
+      "invalid": "Check the dates.",
+      "source_required": "Add a source for “confirmed” status.",
+      "duplicate_quarter": "This term already exists.",
+      "quarter_order": "Terms must be in order.",
+      "outside_year": "Dates are outside this school year.",
+      "overlap": "Terms overlap."
+    },
+    "periodTitle": "Name"
+  },
+  "mentorSettings": {
+    "title": "AI mentor and memory",
+    "description": "What the mentor knows about your studying. It's all visible, and you can edit or delete it. Your name and contacts are never sent to the AI.",
+    "personalization": "Personalization",
+    "personalizationHint": "The mentor uses your grades, practice, plans and self-ratings. If you turn this off, tips become general.",
+    "minutes": "How many minutes a day you can study",
+    "save": "Save",
+    "stored": "Saved topic progress",
+    "empty": "Nothing yet: data will appear after practice and Focus Garden sessions.",
+    "row": "practice {practice} · review {next}",
+    "selfRating": "My understanding rating",
+    "noRating": "not rated",
+    "rating": "{n}/5",
+    "delete": "Delete",
+    "clear": "Delete mentor history",
+    "confirmClear": "Delete all saved progress? Plans and tasks will stay.",
+    "cancel": "Cancel",
+    "installTitle": "App on your phone and computer",
+    "reportsTitle": "My reports",
+    "reportsDescription": "Status of your bug reports.",
+    "reportsEmpty": "No reports yet. The Report a bug button is in the menu."
   }
 }

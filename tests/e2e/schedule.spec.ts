@@ -84,12 +84,12 @@ test("exam mode: upcoming SAT, topics, personal material, honest AI and video st
   await page.goto("/prepare");
   await page.getByRole("link", { name: /Физика/ }).first().click();
   await expect(page.getByRole("heading", { level: 1, name: "Физика" })).toBeVisible();
-  await expect(page.getByText("через 5 дн.")).toBeVisible();
+  await expect(page.getByText(/^(5 дней|4 д \d+ ч)$/).first()).toBeVisible();
   await page.getByPlaceholder("Новая тема").fill("Линзы");
   await page.getByRole("button", { name: "Добавить", exact: true }).click();
-  await expect(page.getByText("Линзы")).toBeVisible();
+  await expect(page.getByText("Линзы").first()).toBeVisible();
   await page.getByRole("checkbox", { name: /Линзы/ }).click();
-  await expect(page.getByText("1 из 1")).toBeVisible();
+  await expect(page.getByText("1 из 1").first()).toBeVisible();
   await expect(page.getByText(/Генерация заданий заработает/)).toBeVisible();
   await expect(page.getByRole("link", { name: /Искать на YouTube/ })).toHaveAttribute("href", /youtube\.com\/results/);
   await page.getByRole("button", { name: "Добавить материал" }).click();

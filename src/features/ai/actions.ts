@@ -4,7 +4,10 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withUser } from "@/db";
 import { aiConversations, aiMemories, aiMessages, consents } from "@/db/schema";
-import { runTurn } from "@/server/ai/agent";
+import { MENTOR_MODES, runTurn, type MentorMode } from "@/server/ai/agent";
+import { localDate } from "@/lib/dates";
+import { getMentorSettings } from "@/server/mentor";
+import { getClassSchedule } from "@/server/schedule";
 import { getLocale } from "next-intl/server";
 import { getViewer } from "@/server/session";
 
@@ -14,11 +17,11 @@ export type SendResult =
 
 const HOURLY_LIMIT = 40;
 
-export async function sendMessage(conversationId: string | null, text: string): Promise<SendResult> {
+export async function sendMessage(conversationId: string | null, text: string, mode: MentorMode = "chat"): Promise<SendResult> {
   const viewer = await getViewer();
   if (!viewer?.profile) return { ok: false, error: "unauthorized" };
   const body = text.trim();
-  if (!body || body.length > 4000 || (conversationId && !z.uuid().safeParse(conversationId).success)) return { ok: false, error: "invalid" };
+  if (!body || body.length > 4000 || (conversationId && !z.uuid().safeParse(conversationId).success) || !MENTOR_MODES.includes(mode)) return { ok: false, error: "invalid" };
   const userId = viewer.user.id;
 
   const pre = await withUser(userId, async (tx) => {
@@ -39,10 +42,19 @@ export async function sendMessage(conversationId: string | null, text: string): 
   if ("error" in pre) return { ok: false, error: pre.error! };
 
   const locale = await getLocale();
+  const timeZone = viewer.profile.cityTimezone ?? "Asia/Almaty";
+  const today = localDate(new Date(), timeZone);
+  // Only what the request needs goes to the provider: no name, e-mail or contacts.
+  const [settings, todaySchedule] = await Promise.all([
+    getMentorSettings(userId),
+    getClassSchedule(userId, viewer.profile.classId, locale, { from: today, to: today }),
+  ]);
   const result = await runTurn(
-    { userId, classId: viewer.profile.classId, locale, timeZone: viewer.profile.cityTimezone ?? "Asia/Almaty", name: viewer.user.name, grade: viewer.profile.classGrade ?? null, goals: viewer.profile.goals ?? [] },
+    { userId, classId: viewer.profile.classId, locale, timeZone, grade: viewer.profile.classGrade ?? null, goals: viewer.profile.goals ?? [], personalization: settings.personalization },
     pre.id,
     body,
+    mode,
+    todaySchedule.assessments.length > 0,
   );
   if (!result.ok) {
     // Keep the student's message so nothing they typed is lost.

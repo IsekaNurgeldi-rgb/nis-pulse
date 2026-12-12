@@ -6,7 +6,7 @@ import { Card, EmptyState } from "@/components/ui/card";
 import { FocusGarden } from "@/features/focus/focus-garden";
 import { GardenTile } from "@/features/focus/garden-tile";
 import { addDays, localDate } from "@/lib/dates";
-import { getFocusState, getFocusStats, getGarden } from "@/server/focus";
+import { getFocusState, getFocusStats, getGarden, getPlanTask } from "@/server/focus";
 import { getSubjects } from "@/server/schedule";
 import { requireViewer } from "@/server/session";
 
@@ -15,13 +15,16 @@ export async function generateMetadata(): Promise<Metadata> {
   return { title: t("focus") };
 }
 
-export default async function FocusPage() {
+export default async function FocusPage({ searchParams }: { searchParams: Promise<{ item?: string; subject?: string; topic?: string }> }) {
+  const sp = await searchParams;
   const viewer = await requireViewer();
   const [t, format, locale] = await Promise.all([getTranslations("focus"), getFormatter(), getLocale()]);
   const tz = viewer.profile.cityTimezone ?? "Asia/Almaty";
   const today = localDate(new Date(), tz);
   const weekStart = addDays(today, -6);
-  const [state, subjects, garden, stats] = await Promise.all([
+  const uuid = /^[0-9a-f-]{36}$/i;
+  const [planTask, state, subjects, garden, stats] = await Promise.all([
+    sp.item && uuid.test(sp.item) ? getPlanTask(viewer.user.id, sp.item) : null,
     getFocusState(viewer.user.id),
     getSubjects(viewer.user.id, locale),
     getGarden(viewer.user.id, locale),
@@ -41,10 +44,12 @@ export default async function FocusPage() {
     <>
       <PageHeader title={t("title")} description={t("description")} />
       <FocusGarden
-        active={state.active ? { startedAt: state.active.startedAt.toISOString(), pausedAt: state.active.pausedAt?.toISOString() ?? null, pausedSeconds: state.active.pausedSeconds, plannedSeconds: state.active.plannedSeconds, method: state.active.method, topic: state.active.topic, subjectId: state.active.subjectId } : null}
+        active={state.active ? { planItemId: state.active.planItemId, startedAt: state.active.startedAt.toISOString(), pausedAt: state.active.pausedAt?.toISOString() ?? null, pausedSeconds: state.active.pausedSeconds, plannedSeconds: state.active.plannedSeconds, method: state.active.method, topic: state.active.topic, subjectId: state.active.subjectId } : null}
         plant={state.plant ? { species: state.plant.species, growthSeconds: state.plant.growthSeconds, plantedAt: state.plant.plantedAt.toISOString() } : null}
         subjects={subjects}
         completedPomodorosToday={pomodorosToday}
+        planTask={planTask}
+        prefill={!planTask && sp.subject && uuid.test(sp.subject) ? { subjectId: sp.subject, topic: (sp.topic ?? "").slice(0, 200) } : null}
       />
 
       <section className="mt-8 grid gap-4 lg:grid-cols-3">

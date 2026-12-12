@@ -1,3 +1,4 @@
+import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -15,7 +16,11 @@ const securityHeaders = [
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
 ];
 
+const pkgVersion = (JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string }).version;
+
 const nextConfig: NextConfig = {
+  // Shown in bug reports: package version + deployed commit.
+  env: { NEXT_PUBLIC_APP_VERSION: `${pkgVersion}${process.env.VERCEL_GIT_COMMIT_SHA ? `+${process.env.VERCEL_GIT_COMMIT_SHA.slice(0, 7)}` : ""}` },
   // Cache Components are intentionally off: almost every screen is private,
   // per-student data. We prefer request-time rendering to any risk of a
   // shared cache entry holding one student's data.

@@ -1,10 +1,20 @@
-import { CalendarDays, ListChecks, Target } from "lucide-react";
+import { CalendarDays, CalendarClock, ListChecks, Sprout, Target } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Card, CardHeader, EmptyState } from "@/components/ui/card";
-import { AssessmentRow, LessonRow } from "@/features/schedule/schedule-items";
+import { AcademicWeek } from "@/features/calendar/academic-week";
+import { MentorCard } from "@/features/mentor/mentor-card";
+import { UpcomingAssessments } from "@/features/mentor/upcoming-assessments";
+import { LessonRow } from "@/features/schedule/schedule-items";
+import { academicYearStart } from "@/lib/academic-year";
+import { growthFraction, stageOf } from "@/lib/focus";
+import { aiConfigured } from "@/server/ai/agent";
+import { getCalendar } from "@/server/calendar";
+import { getFocusState } from "@/server/focus";
+import { getRecommendations } from "@/server/recommendations";
+import { getUpcomingItems } from "@/server/upcoming";
 import { pickLocalized } from "@/i18n/localized";
 import { addDays, daysBetween, hhmm, localDate, localTime, weekdayOf } from "@/lib/dates";
 import { dayPart, hourIn } from "@/lib/time";
@@ -32,17 +42,25 @@ export default async function HomePage() {
   const classLabel = profile.classGrade ? `${profile.classGrade}${profile.classLetter}` : null;
   const schoolName = profile.schoolName ? pickLocalized(profile.schoolName, locale) : null;
 
-  const [schedule, tasks] = await Promise.all([
+  const [schedule, tasks, calendar, upcomingItems, focus] = await Promise.all([
     profile.classId ? getClassSchedule(viewer.user.id, profile.classId, locale, { from: today, to: addDays(today, 14) }) : null,
     getTasks(viewer.user.id, profile.classId, locale),
+    getCalendar(viewer.user.id, profile.schoolId, academicYearStart(now, tz)),
+    getUpcomingItems(viewer.user.id, profile.classId, locale, today),
+    getFocusState(viewer.user.id),
   ]);
+  const [tm, tf, recs] = await Promise.all([
+    getTranslations("upcoming"),
+    getTranslations("focus"),
+    getRecommendations(viewer.user.id, locale, today, upcomingItems, tasks.filter((x) => !x.done && x.dueDate === today).length),
+  ]);
+  const plantGrowth = focus.plant ? growthFraction(focus.plant.growthSeconds) : null;
   const lessonsOn = (d: string) => (schedule?.lessons ?? []).filter((l) => l.weekday === weekdayOf(d));
   const todayLessons = lessonsOn(today);
   const tomorrowLessons = lessonsOn(tomorrow);
   const hasSchedule = (schedule?.lessons.length ?? 0) > 0;
   const current = todayLessons.find((l) => nowTime >= hhmm(l.startsAt) && nowTime < hhmm(l.endsAt));
   const next = todayLessons.find((l) => hhmm(l.startsAt) > nowTime);
-  const upcoming = schedule?.assessments ?? [];
   const dueTasks = tasks.filter((x) => !x.done && x.dueDate && x.dueDate <= addDays(today, 7)).slice(0, 5);
   const dateLabel = (d: string) => {
     const n = daysBetween(today, d);
@@ -53,12 +71,9 @@ export default async function HomePage() {
 
   return (
     <>
-      <PageHeader
-        title={t(`greeting.${part}`, { name: firstName })}
-        description={<span className="capitalize-first">{format.dateTime(now, { weekday: "long", day: "numeric", month: "long", timeZone: tz })}</span>}
-      />
+      <PageHeader title={t(`greeting.${part}`, { name: firstName })} />
 
-      <div className="mb-6 flex flex-wrap items-center gap-2 text-sm text-muted">
+      <div className="-mt-3 mb-5 flex flex-wrap items-center gap-2 text-sm text-muted">
         {schoolName && <span className="font-semibold text-text">{schoolName}</span>}
         {classLabel && <span>· {t("classShort", { label: classLabel })}</span>}
         {profile.classStatus === "unverified" && (
@@ -66,6 +81,25 @@ export default async function HomePage() {
             {t("unverified")}
           </Badge>
         )}
+      </div>
+
+      <div className="mb-5 animate-fade-up">
+        <AcademicWeek calendar={calendar} timeZone={tz} serverNow={now.getTime()} isAdmin={viewer.isAnyAdmin} />
+      </div>
+
+      <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
+        <Card className="animate-fade-up [animation-delay:40ms]">
+          <CardHeader
+            title={<span className="flex items-center gap-2"><CalendarClock className="size-5 text-accent-ink" aria-hidden />{tm("title")}</span>}
+            action={<Link href="/prepare" className="text-sm font-semibold text-accent-ink hover:underline">{tm("all")}</Link>}
+          />
+          {!hasSchedule && upcomingItems.length === 0 ? (
+            <p className="text-sm text-muted">{t("assessments.notConnected")}</p>
+          ) : (
+            <UpcomingAssessments items={upcomingItems} calendar={calendar} timeZone={tz} serverNow={now.getTime()} />
+          )}
+        </Card>
+        <MentorCard items={recs.items} aiAvailable={aiConfigured()} className="animate-fade-up [animation-delay:80ms]" />
       </div>
 
       {(current || next) && (
@@ -103,19 +137,6 @@ export default async function HomePage() {
         </Card>
 
         <div className="flex flex-col gap-4 md:gap-5">
-          <Card className="animate-fade-up [animation-delay:40ms]">
-            <CardHeader title={t("assessments.title")} />
-            {upcoming.length === 0 ? (
-              <p className="text-sm text-muted">{hasSchedule ? t("assessments.none") : t("assessments.notConnected")}</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {upcoming.slice(0, 4).map((a) => (
-                  <AssessmentRow key={a.id} item={a} showDate dateLabel={dateLabel(a.date)} />
-                ))}
-              </ul>
-            )}
-          </Card>
-
           <Card className="animate-fade-up [animation-delay:80ms]">
             <CardHeader
               title={t("tasks.title")}
@@ -154,6 +175,23 @@ export default async function HomePage() {
             )}
           </Card>
         )}
+
+        <Card className="animate-fade-up [animation-delay:140ms]">
+          <CardHeader
+            title={<span className="flex items-center gap-2"><Sprout className="size-5 text-accent-ink" aria-hidden />{t("focus.title")}</span>}
+            action={<Link href="/focus" className="text-sm font-semibold text-accent-ink hover:underline">{t("focus.open")}</Link>}
+          />
+          {focus.active ? (
+            <p className="text-sm text-text">{t("focus.active")}</p>
+          ) : plantGrowth !== null ? (
+            <div className="flex flex-col gap-2">
+              <p className="text-sm text-muted">{t("focus.growing", { percent: Math.round(plantGrowth * 100), stage: tf(`stages.${stageOf(plantGrowth)}`) })}</p>
+              <div className="h-2 overflow-hidden rounded-full bg-surface-2"><div className="h-full rounded-full bg-accent" style={{ width: `${Math.round(plantGrowth * 100)}%` }} /></div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted">{t("focus.empty")}</p>
+          )}
+        </Card>
 
         <Card className="animate-fade-up [animation-delay:160ms]">
           <CardHeader
