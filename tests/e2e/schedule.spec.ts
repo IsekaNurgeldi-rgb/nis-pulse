@@ -42,10 +42,9 @@ test("student enters grades and sees the term grade and SAT calculator", async (
   await signUp(page, "Оценки", uniqueEmail("grades"));
   await completeOnboarding(page);
   await page.goto("/grades?q=2");
-  await page.getByRole("button", { name: "Добавить оценку" }).click();
-  await page.getByLabel("Предмет").selectOption({ label: "Физика" });
-  await page.getByLabel("Баллы").fill("16");
-  await page.getByLabel("Из скольки").fill("20");
+  await page.waitForLoadState("networkidle");
+  await page.getByLabel("Другой предмет…").selectOption({ label: "Физика" });
+  await page.getByLabel("Баллы, например 17/20").fill("16/20");
   await page.getByRole("button", { name: "Сохранить" }).click();
   await expect(page.getByText("80% за четверть")).toBeVisible();
   await expect(page.getByText(/Нужно минимум 27 из 30/)).toBeVisible();
@@ -71,9 +70,11 @@ test("exam mode: upcoming SAT, topics, personal material, honest AI and video st
   await completeOnboarding(page, "Ж");
   const pool = new Pool({ connectionString: process.env.DATABASE_OWNER_URL, max: 1 });
   try {
+    // Earlier local runs share class Ж; keep only this run's SAT.
+    await pool.query(`delete from assessments where title = 'Оптика'`);
     await pool.query(
       `insert into assessments (id, class_id, subject_id, kind, date, title, quarter)
-       select gen_random_uuid(), p.class_id, (select id from subjects where code = 'physics'), 'soch', current_date + 5, 'Оптика', 2
+       select gen_random_uuid(), p.class_id, (select id from subjects where code = 'physics'), 'soch', (now() at time zone 'Asia/Almaty')::date + 5, 'Оптика', 2
        from users u join user_profiles p on p.user_id = u.id where u.email = $1`,
       [email],
     );

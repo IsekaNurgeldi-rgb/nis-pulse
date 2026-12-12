@@ -8,7 +8,7 @@ import { academicYearStart } from "@/lib/academic-year";
 import { getSession } from "@/server/session";
 import { gradeInputSchema, type GradeInput } from "./schema";
 
-export type ActionResult = { ok: true } | { ok: false; error: string };
+export type ActionResult = { ok: true; id?: string } | { ok: false; error: string };
 
 async function uid() {
   return (await getSession())?.user.id ?? null;
@@ -20,7 +20,7 @@ export async function addGrade(input: GradeInput): Promise<ActionResult> {
   const parsed = gradeInputSchema.safeParse(input);
   if (!parsed.success) return { ok: false, error: parsed.error.issues.some((i) => i.message === "score_above_max") ? "score_above_max" : "invalid" };
   const v = parsed.data;
-  await withUser(userId, (tx) =>
+  const [row] = await withUser(userId, (tx) =>
     tx.insert(gradeEntries).values({
       userId,
       subjectId: v.subjectId,
@@ -31,8 +31,29 @@ export async function addGrade(input: GradeInput): Promise<ActionResult> {
       maxScore: v.maxScore,
       title: v.title || null,
       date: v.date ?? null,
-    }),
+    }).returning({ id: gradeEntries.id }),
   );
+  revalidatePath("/grades");
+  return { ok: true, id: row.id };
+}
+
+/** Edits one of the student's own entries (RLS: only their rows match). */
+export async function updateGrade(id: string, input: GradeInput): Promise<ActionResult> {
+  const userId = await uid();
+  if (!userId) return { ok: false, error: "unauthorized" };
+  const parsed = gradeInputSchema.safeParse(input);
+  if (!z.uuid().safeParse(id).success || !parsed.success) {
+    return { ok: false, error: parsed.success ? "invalid" : parsed.error.issues.some((i) => i.message === "score_above_max") ? "score_above_max" : "invalid" };
+  }
+  const v = parsed.data;
+  const rows = await withUser(userId, (tx) =>
+    tx
+      .update(gradeEntries)
+      .set({ subjectId: v.subjectId, quarter: v.quarter, kind: v.kind, score: v.score, maxScore: v.maxScore, title: v.title || null, date: v.date ?? null, updatedAt: new Date() })
+      .where(eq(gradeEntries.id, id))
+      .returning({ id: gradeEntries.id }),
+  );
+  if (rows.length === 0) return { ok: false, error: "invalid" };
   revalidatePath("/grades");
   return { ok: true };
 }

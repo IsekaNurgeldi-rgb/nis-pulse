@@ -17,7 +17,7 @@ export async function getAssessment(userId: string, id: string, locale: string):
   );
   if (!row) return null;
   const { subjectName, ...a } = row;
-  return { ...a, subject: pickLocalized(subjectName, locale) };
+  return { ...a, subject: pickLocalized(subjectName, locale), source: "class", personalId: null, classAssessmentId: a.id };
 }
 
 export async function getMaterials(userId: string, locale: string, subjectId?: string): Promise<MaterialView[]> {

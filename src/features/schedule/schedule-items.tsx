@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 import { cn } from "@/lib/utils";
 import { hhmm } from "@/lib/dates";
-import type { AssessmentView, LessonView } from "@/server/schedule";
+import { prepareHref, type AssessmentView, type LessonView } from "@/server/schedule";
 
 export async function LessonRow({ lesson, state }: { lesson: LessonView; state?: "now" | "next" | "past" }) {
   const t = await getTranslations("schedule");
@@ -62,7 +62,7 @@ export async function AssessmentRow({ item, showDate, dateLabel }: { item: Asses
         </p>
       </div>
       <Link
-        href={`/prepare?assessment=${item.id}`}
+        href={prepareHref(item)}
         className="inline-flex h-9 shrink-0 items-center gap-1.5 self-start rounded-control border border-border bg-surface px-3 text-sm font-semibold text-text hover:border-border-strong sm:self-center"
       >
         <GraduationCap className="size-4" aria-hidden />

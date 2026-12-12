@@ -3,14 +3,19 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Card, EmptyState } from "@/components/ui/card";
-import { DeleteGrade, GradeForm, SochCalculator } from "@/features/grades/grades-ui";
+import { Card, EmptyState } from "@/components/ui/card";
+import { and, eq, isNull } from "drizzle-orm";
+import { withUser } from "@/db";
+import { consents } from "@/db/schema";
+import { GradeImport } from "@/features/grades/grade-import";
+import { GradeEntryRow, QuickGradeEntry, SochCalculator } from "@/features/grades/grades-ui";
+import { gradeVisionProvider } from "@/server/ai/grade-vision";
 import { academicYearStart } from "@/lib/academic-year";
 import { localDate } from "@/lib/dates";
 import type { Mark } from "@/lib/grades/nis";
 import { cn } from "@/lib/utils";
 import { currentQuarter, getGrades } from "@/server/grades";
-import { getSubjects } from "@/server/schedule";
+import { getClassSchedule, getSubjects } from "@/server/schedule";
 import { requireViewer } from "@/server/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -33,7 +38,6 @@ function MarkPill({ mark, label }: { mark: Mark | null | undefined; label: strin
   );
 }
 
-const fmt = (n: number) => (Number.isInteger(n) ? String(n) : n.toFixed(2).replace(/0$/, ""));
 
 export default async function GradesPage({ searchParams }: { searchParams: Promise<{ q?: string }> }) {
   const viewer = await requireViewer();
@@ -41,7 +45,17 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
   const tz = viewer.profile.cityTimezone ?? "Asia/Almaty";
   const year = academicYearStart(new Date(), tz);
   const view = sp.q === "year" ? "year" : (Math.min(4, Math.max(1, Number(sp.q) || currentQuarter(localDate(new Date(), tz)))) as 1 | 2 | 3 | 4);
-  const [grades, subjects] = await Promise.all([getGrades(viewer.user.id, year, locale), getSubjects(viewer.user.id, locale)]);
+  const today = localDate(new Date(), tz);
+  const [grades, subjects, schedule, consent] = await Promise.all([
+    getGrades(viewer.user.id, year, locale),
+    getSubjects(viewer.user.id, locale),
+    getClassSchedule(viewer.user.id, viewer.profile.classId, locale, { from: today, to: today }),
+    withUser(viewer.user.id, (tx) =>
+      tx.select({ id: consents.id }).from(consents).where(and(eq(consents.userId, viewer.user.id), eq(consents.kind, "ai_processing"), isNull(consents.revokedAt))),
+    ),
+  ]);
+  // Subjects the student actually has (grades first, then the weekly schedule) become one-tap chips.
+  const mySubjectIds = [...new Set([...grades.map((g) => g.subjectId), ...schedule.lessons.map((l) => l.subjectId)])];
 
   const tabs: { key: string; label: string }[] = [...[1, 2, 3, 4].map((q) => ({ key: String(q), label: t("quarterShort", { n: q }) })), { key: "year", label: t("year") }];
 
@@ -58,8 +72,9 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
       </nav>
 
       {view !== "year" && (
-        <div className="mb-5">
-          <GradeForm subjects={subjects} quarter={view} />
+        <div className="mb-5 flex flex-col gap-3">
+          <QuickGradeEntry subjects={subjects} mySubjectIds={mySubjectIds} quarter={view} today={today} />
+          <GradeImport subjects={subjects} quarter={view} aiReady={gradeVisionProvider() !== null} aiConsent={consent.length > 0} />
         </div>
       )}
 
@@ -118,12 +133,7 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
                 {entries.length > 0 && (
                   <ul className="flex flex-col divide-y divide-border">
                     {entries.map((e) => (
-                      <li key={e.id} className="flex items-center gap-3 py-2 text-sm">
-                        <Badge tone={e.kind === "soch" ? "warning" : "neutral"}>{t(`kinds.${e.kind}`)}</Badge>
-                        <span className="min-w-0 flex-1 truncate text-text">{e.title ?? ""}</span>
-                        <span className="font-semibold tabular-nums">{fmt(e.score)} / {fmt(e.maxScore)}</span>
-                        <DeleteGrade id={e.id} label={t("delete")} />
-                      </li>
+                      <GradeEntryRow key={e.id} entry={e} subjectId={g.subjectId} />
                     ))}
                   </ul>
                 )}

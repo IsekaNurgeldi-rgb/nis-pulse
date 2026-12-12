@@ -18,6 +18,7 @@ import {
   timestamp,
   uuid,
   boolean,
+  uniqueIndex,
 } from "drizzle-orm/pg-core";
 import { createdAt, id, updatedAt, type LocalizedText } from "./_helpers";
 import { users } from "./auth";
@@ -237,3 +238,66 @@ export const personalTasks = pgTable(
   (t) => [index().on(t.userId, t.dueDate)],
 );
 
+
+/**
+ * A student's own changes to the weekly lessons. A row for (weekday, period)
+ * replaces the class lesson in that slot for this student only; `hidden`
+ * removes the slot. Works without any admin-connected source.
+ */
+export const personalLessons = pgTable(
+  "personal_lessons",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subjectId: uuid().references(() => subjects.id, { onDelete: "cascade" }),
+    weekday: smallint().notNull(),
+    period: smallint().notNull(),
+    startsAt: time().notNull(),
+    endsAt: time().notNull(),
+    room: text(),
+    hidden: boolean().notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    uniqueIndex().on(t.userId, t.weekday, t.period),
+    check("personal_lessons_weekday", sql`${t.weekday} between 1 and 7`),
+    check("personal_lessons_period", sql`${t.period} between 0 and 15`),
+    check("personal_lessons_time", sql`${t.endsAt} > ${t.startsAt}`),
+    check("personal_lessons_subject", sql`${t.hidden} or ${t.subjectId} is not null`),
+  ],
+);
+
+/**
+ * A student's own СОР/СОЧ. With `overridesId` it replaces (or, with `hidden`,
+ * hides) a class assessment for this student only.
+ */
+export const personalAssessments = pgTable(
+  "personal_assessments",
+  {
+    id: id(),
+    userId: uuid()
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    subjectId: uuid()
+      .notNull()
+      .references(() => subjects.id, { onDelete: "cascade" }),
+    kind: assessmentKind().notNull(),
+    title: text(),
+    date: date().notNull(),
+    startsAt: time(),
+    quarter: smallint(),
+    room: text(),
+    overridesId: uuid().references(() => assessments.id, { onDelete: "cascade" }),
+    hidden: boolean().notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [
+    index().on(t.userId, t.date),
+    uniqueIndex().on(t.userId, t.overridesId),
+    check("personal_assessments_quarter", sql`${t.quarter} is null or ${t.quarter} between 1 and 4`),
+  ],
+);

@@ -1,13 +1,14 @@
-import { CalendarDays, ChevronLeft, ChevronRight } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Check, PencilLine } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { Card, EmptyState } from "@/components/ui/card";
 import { AssessmentRow, LessonRow } from "@/features/schedule/schedule-items";
+import { ScheduleEditor } from "@/features/schedule/schedule-editor";
 import { addDays, localDate, localTime, monthGrid, startOfWeek, weekdayOf, hhmm } from "@/lib/dates";
 import { cn } from "@/lib/utils";
-import { getClassSchedule, type AssessmentView, type LessonView } from "@/server/schedule";
+import { getClassSchedule, getSubjects, type AssessmentView, type LessonView } from "@/server/schedule";
 import { requireViewer } from "@/server/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -22,7 +23,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export default async function SchedulePage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; day?: string; subject?: string; type?: string }>;
+  searchParams: Promise<{ view?: string; day?: string; subject?: string; type?: string; edit?: string }>;
 }) {
   const viewer = await requireViewer();
   const [t, format, locale, sp] = await Promise.all([getTranslations("schedule"), getFormatter(), getLocale(), searchParams]);
@@ -33,7 +34,36 @@ export default async function SchedulePage({
   const type: TypeFilter = (["lessons", "sor", "soch"] as const).find((x) => x === sp.type) ?? "all";
   const subject = sp.subject ?? "";
 
-  if (!viewer.profile.classId) return null;
+  if (sp.edit === "1") {
+    const [data, subjects] = await Promise.all([
+      getClassSchedule(viewer.user.id, viewer.profile.classId, locale, { from: addDays(today, -7), to: addDays(today, 180) }),
+      getSubjects(viewer.user.id, locale),
+    ]);
+    return (
+      <>
+        <PageHeader
+          title={t("edit.title")}
+          description={t("edit.description")}
+          action={
+            <Link href="/schedule?view=week" className="inline-flex h-10 items-center gap-1.5 rounded-control bg-accent px-4 text-sm font-semibold text-on-accent">
+              <Check className="size-4" aria-hidden />
+              {t("edit.done")}
+            </Link>
+          }
+        />
+        <ScheduleEditor
+          lessons={data.lessons}
+          classLessons={data.classLessons}
+          hiddenSlots={data.hiddenSlots}
+          assessments={data.assessments}
+          hiddenAssessments={data.hiddenAssessments}
+          subjects={subjects}
+          weekdayNames={t("weekdaysLong").split(",")}
+          today={today}
+        />
+      </>
+    );
+  }
   const grid = view === "month" ? monthGrid(day) : null;
   const from = view === "day" ? day : view === "week" ? startOfWeek(day) : grid![0];
   const to = view === "day" ? day : view === "week" ? addDays(startOfWeek(day), 6) : grid![grid!.length - 1];
@@ -103,6 +133,12 @@ export default async function SchedulePage({
             ? t("lastSync", { time: format.dateTime(data.lastSyncedAt, { dateStyle: "medium", timeStyle: "short", timeZone: tz }) })
             : t("description")
         }
+        action={
+          <Link href="/schedule?edit=1" className="inline-flex h-10 items-center gap-1.5 rounded-control border border-border bg-surface px-4 text-sm font-semibold text-text hover:border-border-strong">
+            <PencilLine className="size-4" aria-hidden />
+            {t("edit.open")}
+          </Link>
+        }
       />
 
       <div className="mb-5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
@@ -155,7 +191,17 @@ export default async function SchedulePage({
 
       {noScheduleAtAll && view !== "month" ? (
         <Card>
-          <EmptyState icon={<CalendarDays className="size-6" aria-hidden />} title={t("emptyTitle")} description={t("emptyDescription")} />
+          <EmptyState
+            icon={<CalendarDays className="size-6" aria-hidden />}
+            title={t("emptyTitle")}
+            description={t("emptyDescription")}
+            action={
+              <Link href="/schedule?edit=1" className="inline-flex h-10 items-center gap-1.5 rounded-control bg-accent px-4 text-sm font-semibold text-on-accent">
+                <PencilLine className="size-4" aria-hidden />
+                {t("edit.create")}
+              </Link>
+            }
+          />
         </Card>
       ) : (
         <>
