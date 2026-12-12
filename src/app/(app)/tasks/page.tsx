@@ -54,7 +54,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             </option>
           ))}
         </select>
-        <select name="subject" defaultValue={subject} aria-label={t("fields.subject")} className="h-10 rounded-control border border-border bg-surface px-3 text-sm">
+        <select name="subject" defaultValue={subject} aria-label={t("fields.subject")} className="h-10 min-w-0 max-w-full rounded-control border border-border bg-surface px-3 text-sm">
           <option value="">{t("allSubjects")}</option>
           {subjects.map((s) => (
             <option key={s.id} value={s.id}>

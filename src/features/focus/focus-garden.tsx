@@ -137,7 +137,7 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday }
 
   return (
     <div ref={root} className={cn("flex flex-col gap-4", fullscreen && "h-dvh justify-center bg-bg p-6")}>
-      <div className={cn("grid gap-4", !minimal && "lg:grid-cols-[1fr_340px]")}>
+      <div className={cn("grid min-w-0 grid-cols-1 gap-4", !minimal && "lg:grid-cols-[1fr_340px]")}>
         <div className="relative flex flex-col items-center overflow-hidden rounded-card border border-border bg-[#F5F8F2] dark:bg-surface">
           <div className={cn("w-full", minimal ? "h-[46dvh]" : "h-[52dvh] min-h-[320px]")}>
             <GardenScene species={plant?.species ?? prefs.species} growth={plant || active ? g : null} planting={planting} onPlanted={() => { setPlanting(false); begin(); }} />
@@ -181,31 +181,31 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday }
         </div>
 
         {!minimal && (
-          <aside className="flex flex-col gap-4 rounded-card border border-border bg-surface p-5">
+          <aside className="flex min-w-0 flex-col gap-4 rounded-card border border-border bg-surface p-5">
             <p className="font-bold text-text">{active ? t("current") : t("settings")}</p>
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">{t("method")}</span>
-              <select value={prefs.method} disabled={Boolean(active)} onChange={(e) => save({ method: e.target.value as Method })} className="h-10 rounded-control border border-border bg-surface px-3">
+              <select value={prefs.method} disabled={Boolean(active)} onChange={(e) => save({ method: e.target.value as Method })} className="h-10 w-full min-w-0 rounded-control border border-border bg-surface px-3">
                 {(Object.keys(METHODS) as Method[]).map((m) => <option key={m} value={m}>{t(`methods.${m}.name`)}</option>)}
               </select>
               <span className="text-xs text-muted">{t(`methods.${prefs.method}.description`)}</span>
             </label>
             {prefs.method === "custom" && (
               <div className="grid grid-cols-2 gap-2 text-sm">
-                <label className="flex flex-col gap-1"><span className="text-muted">{t("focusMinutes")}</span><input type="number" min={1} max={180} value={prefs.minutes} disabled={Boolean(active)} onChange={(e) => save({ minutes: Math.min(180, Math.max(1, Number(e.target.value) || 1)) })} className="h-10 rounded-control border border-border bg-surface px-3" /></label>
-                <label className="flex flex-col gap-1"><span className="text-muted">{t("restMinutes")}</span><input type="number" min={0} max={60} value={prefs.rest} onChange={(e) => save({ rest: Math.min(60, Math.max(0, Number(e.target.value) || 0)) })} className="h-10 rounded-control border border-border bg-surface px-3" /></label>
+                <label className="flex flex-col gap-1"><span className="text-muted">{t("focusMinutes")}</span><input type="number" min={1} max={180} value={prefs.minutes} disabled={Boolean(active)} onChange={(e) => save({ minutes: Math.min(180, Math.max(1, Number(e.target.value) || 1)) })} className="h-10 w-full min-w-0 rounded-control border border-border bg-surface px-3" /></label>
+                <label className="flex flex-col gap-1"><span className="text-muted">{t("restMinutes")}</span><input type="number" min={0} max={60} value={prefs.rest} onChange={(e) => save({ rest: Math.min(60, Math.max(0, Number(e.target.value) || 0)) })} className="h-10 w-full min-w-0 rounded-control border border-border bg-surface px-3" /></label>
               </div>
             )}
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">{t("subject")}</span>
-              <select value={active?.subjectId ?? prefs.subjectId} disabled={Boolean(active)} onChange={(e) => save({ subjectId: e.target.value })} className="h-10 rounded-control border border-border bg-surface px-3">
+              <select value={active?.subjectId ?? prefs.subjectId} disabled={Boolean(active)} onChange={(e) => save({ subjectId: e.target.value })} className="h-10 w-full min-w-0 rounded-control border border-border bg-surface px-3">
                 <option value="">{t("noSubject")}</option>
                 {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
               </select>
             </label>
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">{t("topic")}</span>
-              <input value={active ? (active.topic ?? "") : prefs.topic} disabled={Boolean(active)} maxLength={200} onChange={(e) => setPrefs((p) => ({ ...p, topic: e.target.value }))} placeholder={t("topicPlaceholder")} className="h-10 rounded-control border border-border bg-surface px-3" />
+              <input value={active ? (active.topic ?? "") : prefs.topic} disabled={Boolean(active)} maxLength={200} onChange={(e) => setPrefs((p) => ({ ...p, topic: e.target.value }))} placeholder={t("topicPlaceholder")} className="h-10 w-full min-w-0 rounded-control border border-border bg-surface px-3" />
             </label>
             {!plant && (
               <fieldset className="flex flex-col gap-1 text-sm">
@@ -219,7 +219,7 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday }
             )}
             <label className="flex flex-col gap-1 text-sm">
               <span className="text-muted">{t("sound")}</span>
-              <select value={prefs.ambience} onChange={(e) => { const a = e.target.value as Ambience; save({ ambience: a }); if (playing) { if (a === "silence") { stopAmbience(); setPlaying(false); } else playAmbience(a, prefs.volume); } }} className="h-10 rounded-control border border-border bg-surface px-3">
+              <select value={prefs.ambience} onChange={(e) => { const a = e.target.value as Ambience; save({ ambience: a }); if (playing) { if (a === "silence") { stopAmbience(); setPlaying(false); } else playAmbience(a, prefs.volume); } }} className="h-10 w-full min-w-0 rounded-control border border-border bg-surface px-3">
                 {(["silence", "rain", "forest", "fireplace", "library", "white"] as const).map((a) => <option key={a} value={a}>{t(`sounds.${a}`)}</option>)}
               </select>
             </label>

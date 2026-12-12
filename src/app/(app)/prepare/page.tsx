@@ -74,12 +74,12 @@ export default async function PreparePage({ searchParams }: { searchParams: Prom
       <section>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
           <h2 className="flex items-center gap-2 text-lg font-bold text-text"><BookOpen className="size-5 text-accent-ink" aria-hidden />{t("materials.title")}</h2>
-          <form action="/prepare" className="flex gap-2">
-            <select name="subject" defaultValue={subjectFilter ?? ""} aria-label={t("materials.fields.subject")} className="h-10 rounded-control border border-border bg-surface px-3 text-sm">
+          <form action="/prepare" className="flex max-w-full min-w-0 gap-2">
+            <select name="subject" defaultValue={subjectFilter ?? ""} aria-label={t("materials.fields.subject")} className="h-10 min-w-0 flex-1 rounded-control border border-border bg-surface px-3 text-sm">
               <option value="">{t("materials.allSubjects")}</option>
               {subjects.map((s) => <option key={s.id} value={s.id}>{s.name}</option>)}
             </select>
-            <button className="h-10 rounded-control bg-accent-soft px-3 text-sm font-semibold text-accent-ink">{t("materials.filter")}</button>
+            <button className="h-10 shrink-0 rounded-control bg-accent-soft px-3 text-sm font-semibold text-accent-ink">{t("materials.filter")}</button>
           </form>
         </div>
         <div className="mb-4"><MaterialForm subjects={subjects} defaultSubjectId={subjectFilter} canClass={canClass} /></div>

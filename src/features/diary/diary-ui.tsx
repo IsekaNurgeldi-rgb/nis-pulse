@@ -2,7 +2,7 @@
 import { Bell, Check, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, useTransition } from "react";
+import { useState, useSyncExternalStore, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/card";
 import { Checkbox, Field, Input, Select } from "@/components/ui/field";
@@ -115,12 +115,18 @@ export function EntryCard({ entry, date, categories }: { entry: EntryView; date?
   );
 }
 
+const noopSubscribe = () => () => {};
+const readNotificationPermission = () => (typeof Notification === "undefined" ? "unsupported" : Notification.permission);
+
 export function ReminderForm({ defaultDate }: { defaultDate: string }) {
   const t = useTranslations("diary");
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
-  const [perm, setPerm] = useState<string>(() => (typeof Notification === "undefined" ? "unsupported" : Notification.permission));
+  // The server can't know the permission; "default" on the server keeps hydration consistent.
+  const livePerm = useSyncExternalStore(noopSubscribe, readNotificationPermission, () => "default");
+  const [asked, setPerm] = useState<string | null>(null);
+  const perm = asked ?? livePerm;
   return (
     <form className="flex flex-col gap-3"
       onSubmit={(e) => {

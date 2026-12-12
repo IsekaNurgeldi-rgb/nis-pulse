@@ -204,7 +204,7 @@ function Planting({ onDone, species }: { onDone: () => void; species: Species })
 export function GardenScene({ species, growth, planting, onPlanted, compact }: { species: Species; growth: number | null; planting?: boolean; onPlanted?: () => void; compact?: boolean }) {
   return (
     <Canvas
-      shadows
+      shadows="percentage"
       orthographic
       dpr={[1, 2]}
       frameloop={compact ? "demand" : "always"}
