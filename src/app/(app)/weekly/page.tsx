@@ -11,7 +11,7 @@ import { getDiary } from "@/server/diary";
 import { getFocusStats } from "@/server/focus";
 import { currentQuarter, getGrades } from "@/server/grades";
 import { getPrepProgress } from "@/server/prepare";
-import { getClassSchedule } from "@/server/schedule";
+import { getClassSchedule, prepareHref } from "@/server/schedule";
 import { requireViewer } from "@/server/session";
 import { getTasks } from "@/server/tasks";
 
@@ -55,7 +55,7 @@ export default async function WeeklyPage({ searchParams }: { searchParams: Promi
   const hints = weeklyHints({
     subjects: grades.map((s) => ({ name: s.name, target: s.target, current: s.quarters[q].result })),
     overdue: offset === 0 ? overdue.length : 0,
-    upcomingSoch: offset === 0 ? upcoming.filter((a) => a.kind === "soch").map((a) => ({ id: a.id, subject: a.subject, date: a.date, prep: prep.get(a.id) })) : [],
+    upcomingSoch: offset === 0 ? upcoming.filter((a) => a.kind === "soch").map((a) => ({ id: a.id, subject: a.subject, date: a.date, prep: a.classAssessmentId ? prep.get(a.classAssessmentId) : undefined })) : [],
     focusMinutes: focusMin,
     activity: newGrades.length + dueTasks.filter((x) => x.done).length + focusMin.thisWeek + diary.dated.length,
   });
@@ -160,10 +160,10 @@ export default async function WeeklyPage({ searchParams }: { searchParams: Promi
           ) : (
             <ul className="mt-3 divide-y divide-border">
               {upcoming.map((a) => {
-                const p = prep.get(a.id);
+                const p = a.classAssessmentId ? prep.get(a.classAssessmentId) : undefined;
                 return (
                   <li key={a.id} className="flex items-center justify-between py-2 text-sm">
-                    <Link href={`/prepare/${a.id}`} className="text-text hover:underline">{a.subject} <Badge tone={a.kind === "soch" ? "warning" : "neutral"}>{a.kind === "soch" ? t("soch") : t("sor")}</Badge></Link>
+                    <Link href={prepareHref(a)} className="text-text hover:underline">{a.subject} <Badge tone={a.kind === "soch" ? "warning" : "neutral"}>{a.kind === "soch" ? t("soch") : t("sor")}</Badge></Link>
                     <span className="text-muted">{day(a.date)}{p ? ` · ${t("prep", { done: p.done, total: p.total })}` : ""}</span>
                   </li>
                 );

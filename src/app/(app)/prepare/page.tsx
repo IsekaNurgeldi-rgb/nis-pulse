@@ -8,7 +8,7 @@ import { MaterialList } from "@/features/prepare/material-list";
 import { MaterialForm } from "@/features/prepare/prepare-ui";
 import { addDays, daysBetween, localDate } from "@/lib/dates";
 import { getMaterials, getPrepProgress } from "@/server/prepare";
-import { getClassSchedule, getSubjects } from "@/server/schedule";
+import { getClassSchedule, getSubjects, prepareHref } from "@/server/schedule";
 import { requireViewer } from "@/server/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -49,9 +49,9 @@ export default async function PreparePage({ searchParams }: { searchParams: Prom
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {upcoming.map((a) => {
               const days = daysBetween(today, a.date);
-              const p = progress.get(a.id);
+              const p = (a.classAssessmentId ? progress.get(a.classAssessmentId) : undefined);
               return (
-                <Link key={a.id} href={`/prepare/${a.id}`} className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card hover:border-accent">
+                <Link key={a.id} href={prepareHref(a)} className="flex flex-col gap-2 rounded-card border border-border bg-surface p-5 shadow-card hover:border-accent">
                   <div className="flex items-center justify-between gap-2">
                     <Badge tone={a.kind === "soch" ? "warning" : "neutral"}>{t(`kinds.${a.kind}`)}</Badge>
                     <span className="text-xs font-semibold text-muted">{days === 0 ? t("today") : t("inDays", { days })}</span>

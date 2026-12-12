@@ -2,7 +2,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runAsUser } from "@/db/rls";
-import { diaryEntries, reminders, assessments, materials, prepTopics, aiConversations, aiMemories, aiMessages, gradeEntries, gradeTargets, homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
+import { diaryEntries, reminders, assessments, materials, prepTopics, aiConversations, aiMemories, aiMessages, gradeEntries, gradeTargets, homework, homeworkStatus, lessons, personalAssessments, personalLessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
 import { APP_URL, connect, createUser, hasDb, OWNER_URL, resetDatabase } from "./setup";
 
 describe.skipIf(!hasDb)("schedule row-level security", () => {
@@ -74,6 +74,20 @@ describe.skipIf(!hasDb)("schedule row-level security", () => {
     await runAsUser(app.db, alice, (tx) => tx.insert(homeworkStatus).values({ homeworkId: hw.id, userId: alice }));
     await expect(runAsUser(app.db, alice, (tx) => tx.insert(homeworkStatus).values({ homeworkId: hw.id, userId: editor }))).rejects.toThrow();
     expect(await runAsUser(app.db, editor, (tx) => tx.select().from(homeworkStatus))).toHaveLength(0);
+  });
+
+  it("a student's own schedule changes are private and cannot be written for someone else", async () => {
+    await runAsUser(app.db, alice, (tx) =>
+      tx.insert(personalLessons).values({ userId: alice, subjectId, weekday: 3, period: 2, startsAt: "09:00", endsAt: "09:40" }),
+    );
+    await runAsUser(app.db, alice, (tx) => tx.insert(personalAssessments).values({ userId: alice, subjectId, kind: "sor", date: "2026-12-20" }));
+    expect(await runAsUser(app.db, bob, (tx) => tx.select().from(personalLessons))).toHaveLength(0);
+    expect(await runAsUser(app.db, bob, (tx) => tx.select().from(personalAssessments))).toHaveLength(0);
+    expect(await runAsUser(app.db, bob, (tx) => tx.update(personalLessons).set({ room: "x" }).returning())).toEqual([]);
+    await expect(
+      runAsUser(app.db, bob, (tx) => tx.insert(personalLessons).values({ userId: alice, subjectId, weekday: 4, period: 1, startsAt: "08:00", endsAt: "08:40" })),
+    ).rejects.toThrow();
+    expect(await runAsUser(app.db, alice, (tx) => tx.select().from(personalLessons))).toHaveLength(1);
   });
 
   it("personal tasks are private to their owner", async () => {

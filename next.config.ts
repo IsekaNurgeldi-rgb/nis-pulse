@@ -9,7 +9,7 @@ const securityHeaders = [
   { key: "X-Frame-Options", value: "DENY" },
   {
     key: "Permissions-Policy",
-    // Microphone is not requested anywhere; camera only for screenshot upload later via file input.
+    // Microphone is not requested anywhere; screenshots are picked with a plain file input.
     value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
   },
   { key: "Strict-Transport-Security", value: "max-age=63072000; includeSubDomains" },
@@ -22,6 +22,9 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   poweredByHeader: false,
   serverExternalPackages: ["pg"],
+  // Grade screenshots and PDFs (images are downscaled in the browser first).
+  // Vercel caps request bodies at 4.5 MB anyway.
+  experimental: { serverActions: { bodySizeLimit: "4.5mb" } },
   turbopack: {
     rules: {
       "*.css": {

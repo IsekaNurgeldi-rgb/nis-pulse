@@ -8,7 +8,7 @@ import { DeleteReminder, EntryCard, EntryForm, ReminderForm, type EntryView } fr
 import { addDays, localDate, monthGrid, startOfWeek, weekdayOf } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { getCategories, getDiary, getReminders, searchDiary, type DiaryEntry } from "@/server/diary";
-import { getClassSchedule } from "@/server/schedule";
+import { getClassSchedule, prepareHref } from "@/server/schedule";
 import { requireViewer } from "@/server/session";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -111,7 +111,7 @@ export default async function DiaryPage({ searchParams }: { searchParams: Promis
                   <Card key={d} className="flex flex-col gap-2 p-4 sm:p-5">
                     <h2 className={cn("text-sm font-bold capitalize-first", d === today ? "text-accent-ink" : "text-text")}>{dayLabel(d, { weekday: "long", day: "numeric", month: "short" })}</h2>
                     {s.assessments.map((a) => (
-                      <Link key={a.id} href={`/prepare/${a.id}`} className="flex items-center gap-2 rounded-field border-l-4 border-l-warning bg-warning-soft/50 p-3 text-sm">
+                      <Link key={a.id} href={prepareHref(a)} className="flex items-center gap-2 rounded-field border-l-4 border-l-warning bg-warning-soft/50 p-3 text-sm">
                         <Badge tone="warning">{t(`school.${a.kind}`)}</Badge><span className="font-semibold text-text">{a.subject}</span>{a.title && <span className="truncate text-muted">{a.title}</span>}
                       </Link>
                     ))}
