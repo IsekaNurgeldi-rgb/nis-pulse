@@ -37,7 +37,7 @@ base-mlx:
 	$(BIN)/hf download mlx-community/Qwen3.5-$(shell echo $(SIZE) | tr a-z A-Z)-4bit --local-dir $(BASE)
 
 train:
-	$(BIN)/mlx_lm.lora --config configs/qwen3.5-$(SIZE)-qlora.yaml
+	$(PY) train.py --config configs/qwen3.5-$(SIZE)-qlora.yaml
 
 # Keep this running in a separate terminal while you run eval-* or the platform.
 serve-base:
