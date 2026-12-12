@@ -46,7 +46,7 @@ test("sign up, onboard, see home, switch language and theme, sign out", async ({
 
   // Unbuilt sections are honest, not fake.
   await page.goto("/weekly");
-  await expect(page.getByText(/8-кезеңде/)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Апта қорытындысы" })).toBeVisible();
 
   // Sign out.
   if (isMobile) {
