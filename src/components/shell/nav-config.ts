@@ -38,7 +38,7 @@ export const NAV: Record<SectionKey, NavItem> = {
   home: { key: "home", href: "/home", icon: House, stage: null },
   schedule: { key: "schedule", href: "/schedule", icon: CalendarDays, stage: null },
   grades: { key: "grades", href: "/grades", icon: ChartLine, stage: null },
-  ai: { key: "ai", href: "/ai", icon: Sparkles, stage: 4 },
+  ai: { key: "ai", href: "/ai", icon: Sparkles, stage: null },
   diary: { key: "diary", href: "/diary", icon: NotebookPen, stage: 6 },
   prepare: { key: "prepare", href: "/prepare", icon: GraduationCap, stage: 5 },
   focus: { key: "focus", href: "/focus", icon: Sprout, stage: 7 },

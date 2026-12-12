@@ -45,8 +45,8 @@ test("sign up, onboard, see home, switch language and theme, sign out", async ({
   await expect(page.locator("html")).toHaveAttribute("lang", "kk");
 
   // Unbuilt sections are honest, not fake.
-  await page.goto("/ai");
-  await expect(page.getByText(/4-кезеңде/)).toBeVisible();
+  await page.goto("/weekly");
+  await expect(page.getByText(/8-кезеңде/)).toBeVisible();
 
   // Sign out.
   if (isMobile) {

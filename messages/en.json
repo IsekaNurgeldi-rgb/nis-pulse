@@ -666,5 +666,56 @@
       "network": "Can’t reach the server.",
       "generic": "Couldn’t save."
     }
+  },
+  "ai": {
+    "title": "Pulse AI",
+    "description": "An assistant that knows your schedule, grades and tasks and remembers what you agreed on.",
+    "notConfigured": "Pulse AI is not connected yet: a platform admin needs to add the model key. The chat will work as soon as that happens.",
+    "consent": {
+      "title": "Your consent is needed",
+      "description": "To answer, Pulse AI sends your question and the needed data (schedule, grades, tasks) to Anthropic's Claude model, whose servers are outside Kazakhstan. We never use it for ads, and you can revoke consent in your profile."
+    },
+    "intro": "Ask about your schedule, SAU and SAT, grades, or ask for a study plan.",
+    "suggestions": {
+      "week": "What do I have this week?",
+      "grades": "How are my grades this term?",
+      "plan": "Make a plan for my next SAT"
+    },
+    "placeholder": "Write a message…",
+    "disabledPlaceholder": "Chat unavailable",
+    "send": "Send",
+    "thinking": "Pulse is thinking…",
+    "usedData": "Used: {list}",
+    "tools": {
+      "get_schedule": "schedule",
+      "get_grades": "grades",
+      "get_tasks": "tasks",
+      "create_task": "task created",
+      "remember": "remembered",
+      "forget": "forgotten",
+      "other": "data"
+    },
+    "newChat": "New chat",
+    "noChats": "No chats yet",
+    "deleteChat": "Delete chat",
+    "memory": {
+      "title": "What Pulse remembers",
+      "description": "Facts that help Pulse answer better. You can see and delete them any time.",
+      "empty": "Nothing yet.",
+      "delete": "Forget",
+      "add": "For example: I want a 5 in physics",
+      "save": "Remember"
+    },
+    "disclaimer": "Pulse AI can make mistakes. Check important things with your teacher and the official register.",
+    "errors": {
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "invalid": "The message is empty or too long.",
+      "no_consent": "Give consent to data processing first.",
+      "not_configured": "Pulse AI is not connected yet.",
+      "refused": "Pulse can't answer this request. Try rephrasing.",
+      "rate_limited": "The service is busy, try again in a minute.",
+      "too_many": "Too many messages this hour. Take a break and come back later.",
+      "unavailable": "Pulse AI is unavailable right now. Your message is saved, try again later."
+    }
   }
 }
