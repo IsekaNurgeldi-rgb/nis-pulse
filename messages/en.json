@@ -216,13 +216,34 @@
     "today": {
       "title": "Today",
       "emptyTitle": "The schedule for {label} is not connected yet",
-      "emptyDescription": "A school admin will add it from the official source. You don’t need to enter it yourself."
+      "emptyDescription": "A school admin will add it from the official source. You don’t need to enter it yourself.",
+      "noLessons": "No lessons today."
     },
     "goals": {
       "title": "My goals",
       "edit": "Edit",
       "emptyTitle": "No goals yet",
       "emptyDescription": "Add a goal or two in your profile and the AI assistant will take them into account."
+    },
+    "nowLesson": "Now",
+    "nextLesson": "Next lesson",
+    "openSchedule": "Full schedule",
+    "relative": {
+      "today": "today",
+      "tomorrow": "tomorrow"
+    },
+    "tomorrow": {
+      "title": "Tomorrow"
+    },
+    "assessments": {
+      "title": "Upcoming SAU and SAT",
+      "none": "No assessments in the next two weeks.",
+      "notConnected": "They will appear once the school connects its schedule."
+    },
+    "tasks": {
+      "title": "Due this week",
+      "all": "All tasks",
+      "empty": "Nothing urgent"
     }
   },
   "profile": {
@@ -283,8 +304,6 @@
   "admin": {
     "title": "Administration",
     "subtitle": "Roles and the audit log. Student diaries, AI chats and grades are not available here.",
-    "schoolAdminSoon": "School admin tools arrive in stage 2",
-    "schoolAdminSoonDescription": "They will cover classes, schedule sources and import review.",
     "grantTitle": "Grant a role",
     "grantDescription": "The person must sign up first. Every action is written to the audit log.",
     "email": "User email",
@@ -322,6 +341,29 @@
       },
       "account": {
         "delete": "Account deleted"
+      },
+      "import": {
+        "run": "Schedule import"
+      },
+      "source": {
+        "create": "Source added",
+        "delete": "Source deleted"
+      },
+      "homework": {
+        "create": "Homework added",
+        "delete": "Homework deleted"
+      },
+      "lesson": {
+        "create": "Lesson added",
+        "delete": "Lesson deleted"
+      },
+      "assessment": {
+        "create": "SAU/SAT added",
+        "delete": "SAU/SAT deleted"
+      },
+      "class": {
+        "verified": "Class confirmed",
+        "archived": "Class archived"
       }
     },
     "errors": {
@@ -333,7 +375,10 @@
       "self_revoke": "You can’t revoke your own platform admin role.",
       "network": "Can’t reach the server.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "schoolsTitle": "Schools",
+    "schoolsDescription": "Schedule sources, imports and classes of each school.",
+    "noSchools": "You have no schools to manage."
   },
   "privacy": {
     "title": "Privacy",
@@ -373,6 +418,200 @@
         "title": "Contact",
         "text": "The personal data operator and a contact address will be listed here before launching with real students."
       }
+    }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "description": "Lessons, SAU and SAT for your class.",
+    "lastSync": "Updated from the official source: {time}",
+    "views": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "Week",
+      "month": "Month"
+    },
+    "filters": {
+      "subject": "Subject",
+      "allSubjects": "All subjects",
+      "type": "Type",
+      "apply": "Show",
+      "types": {
+        "all": "Everything",
+        "lessons": "Lessons",
+        "sor": "SAU",
+        "soch": "SAT"
+      }
+    },
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "period": "Lesson {n}",
+    "now": "now",
+    "next": "next",
+    "quarter": "Term {n}",
+    "prepare": "Prepare",
+    "prev": "Previous",
+    "nextPeriod": "Next",
+    "noLessonsDay": "No lessons on this day.",
+    "emptyTitle": "Your class schedule is not connected yet",
+    "emptyDescription": "A school admin will add it from the official source. It will appear here as soon as that happens.",
+    "weekdaysShort": "Mon,Tue,Wed,Thu,Fri,Sat,Sun"
+  },
+  "tasks": {
+    "title": "Homework",
+    "description": "Class homework and your personal tasks.",
+    "addPersonal": "New task",
+    "addClass": "Homework for the class",
+    "newPersonal": "Personal task",
+    "newClass": "Homework for the whole class",
+    "fields": {
+      "title": "Title",
+      "subject": "Subject",
+      "noSubject": "No subject",
+      "dueDate": "Due date",
+      "description": "Description",
+      "links": "Links",
+      "linksHint": "Separated by spaces, up to 5."
+    },
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "search": "Search tasks",
+    "status": "Status",
+    "allSubjects": "All subjects",
+    "apply": "Show",
+    "statuses": {
+      "open": "To do",
+      "done": "Done",
+      "all": "All"
+    },
+    "kindClass": "Class",
+    "kindPersonal": "Personal",
+    "due": "due {date}",
+    "markDone": "Mark “{title}” as done",
+    "emptyTitle": "No tasks yet",
+    "emptyDescription": "Add a personal task. Class homework appears once a class editor adds it.",
+    "noMatches": "Nothing found",
+    "errors": {
+      "invalid": "Check the fields. Links must start with http:// or https://.",
+      "forbidden": "Only class editors can add homework for the class.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "network": "Can’t reach the server.",
+      "generic": "Couldn’t save."
+    }
+  },
+  "schoolAdmin": {
+    "title": "School management",
+    "back": "Administration",
+    "subtitle": "Schedule sources, import review, classes and manual edits.",
+    "sourcesTitle": "Schedule sources",
+    "sourcesDescription": "A link to a Google Sheet or a CSV file. You can also just upload a file.",
+    "templateLessons": "Lessons template",
+    "templateAssessments": "SAU/SAT template",
+    "noSources": "No sources yet.",
+    "kinds": {
+      "lessons": "Lessons",
+      "assessments": "SAU and SAT"
+    },
+    "lastSync": "Synced: {time}",
+    "neverSynced": "Never synced",
+    "syncNow": "Sync now",
+    "uploadCsv": "Upload CSV",
+    "deleteSource": "Delete",
+    "sourceTitle": "Name",
+    "sourceTitlePlaceholder": "For example: Grade 10 timetable",
+    "sourceKind": "What it contains",
+    "sourceFormat": "Format",
+    "sourceUrl": "Link (optional)",
+    "sheetsHint": "The sheet must be viewable by link. We never bypass closed sheets.",
+    "csvHint": "A direct https:// link to a CSV file.",
+    "addSource": "Add source",
+    "formatsNote": "Google Sheets and CSV are supported now. Excel, PDF, HTML and table photos come next. If more than half the rows are broken, nothing is published and the current schedule stays.",
+    "issuesTitle": "To review ({count})",
+    "issuesDescription": "Rows the system could not read unambiguously. They are not published.",
+    "noIssues": "No rows to review",
+    "row": "Row {n}",
+    "resolve": "Fixed",
+    "dismiss": "Hide",
+    "reasons": {
+      "missing_field": "a required field is empty",
+      "bad_class": "unclear class",
+      "bad_weekday": "unclear weekday",
+      "bad_period": "wrong lesson number",
+      "bad_time": "wrong time",
+      "bad_date": "wrong date",
+      "bad_type": "unknown assessment type",
+      "bad_quarter": "wrong term",
+      "unknown_subject": "unknown subject",
+      "conflict": "another lesson is already in this slot",
+      "generic": "row error"
+    },
+    "runsTitle": "Recent imports",
+    "noRuns": "No imports yet",
+    "importStatus": {
+      "success": "Done.",
+      "needs_review": "Some rows need review.",
+      "unchanged": "No changes.",
+      "failed": "Failed."
+    },
+    "importCounts": "Published: {published}, to review: {review}.",
+    "importErrors": {
+      "missing_column": "A required column is missing",
+      "too_many_issues": "Too many errors, nothing was published.",
+      "access_denied": "No access to the source. Make the sheet viewable by link.",
+      "not_csv": "The link returns a web page, not CSV.",
+      "too_large": "The file is larger than 2 MB.",
+      "timeout": "The source did not respond in time.",
+      "https_only": "An https:// link is required.",
+      "private_address": "The link points to an internal network.",
+      "dns_failed": "The source site was not found.",
+      "bad_url": "This does not look like a Google Sheets link.",
+      "no_url": "This source has no link, upload a file.",
+      "network": "Network error.",
+      "parse_failed": "Couldn’t read the file.",
+      "source_not_found": "Source not found.",
+      "generic": "Import error."
+    },
+    "classesTitle": "Classes this year",
+    "classesDescription": "Orange dot: a student created the class and it needs confirming.",
+    "noClasses": "No classes yet. They appear after an import or when students sign up.",
+    "unverified": "Not confirmed",
+    "classSchedule": "Class {label}",
+    "classStatus": {
+      "verified": "Confirmed",
+      "unverified": "Awaiting confirmation",
+      "archived": "Archived"
+    },
+    "verify": "Confirm",
+    "archive": "Archive",
+    "lessonsTitle": "Lessons",
+    "noLessons": "No lessons yet.",
+    "assessmentsTitle": "SAU and SAT",
+    "noAssessments": "No SAU or SAT yet.",
+    "manual": "manual",
+    "remove": "Remove",
+    "addLesson": "Add lesson",
+    "addAssessment": "Add SAU/SAT",
+    "fields": {
+      "subject": "Subject",
+      "weekday": "Day",
+      "period": "Lesson number",
+      "start": "Start",
+      "end": "End",
+      "room": "Room",
+      "type": "Type",
+      "date": "Date",
+      "quarter": "Term",
+      "title": "Topic"
+    },
+    "errors": {
+      "forbidden": "You have no rights for this school or class.",
+      "invalid": "Check the fields.",
+      "bad_url": "The link does not fit the chosen format.",
+      "unauthorized": "Your session has ended.",
+      "network": "Can’t reach the server.",
+      "generic": "Something went wrong."
     }
   }
 }

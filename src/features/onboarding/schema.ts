@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LOCALES } from "@/i18n/config";
+import { normalizeClassLetter } from "@/lib/import/normalize";
 
 export const CONSENT_VERSION = "2026-12-12";
 export const MAX_GOALS = 5;
@@ -16,7 +17,7 @@ export const schoolClassSchema = z.object({
   letter: z
     .string()
     .trim()
-    .transform((s) => s.toUpperCase())
+    .transform(normalizeClassLetter)
     .pipe(z.string().regex(CLASS_LETTER)),
 });
 

@@ -1,0 +1,86 @@
+/** RLS for class schedules, homework and personal tasks. */
+import { eq, sql } from "drizzle-orm";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { runAsUser } from "@/db/rls";
+import { homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
+import { APP_URL, connect, createUser, hasDb, OWNER_URL, resetDatabase } from "./setup";
+
+describe.skipIf(!hasDb)("schedule row-level security", () => {
+  let owner: ReturnType<typeof connect>;
+  let app: ReturnType<typeof connect>;
+  let alice: string; // 10A student
+  let bob: string; // 10B student
+  let editor: string; // 10A class editor
+  let classA: string;
+  let classB: string;
+  let subjectId: string;
+
+  async function ensureClass(user: string, schoolId: string, letter: string) {
+    return runAsUser(app.db, user, async (tx) => {
+      const r = await tx.execute<{ id: string }>(
+        sql`select app.ensure_class(gen_random_uuid(), ${schoolId}::uuid, 10::smallint, ${letter}, 2026::smallint) as id`,
+      );
+      return r.rows[0].id;
+    });
+  }
+
+  beforeAll(async () => {
+    await resetDatabase();
+    owner = connect(OWNER_URL!);
+    app = connect(APP_URL!);
+    alice = await createUser(owner.pool, "Alice");
+    bob = await createUser(owner.pool, "Bob");
+    editor = await createUser(owner.pool, "Editor");
+    const [school] = await owner.db.select().from(schools).where(eq(schools.slug, "almaty-phm"));
+    classA = await ensureClass(alice, school.id, "А"); // Cyrillic, must match Latin A
+    classB = await ensureClass(bob, school.id, "B");
+    expect(await ensureClass(editor, school.id, "A")).toBe(classA);
+    for (const [u, c] of [[alice, classA], [bob, classB], [editor, classA]] as const) {
+      await runAsUser(app.db, u, (tx) => tx.insert(userProfiles).values({ userId: u, classId: c }));
+    }
+    await owner.pool.query("insert into role_assignments (id, user_id, role, class_id) values (gen_random_uuid(), $1, 'class_editor', $2)", [editor, classA]);
+    const [s] = await owner.db.select().from(subjects).limit(1);
+    subjectId = s.id;
+    await owner.db.insert(lessons).values([
+      { classId: classA, subjectId, weekday: 1, period: 1, startsAt: "08:00", endsAt: "08:40" },
+      { classId: classB, subjectId, weekday: 1, period: 1, startsAt: "08:00", endsAt: "08:40" },
+    ]);
+  });
+
+  afterAll(async () => {
+    await owner?.pool.end();
+    await app?.pool.end();
+  });
+
+  it("a student sees only their own class lessons", async () => {
+    const rows = await runAsUser(app.db, alice, (tx) => tx.select().from(lessons));
+    expect(rows.map((r) => r.classId)).toEqual([classA]);
+  });
+
+  it("a student cannot add or change lessons, a class editor can", async () => {
+    const add = (u: string) =>
+      runAsUser(app.db, u, (tx) => tx.insert(lessons).values({ classId: classA, subjectId, weekday: 2, period: 1, startsAt: "08:00", endsAt: "08:40" }).returning());
+    await expect(add(alice)).rejects.toThrow();
+    const changed = await runAsUser(app.db, alice, (tx) => tx.update(lessons).set({ room: "x" }).returning());
+    expect(changed).toEqual([]);
+    expect(await add(editor)).toHaveLength(1);
+  });
+
+  it("homework is visible to the class only and created by its editor", async () => {
+    await expect(runAsUser(app.db, alice, (tx) => tx.insert(homework).values({ classId: classA, title: "hack" }))).rejects.toThrow();
+    const [hw] = await runAsUser(app.db, editor, (tx) => tx.insert(homework).values({ classId: classA, title: "Ex. 5" }).returning());
+    expect(await runAsUser(app.db, alice, (tx) => tx.select().from(homework))).toHaveLength(1);
+    expect(await runAsUser(app.db, bob, (tx) => tx.select().from(homework))).toHaveLength(0);
+    await runAsUser(app.db, alice, (tx) => tx.insert(homeworkStatus).values({ homeworkId: hw.id, userId: alice }));
+    await expect(runAsUser(app.db, alice, (tx) => tx.insert(homeworkStatus).values({ homeworkId: hw.id, userId: editor }))).rejects.toThrow();
+    expect(await runAsUser(app.db, editor, (tx) => tx.select().from(homeworkStatus))).toHaveLength(0);
+  });
+
+  it("personal tasks are private to their owner", async () => {
+    await runAsUser(app.db, alice, (tx) => tx.insert(personalTasks).values({ userId: alice, title: "mine" }));
+    expect(await runAsUser(app.db, bob, (tx) => tx.select().from(personalTasks))).toHaveLength(0);
+    expect(await runAsUser(app.db, bob, (tx) => tx.delete(personalTasks).returning())).toHaveLength(0);
+    await expect(runAsUser(app.db, bob, (tx) => tx.insert(personalTasks).values({ userId: alice, title: "x" }))).rejects.toThrow();
+    expect(await runAsUser(app.db, alice, (tx) => tx.select().from(personalTasks))).toHaveLength(1);
+  });
+});

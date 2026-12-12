@@ -15,6 +15,20 @@
       "when": 1797078992819,
       "tag": "0001_rls",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797087185066,
+      "tag": "0002_schedule",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797087185604,
+      "tag": "0003_schedule_rls",
+      "breakpoints": true
     }
   ]
 }

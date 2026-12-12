@@ -3,6 +3,7 @@ import { drizzle } from "drizzle-orm/node-postgres";
 import { Pool } from "pg";
 import * as schema from "./schema";
 import { CITY_SEED, SCHOOL_SEED } from "./seed-data";
+import { SUBJECT_SEED } from "./seed-subjects";
 
 /** Idempotent: inserts missing cities and schools, never overwrites admin edits. */
 export async function seedReferenceData(ownerUrl: string) {
@@ -25,6 +26,10 @@ export async function seedReferenceData(ownerUrl: string) {
         }),
       )
       .onConflictDoNothing({ target: schema.schools.slug });
+    await db
+      .insert(schema.subjects)
+      .values(SUBJECT_SEED.map((x, i) => ({ ...x, sortOrder: i })))
+      .onConflictDoNothing({ target: schema.subjects.code });
     const [{ count }] = await db.execute<{ count: string }>(sql`select count(*)::text as count from schools`).then((r) => r.rows);
     return Number(count);
   } finally {

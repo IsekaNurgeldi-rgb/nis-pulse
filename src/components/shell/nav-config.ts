@@ -36,13 +36,13 @@ export type NavItem = {
 
 export const NAV: Record<SectionKey, NavItem> = {
   home: { key: "home", href: "/home", icon: House, stage: null },
-  schedule: { key: "schedule", href: "/schedule", icon: CalendarDays, stage: 2 },
+  schedule: { key: "schedule", href: "/schedule", icon: CalendarDays, stage: null },
   grades: { key: "grades", href: "/grades", icon: ChartLine, stage: 3 },
   ai: { key: "ai", href: "/ai", icon: Sparkles, stage: 4 },
   diary: { key: "diary", href: "/diary", icon: NotebookPen, stage: 6 },
   prepare: { key: "prepare", href: "/prepare", icon: GraduationCap, stage: 5 },
   focus: { key: "focus", href: "/focus", icon: Sprout, stage: 7 },
-  tasks: { key: "tasks", href: "/tasks", icon: ListChecks, stage: 2 },
+  tasks: { key: "tasks", href: "/tasks", icon: ListChecks, stage: null },
   weekly: { key: "weekly", href: "/weekly", icon: ChartNoAxesColumn, stage: 8 },
   profile: { key: "profile", href: "/profile", icon: UserRound, stage: null },
   admin: { key: "admin", href: "/admin", icon: ShieldCheck, stage: null },
