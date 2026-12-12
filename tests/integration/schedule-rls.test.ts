@@ -2,7 +2,7 @@
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { runAsUser } from "@/db/rls";
-import { gradeEntries, gradeTargets, homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
+import { aiConversations, aiMemories, aiMessages, gradeEntries, gradeTargets, homework, homeworkStatus, lessons, personalTasks, schools, subjects, userProfiles } from "@/db/schema";
 import { APP_URL, connect, createUser, hasDb, OWNER_URL, resetDatabase } from "./setup";
 
 describe.skipIf(!hasDb)("schedule row-level security", () => {
@@ -94,5 +94,15 @@ describe.skipIf(!hasDb)("schedule row-level security", () => {
     }
     await expect(runAsUser(app.db, bob, (tx) => tx.insert(gradeEntries).values({ userId: alice, subjectId, academicYear: 2026, quarter: 2, kind: "sor", score: 1, maxScore: 10 }))).rejects.toThrow();
     await expect(runAsUser(app.db, alice, (tx) => tx.insert(gradeEntries).values({ userId: alice, subjectId, academicYear: 2026, quarter: 2, kind: "sor", score: 11, maxScore: 10 }))).rejects.toThrow();
+  });
+
+  it("AI chats and memories are private and messages cannot be planted in others' chats", async () => {
+    const [conv] = await runAsUser(app.db, alice, (tx) => tx.insert(aiConversations).values({ userId: alice, title: "plan" }).returning());
+    await runAsUser(app.db, alice, (tx) => tx.insert(aiMessages).values({ conversationId: conv.id, userId: alice, role: "user", text: "hi" }));
+    await runAsUser(app.db, alice, (tx) => tx.insert(aiMemories).values({ userId: alice, fact: "wants a 5 in physics" }));
+    for (const table of [aiConversations, aiMessages, aiMemories]) {
+      expect(await runAsUser(app.db, bob, (tx) => tx.select().from(table))).toHaveLength(0);
+    }
+    await expect(runAsUser(app.db, bob, (tx) => tx.insert(aiMessages).values({ conversationId: conv.id, userId: bob, role: "assistant", text: "x" }))).rejects.toThrow();
   });
 });
