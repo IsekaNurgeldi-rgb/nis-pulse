@@ -613,5 +613,58 @@
       "network": "Can’t reach the server.",
       "generic": "Something went wrong."
     }
+  },
+  "grades": {
+    "title": "Grades",
+    "description": "Your SAU and SAT results, term and year grades by the official NIS rules.",
+    "periods": "Period",
+    "quarterShort": "Term {n}",
+    "quarterN": "Term {n}",
+    "year": "Year",
+    "add": "Add a result",
+    "newEntry": "New result",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete result",
+    "fields": {
+      "subject": "Subject",
+      "kind": "Type",
+      "quarter": "Term",
+      "score": "Score",
+      "maxScore": "Out of",
+      "date": "Date",
+      "title": "Topic",
+      "titlePlaceholder": "For example: Kinematics"
+    },
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "percent": "{percent}% this term",
+    "noEntries": "No results yet",
+    "sorOnly": "SAU only so far",
+    "quarterMark": "Term grade",
+    "yearMark": "Year grade",
+    "emptyTitle": "No grades yet",
+    "emptyDescription": "Add your SAU and SAT scores and NIS Pulse will compute your term grade and tell you what you need on the SAT.",
+    "yearNote": "The year grade is the mean of term grades, rounded (3.5 → 4).",
+    "rulesNote": "Calculated by the NIS student assessment rules (2025): SAU 50% + SAT 50%, rounded to a whole percent; 0–39% → 2, 40–64% → 3, 65–84% → 4, 85–100% → 5. Without a SAT the term counts SAU only. This is a guide; the official grade is in the school register.",
+    "calc": {
+      "title": "What you need on the SAT",
+      "target": "Target grade",
+      "sochMax": "SAT max score",
+      "badMax": "Enter the SAT max score.",
+      "noSor": "Add at least one SAU first.",
+      "reached": "A {mark} is already secured, even with 0 on the SAT.",
+      "impossible": "Even a full SAT score won't give a {mark}. Best possible now: {best}.",
+      "needs": "You need at least {score} of {max} ({percent}%) on the SAT to get a {mark}."
+    },
+    "errors": {
+      "invalid": "Check the fields.",
+      "score_above_max": "The score can't exceed the maximum.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "network": "Can’t reach the server.",
+      "generic": "Couldn’t save."
+    }
   }
 }
