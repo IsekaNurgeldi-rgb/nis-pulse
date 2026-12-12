@@ -8,11 +8,15 @@ ADAPTERS = adapters/qwen3.5-$(SIZE)
 PORT ?= 8080
 PY = .venv/bin/python
 BIN = .venv/bin
+# mlx-lm >= 0.32 (Qwen3.5) needs Python 3.11+. macOS ships 3.9, so prefer a newer one.
+PYTHON ?= $(shell for p in python3.13 python3.12 python3.11 $$HOME/.local/bin/python3.13 $$HOME/.local/bin/python3.12 $$HOME/.local/bin/python3.11 python3; do command -v $$p >/dev/null 2>&1 && $$p -c 'import sys; sys.exit(sys.version_info < (3, 11))' 2>/dev/null && { command -v $$p; break; }; done)
 
 .PHONY: setup data check base train serve-base serve eval-base eval-tuned fuse
 
 setup:
-	python3 -m venv .venv
+	@test -n "$(PYTHON)" || { echo "Need Python 3.11-3.13. Install: curl -LsSf https://astral.sh/uv/install.sh | sh && ~/.local/bin/uv python install 3.12 --default"; exit 1; }
+	rm -rf .venv
+	$(PYTHON) -m venv .venv
 	$(BIN)/pip install -U pip
 	$(BIN)/pip install -r requirements.txt
 

@@ -1,5 +1,5 @@
 # QLoRA for Qwen3.5-9B on a 16 GB (tight: close other apps) Apple Silicon Mac (mlx-lm >= 0.32).
-#   mlx_lm.lora --config configs/qwen3.5-4b-qlora.yaml
+#   mlx_lm.lora --config configs/qwen3.5-9b-qlora.yaml
 # The base model is the 4-bit conversion made by `make base` (models/qwen3.5-9b-4bit).
 model: models/qwen3.5-9b-4bit
 train: true
