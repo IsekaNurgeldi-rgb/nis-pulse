@@ -24,7 +24,8 @@ export default async function ConnectAdminPage() {
   const real = realDataFlag();
   const bySchool = new Map(sources.map((s) => [s.schoolId, s]));
   const totals = new Map<string, number>();
-  for (const s of stats) totals.set(`${s.provider}:${s.outcome}`, (totals.get(`${s.provider}:${s.outcome}`) ?? 0) + s.count);
+  // Older rows may name a removed provider (Senim); only list current ones.
+  for (const s of stats.filter((x) => (CONNECT_PROVIDER_IDS as readonly string[]).includes(x.provider))) totals.set(`${s.provider}:${s.outcome}`, (totals.get(`${s.provider}:${s.outcome}`) ?? 0) + s.count);
 
   return (
     <>

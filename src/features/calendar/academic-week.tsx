@@ -24,7 +24,8 @@ export function AcademicWeek({ calendar, timeZone, serverNow, isAdmin }: { calen
           {s.state === "holiday" || s.state === "summer" ? <TreePalm className="size-5" aria-hidden /> : <CalendarDays className="size-5" aria-hidden />}
         </span>
         <div>
-          <p className="text-[15px] font-bold text-text capitalize-first">{format.dateTime(now, { weekday: "long", day: "numeric", month: "long", timeZone })}</p>
+          {/* Dates come from the server: some browsers lack Kazakh date data, keep the server text. */}
+          <p className="text-[15px] font-bold text-text capitalize-first" suppressHydrationWarning>{format.dateTime(now, { weekday: "long", day: "numeric", month: "long", timeZone })}</p>
           {s.state === "school_day" || s.state === "weekend" || s.state === "day_off" ? (
             <p className="text-sm text-muted">{t("weekQuarter", { week: s.yearWeek, quarter: s.quarter, qweek: s.quarterWeek })}</p>
           ) : s.state === "unconfigured" ? (
@@ -38,7 +39,7 @@ export function AcademicWeek({ calendar, timeZone, serverNow, isAdmin }: { calen
       <div className="flex flex-1 flex-wrap gap-2 text-xs sm:justify-end">
         {(s.state === "school_day" || s.state === "weekend" || s.state === "day_off") && (
           <>
-            {s.state !== "school_day" && s.nextSchoolDay && <Chip>{s.state === "day_off" && s.dayOffTitle ? `${s.dayOffTitle}. ` : ""}{t("nextSchoolDay", { day: day(s.nextSchoolDay) })}</Chip>}
+            {s.state !== "school_day" && s.nextSchoolDay && <Chip><span suppressHydrationWarning>{s.state === "day_off" && s.dayOffTitle ? `${s.dayOffTitle}. ` : ""}{t("nextSchoolDay", { day: day(s.nextSchoolDay) })}</span></Chip>}
             <Chip>{t("weeksLeft", { n: s.weeksLeftInQuarter })}</Chip>
             <Chip>{t("daysLeft", { n: s.schoolDaysLeft })}</Chip>
             {s.nextHoliday && <Chip>{t("nextHoliday", { title: s.nextHoliday.title ?? t("holidays"), n: s.nextHoliday.inDays })}</Chip>}
