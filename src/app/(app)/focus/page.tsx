@@ -57,8 +57,8 @@ export default async function FocusPage() {
           </div>
           <div className="flex h-32 items-end gap-2" role="img" aria-label={t("stats.weekChart")}>
             {days.map((x) => (
-              <div key={x.d} className="flex flex-1 flex-col items-center gap-1">
-                <div className="w-full rounded-t-md bg-accent" style={{ height: `${Math.max(2, (x.sec / max) * 100)}%`, opacity: x.sec ? 1 : 0.25 }} title={`${minutes(x.sec)} ${t("stats.min")}`} />
+              <div key={x.d} className="flex h-full flex-1 flex-col items-center gap-1">
+                <div className="flex w-full flex-1 items-end"><div className="w-full rounded-t-md bg-accent" style={{ height: `${Math.max(2, (x.sec / max) * 100)}%`, opacity: x.sec ? 1 : 0.25 }} title={`${minutes(x.sec)} ${t("stats.min")}`} /></div>
                 <span className="text-[11px] text-muted">{format.dateTime(new Date(`${x.d}T12:00:00Z`), { weekday: "short", timeZone: "UTC" })}</span>
               </div>
             ))}

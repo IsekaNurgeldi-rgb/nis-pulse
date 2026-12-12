@@ -1067,5 +1067,46 @@
       "network": "Can’t reach the server.",
       "generic": "Something went wrong."
     }
+  },
+  "weekly": {
+    "title": "Weekly review",
+    "range": "{from} – {to}",
+    "prev": "Previous week",
+    "next": "Next week",
+    "noSubject": "No subject",
+    "stat": {
+      "grades": "new grades",
+      "tasks": "tasks done",
+      "focus": "focus minutes",
+      "diary": "diary entries"
+    },
+    "attention": "Worth your attention",
+    "attentionHint": "Based only on your data, no guesses.",
+    "allGood": "All good: nothing worrying in your data.",
+    "hint": {
+      "belowTarget": "{subject}: {percent}% now, below your target of {target}.",
+      "overdue": "Overdue tasks: {count}.",
+      "sochUnprepared": "{subject} SAT on {date}, less than half of the prep done.",
+      "focusDrop": "Less focus: {now} min vs {before} min last week.",
+      "noActivity": "No activity this week yet."
+    },
+    "grades": "Grades this week",
+    "noGrades": "No grades this week",
+    "sor": "SAU",
+    "soch": "SAT",
+    "focus": "Focus",
+    "focusDelta": "{delta} min vs last week",
+    "noFocus": "No focus sessions",
+    "openFocus": "Open Focus Garden",
+    "min": "{n} min",
+    "tasks": "Tasks due this week",
+    "noTasks": "No tasks due this week",
+    "upcoming": "Upcoming SAU and SAT",
+    "upcomingHint": "Next two weeks",
+    "noClass": "Set your class in the profile to see the schedule.",
+    "noUpcoming": "No upcoming SAU or SAT",
+    "prep": "prep {done}/{total}",
+    "diary": "Diary",
+    "disclaimer": "The review is computed from your grades, tasks, focus and diary. Links between them are hints, not proof."
   }
 }

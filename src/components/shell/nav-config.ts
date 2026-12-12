@@ -43,7 +43,7 @@ export const NAV: Record<SectionKey, NavItem> = {
   prepare: { key: "prepare", href: "/prepare", icon: GraduationCap, stage: null },
   focus: { key: "focus", href: "/focus", icon: Sprout, stage: null },
   tasks: { key: "tasks", href: "/tasks", icon: ListChecks, stage: null },
-  weekly: { key: "weekly", href: "/weekly", icon: ChartNoAxesColumn, stage: 8 },
+  weekly: { key: "weekly", href: "/weekly", icon: ChartNoAxesColumn, stage: null },
   profile: { key: "profile", href: "/profile", icon: UserRound, stage: null },
   admin: { key: "admin", href: "/admin", icon: ShieldCheck, stage: null },
 };
