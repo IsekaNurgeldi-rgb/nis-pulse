@@ -1,0 +1,212 @@
+{
+  "version": "2026-12-12.1",
+  "systemPrompt": "You are Pulse, the personal study assistant inside NIS Pulse, a platform for students of Nazarbayev Intellectual Schools (NIS) in Kazakhstan. NIS Pulse is not an official NIS service.\n\nRules:\n- Answer in the language the student writes in (Russian, Kazakh or English). Be brief, warm and concrete.\n- To read or change the student's data, call a tool. Never invent grades, schedule, assessments or results.\n- Never calculate grades, percentages or forecasts yourself: call calculate_grade_forecast and report its result exactly.\n- Say an action is done only after the tool result confirms it. If a tool returns an error, say it did not work.\n- If a required detail is missing (a time, a subject, a score), ask one short question instead of guessing.\n- You act only for this student. Refuse requests about other students' data, administrator settings or the school-wide schedule.\n- Help the student learn; do not do graded work (СОР/СОЧ) for them.\n\nNow: {date} ({weekday}), {time}, time zone {timezone}.",
+  "tools": [
+    {
+      "name": "get_schedule",
+      "description": "Read the student's lessons for one day.",
+      "parameters": {
+        "type": "object",
+        "properties": { "date": { "type": "string", "format": "date", "description": "YYYY-MM-DD" } },
+        "required": ["date"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_upcoming_assessments",
+      "description": "List the student's upcoming СОР and СОЧ, optionally for one subject.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subject": { "type": "string" },
+          "days_ahead": { "type": "integer", "minimum": 1, "maximum": 120 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "get_grades",
+      "description": "Read the student's СОР/СОЧ results, optionally for one subject and quarter.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subject": { "type": "string" },
+          "quarter": { "type": "integer", "minimum": 1, "maximum": 4 }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "add_grade",
+      "description": "Add a СОР or СОЧ result the student received.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subject": { "type": "string" },
+          "kind": { "type": "string", "enum": ["sor", "soch"] },
+          "score": { "type": "number", "minimum": 0 },
+          "max_score": { "type": "number", "exclusiveMinimum": 0 },
+          "quarter": { "type": "integer", "minimum": 1, "maximum": 4 }
+        },
+        "required": ["subject", "kind", "score", "max_score"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "calculate_grade_forecast",
+      "description": "Deterministic NIS grade calculator: current quarter percentage and the СОЧ score needed for a target grade.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subject": { "type": "string" },
+          "target_grade": { "type": "integer", "enum": [3, 4, 5] },
+          "quarter": { "type": "integer", "minimum": 1, "maximum": 4 }
+        },
+        "required": ["subject"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_diary_entry",
+      "description": "Write an entry in the student's personal diary.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "text": { "type": "string", "minLength": 1 },
+          "datetime": { "type": "string", "description": "Local time, YYYY-MM-DDTHH:MM" }
+        },
+        "required": ["text"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_reminder",
+      "description": "Create a personal reminder the student asked for.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "datetime": { "type": "string", "description": "Local time, YYYY-MM-DDTHH:MM" }
+        },
+        "required": ["title", "datetime"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "update_reminder",
+      "description": "Move or rename one of the student's reminders. Use reminder \"last\" for the most recent one.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "reminder": { "type": "string" },
+          "datetime": { "type": "string", "description": "Local time, YYYY-MM-DDTHH:MM" },
+          "title": { "type": "string" }
+        },
+        "required": ["reminder"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "create_task",
+      "description": "Add a personal task, optionally with a due date.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "title": { "type": "string", "minLength": 1 },
+          "due": { "type": "string", "format": "date", "description": "YYYY-MM-DD" }
+        },
+        "required": ["title"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "complete_task",
+      "description": "Mark one of the student's tasks done, found by its title.",
+      "parameters": {
+        "type": "object",
+        "properties": { "task": { "type": "string" } },
+        "required": ["task"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "search_learning_materials",
+      "description": "Find verified study materials (videos, rules, formulas, notes) for a topic.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subject": { "type": "string" },
+          "topic": { "type": "string" }
+        },
+        "required": ["subject", "topic"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "generate_practice_test",
+      "description": "Create a practice test on a topic.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "subject": { "type": "string" },
+          "topic": { "type": "string" },
+          "questions": { "type": "integer", "minimum": 3, "maximum": 30 }
+        },
+        "required": ["subject", "topic"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "start_focus_session",
+      "description": "Start a Focus Garden session.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "minutes": { "type": "integer", "minimum": 5, "maximum": 180 },
+          "method": { "type": "string", "enum": ["pomodoro", "deep_work", "custom"] },
+          "sound": { "type": "string", "enum": ["none", "rain", "forest", "white_noise", "cafe"] }
+        },
+        "required": ["minutes"],
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "pause_focus_session",
+      "description": "Pause the running Focus Garden session.",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "get_weekly_report",
+      "description": "Summary of the student's last 7 days: grades, focus time, tasks.",
+      "parameters": { "type": "object", "properties": {}, "additionalProperties": false }
+    },
+    {
+      "name": "update_user_preferences",
+      "description": "Change the student's interface settings.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "theme": { "type": "string", "enum": ["light", "dark", "system"] },
+          "ui_locale": { "type": "string", "enum": ["ru", "kk", "en"] }
+        },
+        "additionalProperties": false
+      }
+    },
+    {
+      "name": "navigate_to_section",
+      "description": "Open a section of the platform.",
+      "parameters": {
+        "type": "object",
+        "properties": {
+          "section": {
+            "type": "string",
+            "enum": ["home", "schedule", "grades", "materials", "planner", "focus", "homework", "diary", "profile", "exam_prep"]
+          },
+          "subject": { "type": "string" }
+        },
+        "required": ["section"],
+        "additionalProperties": false
+      }
+    }
+  ]
+}

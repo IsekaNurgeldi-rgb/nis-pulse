@@ -16,7 +16,8 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx --env-file-if-exists=.env.local scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env.local scripts/seed.ts",
-    "admin:grant": "tsx --env-file-if-exists=.env.local scripts/grant-admin.ts"
+    "admin:grant": "tsx --env-file-if-exists=.env.local scripts/grant-admin.ts",
+    "ai:smoke": "tsx --env-file-if-exists=.env.local scripts/ai-smoke.ts"
   },
   "dependencies": {
     "better-auth": "^1.7.30",
