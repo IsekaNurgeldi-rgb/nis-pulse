@@ -28,6 +28,18 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   const mySchoolIds = viewer.isPlatformAdmin
     ? directoryForLinks.schools.map((s) => s.id)
     : viewer.roles.filter((r) => r.role === "school_admin" && r.schoolId).map((r) => r.schoolId!);
+  const toolsCard = (
+    <Card>
+      <CardHeader title={t("toolsTitle")} />
+      <ul className="grid gap-2 sm:grid-cols-3">
+        {([["/admin/calendar", "toolCalendar"], ...(viewer.isPlatformAdmin ? [["/admin/feedback", "toolFeedback"], ["/admin/knowledge", "toolKnowledge"]] : [])] as [string, "toolCalendar" | "toolFeedback" | "toolKnowledge"][]).map(([href, key]) => (
+          <li key={href}>
+            <Link href={href} className="block rounded-field border border-border px-4 py-3 text-sm font-semibold text-text hover:border-accent hover:bg-accent-soft/40">{t(key)}</Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
   const schoolsCard = (
     <Card>
       <CardHeader title={t("schoolsTitle")} description={t("schoolsDescription")} />
@@ -53,7 +65,10 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     return (
       <>
         <PageHeader title={t("title")} description={t("subtitle")} />
-        {schoolsCard}
+        <div className="flex flex-col gap-4">
+          {toolsCard}
+          {schoolsCard}
+        </div>
       </>
     );
   }
@@ -72,6 +87,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title={t("title")} description={t("subtitle")} />
       <div className="flex flex-col gap-4 md:gap-5">
+        {toolsCard}
         {schoolsCard}
         <Card>
           <CardHeader title={t("grantTitle")} description={t("grantDescription")} />

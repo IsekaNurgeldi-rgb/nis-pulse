@@ -10,19 +10,22 @@ import { translateDynamic } from "@/i18n/dynamic";
 import { focusedSeconds, growthFraction, METHODS, stageOf, type Method } from "@/lib/focus";
 import { cn } from "@/lib/utils";
 import { finishFocus, gardenPlant, pauseFocus, startFocus } from "./actions";
+import { UnderstandingCheck } from "./understanding-check";
 import { playAmbience, playPlantSound, setAmbienceVolume, stopAmbience, type Ambience } from "./ambience";
 import type { Species } from "./tree-model";
 
 const GardenScene = dynamic(() => import("./garden-scene").then((m) => m.GardenScene), { ssr: false, loading: () => <div className="size-full animate-pulse rounded-card bg-surface-2" /> });
 
-export type ActiveSession = { startedAt: string; pausedAt: string | null; pausedSeconds: number; plannedSeconds: number | null; method: Method; topic: string | null; subjectId: string | null };
+export type ActiveSession = { planItemId?: string | null; startedAt: string; pausedAt: string | null; pausedSeconds: number; plannedSeconds: number | null; method: Method; topic: string | null; subjectId: string | null };
 export type PlantState = { species: Species; growthSeconds: number; plantedAt: string } | null;
 
 const BREAK_KEY = "nis-pulse-focus-break";
 const PREFS_KEY = "nis-pulse-focus-prefs";
 const fmt = (s: number) => `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
 
-export function FocusGarden({ active, plant, subjects, completedPomodorosToday }: { active: ActiveSession | null; plant: PlantState; subjects: { id: string; name: string }[]; completedPomodorosToday: number }) {
+export type PlanTask = { id: string; topic: string; minutes: number; format: string; status: string; subjectId: string; backHref: string };
+
+export function FocusGarden({ active, plant, subjects, completedPomodorosToday, planTask = null, prefill = null }: { active: ActiveSession | null; plant: PlantState; subjects: { id: string; name: string }[]; completedPomodorosToday: number; planTask?: PlanTask | null; prefill?: { subjectId: string; topic: string } | null }) {
   const t = useTranslations("focus");
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -36,6 +39,9 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday }
   const [fullscreen, setFullscreen] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const finishing = useRef(false);
+  const [rateItem, setRateItem] = useState<string | null>(null);
+  // A plan task (or a topic from a preparation page) fills in the timer settings.
+  const task = planTask && planTask.status === "planned" ? planTask : null;
 
   useEffect(() => {
     try {
@@ -44,6 +50,8 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday }
       if (p) setPrefs((x) => ({ ...x, ...p }));
       const b = Number(localStorage.getItem(BREAK_KEY));
       if (b > Date.now()) setBreakEnds(b);
+      if (task) setPrefs((x) => ({ ...x, method: "custom", minutes: task.minutes, subjectId: task.subjectId, topic: task.topic }));
+      else if (prefill) setPrefs((x) => ({ ...x, subjectId: prefill.subjectId, topic: prefill.topic }));
     } catch {
       /* ignore */
     }
@@ -55,6 +63,8 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday }
       document.removeEventListener("fullscreenchange", onFs);
       stopAmbience();
     };
+    // Mount-only: the task/prefill seed the settings once; later edits belong to the student.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const save = (patch: Partial<typeof prefs>) => {
@@ -86,7 +96,7 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday }
 
   const begin = () => {
     const m = METHODS[prefs.method];
-    run(() => startFocus({ method: prefs.method, plannedMinutes: prefs.method === "flowtime" ? null : prefs.method === "custom" ? prefs.minutes : m.focus, subjectId: prefs.subjectId || null, topic: prefs.topic, species: prefs.species }), () => {
+    run(() => startFocus({ method: prefs.method, plannedMinutes: prefs.method === "flowtime" ? null : prefs.method === "custom" ? prefs.minutes : m.focus, subjectId: prefs.subjectId || null, topic: prefs.topic, species: prefs.species, planItemId: task?.id ?? null }), () => {
       localStorage.removeItem(BREAK_KEY);
       setBreakEnds(null);
     });
@@ -96,7 +106,8 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday }
     if (finishing.current) return;
     finishing.current = true;
     const method = active?.method ?? prefs.method;
-    run(() => finishFocus(saveIt), () => {
+    run(() => finishFocus(saveIt), (r) => {
+      if (r.ok && r.planItemId) setRateItem(r.planItemId);
       if (saveIt && method !== "flowtime") {
         const m = METHODS[method];
         const long = method === "pomodoro" && m.cycles && (completedPomodorosToday + 1) % m.cycles === 0;
@@ -176,6 +187,8 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday }
               <Button variant="ghost" onClick={toggleSound} disabled={prefs.ambience === "silence"} aria-pressed={playing}>{playing ? <Volume2 className="size-4" aria-hidden /> : <VolumeX className="size-4" aria-hidden />}{t(`sounds.${prefs.ambience}`)}</Button>
             </div>
             {grown && !active && <p className="text-sm text-accent-ink">{t("grownHint")}</p>}
+            {(task || active?.planItemId) && !rateItem && <p className="max-w-md text-center text-sm text-muted">{t("planTask", { topic: task?.topic ?? active?.topic ?? "" })}</p>}
+            {rateItem && <UnderstandingCheck itemId={rateItem} backHref={planTask?.backHref ?? "/prepare"} onDone={() => setRateItem(null)} />}
             {error && <Alert>{error}</Alert>}
           </div>
         </div>

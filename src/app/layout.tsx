@@ -19,6 +19,10 @@ export async function generateMetadata(): Promise<Metadata> {
     title: { default: "NIS Pulse", template: "%s · NIS Pulse" },
     description: t("description"),
     applicationName: "NIS Pulse",
+    manifest: "/manifest.webmanifest",
+    icons: { icon: [{ url: "/icon.svg", type: "image/svg+xml" }, { url: "/icons/icon-192.png", sizes: "192x192", type: "image/png" }], apple: [{ url: "/icons/apple-touch-icon.png", sizes: "180x180" }] },
+    appleWebApp: { capable: true, title: "NIS Pulse", statusBarStyle: "default" },
+    formatDetection: { telephone: false },
     robots: { index: false, follow: false },
   };
 }

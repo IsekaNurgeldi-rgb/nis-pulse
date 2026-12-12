@@ -3,6 +3,7 @@ import { sql } from "drizzle-orm";
 import { check, index, integer, pgEnum, pgTable, text, timestamp, uniqueIndex, uuid } from "drizzle-orm/pg-core";
 import { createdAt, id, updatedAt } from "./_helpers";
 import { users } from "./auth";
+import { studyPlanItems } from "./mentor";
 import { subjects } from "./schedule";
 
 export const plantSpecies = pgEnum("plant_species", ["oak", "sakura", "spruce"]);
@@ -35,6 +36,8 @@ export const focusSessions = pgTable(
     plantId: uuid().references(() => plants.id, { onDelete: "set null" }),
     subjectId: uuid().references(() => subjects.id, { onDelete: "set null" }),
     topic: text(),
+    /** Set when the session was started from a study plan item. */
+    planItemId: uuid().references(() => studyPlanItems.id, { onDelete: "set null" }),
     method: focusMethod().notNull(),
     /** Planned focus length; null for Flowtime. */
     plannedSeconds: integer(),

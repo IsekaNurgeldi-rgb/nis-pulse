@@ -1,20 +1,33 @@
 "use client";
-import { Ellipsis, LogOut, X } from "lucide-react";
+import { Bug, Ellipsis, LogOut, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { Dialog } from "radix-ui";
 import { useState, type ReactNode } from "react";
 import { Logo } from "@/components/logo";
+import { FeedbackDialog } from "@/features/feedback/feedback-dialog";
 import { OfflineBanner } from "@/components/offline-banner";
 import { authClient } from "@/lib/auth-client";
+import { clearOfflineData, PENDING_SIGNOUT_KEY, SIGNED_OUT_KEY } from "@/lib/offline/store";
 import { cn } from "@/lib/utils";
 import { BOTTOM_BAR, isActive, MORE_SHEET, NAV, SIDEBAR_GROUPS, type SectionKey } from "./nav-config";
 
 function useSignOut() {
   const router = useRouter();
   return async () => {
-    await authClient.signOut();
+    // Personal offline data goes first, even without a connection.
+    localStorage.setItem(SIGNED_OUT_KEY, "1");
+    await clearOfflineData().catch(() => undefined);
+    if (!navigator.onLine) {
+      // The server session ends as soon as the device is back online.
+      localStorage.setItem(PENDING_SIGNOUT_KEY, "1");
+      // A full navigation: client routing needs the network, the service worker serves this page offline.
+      // eslint-disable-next-line @next/next/no-location-assign-relative-destination
+      window.location.assign("/sign-in");
+      return;
+    }
+    await authClient.signOut().catch(() => localStorage.setItem(PENDING_SIGNOUT_KEY, "1"));
     router.replace("/");
     router.refresh();
   };
@@ -79,6 +92,14 @@ export function AppShell({
         <div className="flex flex-col gap-0.5 border-t border-border pt-3">
           {showAdmin && <SidebarLink k="admin" pathname={pathname} />}
           <SidebarLink k="profile" pathname={pathname} />
+          <FeedbackDialog
+            trigger={(open) => (
+              <button type="button" onClick={open} className="flex items-center gap-3 rounded-control px-3 py-2.5 text-[14.5px] font-semibold text-muted transition-colors hover:bg-surface-2 hover:text-text">
+                <Bug className="size-[18px]" aria-hidden />
+                {t("reportBug")}
+              </button>
+            )}
+          />
           <button
             type="button"
             onClick={signOut}
@@ -169,6 +190,16 @@ export function AppShell({
                         <SidebarLink k={k} pathname={pathname} />
                       </li>
                     ))}
+                    <li>
+                      <FeedbackDialog
+                        trigger={(open) => (
+                          <button type="button" onClick={(e) => { e.stopPropagation(); open(); }} className="flex w-full items-center gap-3 rounded-control px-3 py-2.5 text-[14.5px] font-semibold text-muted hover:bg-surface-2 hover:text-text">
+                            <Bug className="size-[18px]" aria-hidden />
+                            {t("reportBug")}
+                          </button>
+                        )}
+                      />
+                    </li>
                     <li>
                       <button
                         type="button"

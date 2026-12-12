@@ -10,8 +10,12 @@ import { addMemory, deleteConversation, deleteMemory, sendMessage } from "./acti
 
 export type ChatMessage = { id: string; role: "user" | "assistant"; text: string; toolsUsed: string[] };
 
-export function Chat({ conversationId, initial, disabled }: { conversationId: string | null; initial: ChatMessage[]; disabled: boolean }) {
+const MODES = ["chat", "explain", "check", "prep_sor", "prep_soch", "mistakes", "plan", "test", "step_by_step"] as const;
+type Mode = (typeof MODES)[number];
+
+export function Chat({ conversationId, initial, disabled, initialMode = "chat" }: { conversationId: string | null; initial: ChatMessage[]; disabled: boolean; initialMode?: Mode }) {
   const t = useTranslations("ai");
+  const [mode, setMode] = useState<Mode>(initialMode);
   const router = useRouter();
   const [messages, setMessages] = useState(initial);
   const [text, setText] = useState("");
@@ -29,7 +33,7 @@ export function Chat({ conversationId, initial, disabled }: { conversationId: st
     setText("");
     setMessages((m) => [...m, { id: `local-${Date.now()}`, role: "user", text: body, toolsUsed: [] }]);
     start(async () => {
-      const res = await sendMessage(conversationId, body).catch(() => ({ ok: false as const, error: "unavailable" as const, conversationId: undefined }));
+      const res = await sendMessage(conversationId, body, mode).catch(() => ({ ok: false as const, error: "unavailable" as const, conversationId: undefined }));
       if (res.ok) {
         setMessages((m) => [...m, { id: `local-a-${Date.now()}`, role: "assistant", text: res.reply.text, toolsUsed: res.reply.toolsUsed }]);
         if (!conversationId) router.replace(`/ai?c=${res.conversationId}`);
@@ -75,8 +79,16 @@ export function Chat({ conversationId, initial, disabled }: { conversationId: st
         <div ref={end} />
       </div>
       {error && <div className="px-4"><Alert>{error}</Alert></div>}
+      <div className="flex gap-1.5 overflow-x-auto border-t border-border px-3 pt-3 pb-1" role="radiogroup" aria-label={t("modes.label")}>
+        {MODES.map((m) => (
+          <button key={m} type="button" role="radio" aria-checked={mode === m} disabled={disabled} onClick={() => setMode(m)}
+            className={cn("shrink-0 rounded-full border px-3 py-1 text-xs font-semibold transition-colors", mode === m ? "border-accent bg-accent-soft text-accent-ink" : "border-border text-muted hover:text-text")}>
+            {t(`modes.${m}`)}
+          </button>
+        ))}
+      </div>
       <form
-        className="flex items-end gap-2 border-t border-border p-3"
+        className="flex items-end gap-2 p-3 pt-2"
         onSubmit={(e) => {
           e.preventDefault();
           send(text);

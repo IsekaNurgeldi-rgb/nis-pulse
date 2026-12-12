@@ -1,6 +1,6 @@
 /** Personal account data. Every table here has user_id and an RLS policy user_id = app.current_user_id(). */
 import { sql } from "drizzle-orm";
-import { check, index, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { boolean, check, index, pgEnum, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { createdAt, id, updatedAt } from "./_helpers";
 import { users } from "./auth";
 import { classes, cities, schools } from "./reference";
@@ -36,6 +36,10 @@ export const userSettings = pgTable("user_settings", {
   uiLocale: locale().notNull().default("ru"),
   materialsLocale: locale().notNull().default("ru"),
   theme: themePreference().notNull().default("light"),
+  /** The mentor may use grades, practice results and plans to personalise advice. */
+  mentorPersonalization: boolean().notNull().default(true),
+  /** Minutes a day the student can usually spend on preparation. */
+  studyMinutesPerDay: smallint().notNull().default(60),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
 });

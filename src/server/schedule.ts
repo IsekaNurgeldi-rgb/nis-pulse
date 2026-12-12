@@ -177,7 +177,10 @@ export async function getSubjects(userId: string, locale: string) {
   return rows.map((s) => ({ id: s.id, name: pickLocalized(s.name, locale) }));
 }
 
-/** Where "prepare" leads: class assessments have a prep page; a student's own ones open the subject. */
-export function prepareHref(a: Pick<AssessmentView, "classAssessmentId" | "subjectId">) {
-  return a.classAssessmentId ? `/prepare/${a.classAssessmentId}` : `/prepare?subject=${a.subjectId}`;
+/** Every СОР/СОЧ has a preparation page; class ones keep the class id so topics survive a moved date. */
+export function prepareHref(a: Pick<AssessmentView, "classAssessmentId" | "personalId">) {
+  return `/prepare/${a.classAssessmentId ?? a.personalId}`;
 }
+
+/** Stable id of an assessment for this student (prep topics, plans, progress). */
+export const assessmentKey = (a: Pick<AssessmentView, "classAssessmentId" | "personalId">) => (a.classAssessmentId ?? a.personalId)!;
