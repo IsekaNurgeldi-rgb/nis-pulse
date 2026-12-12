@@ -73,7 +73,7 @@ test("exam mode: upcoming SAT, topics, personal material, honest AI and video st
   try {
     await pool.query(
       `insert into assessments (id, class_id, subject_id, kind, date, title, quarter)
-       select gen_random_uuid(), p.class_id, (select id from subjects where code = 'physics'), 'soch', current_date + 5, 'Оптика', 2
+       select gen_random_uuid(), p.class_id, (select id from subjects where code = 'physics'), 'soch', (now() at time zone 'Asia/Almaty')::date + 5, 'Оптика', 2
        from users u join user_profiles p on p.user_id = u.id where u.email = $1`,
       [email],
     );

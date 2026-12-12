@@ -107,6 +107,10 @@
 }
 
 @layer base {
+  /* Grid items default to min-width:auto, so one long word or select widens the whole column on phones. */
+  .grid > * {
+    min-width: 0;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;

@@ -79,7 +79,7 @@ export default async function HomePage() {
         </div>
       )}
 
-      <div className="grid gap-4 md:grid-cols-2 md:gap-5">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
         <Card className="animate-fade-up">
           <CardHeader
             title={t("today.title")}

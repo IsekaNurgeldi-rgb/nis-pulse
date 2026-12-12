@@ -18,7 +18,9 @@ export function Chat({ conversationId, initial, disabled }: { conversationId: st
   const [error, setError] = useState<string | null>(null);
   const [pending, start] = useTransition();
   const end = useRef<HTMLDivElement>(null);
-  useEffect(() => end.current?.scrollIntoView({ block: "end" }), [messages.length, pending]);
+  useEffect(() => {
+    end.current?.scrollIntoView({ block: "end" });
+  }, [messages.length, pending]);
 
   function send(value: string) {
     const body = value.trim();
