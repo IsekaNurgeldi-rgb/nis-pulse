@@ -48,6 +48,8 @@ const nextConfig: NextConfig = {
     return [
       { source: "/:path*", headers: securityHeaders },
       // NIS Connect (Mode B) must never be cached by a browser, CDN or proxy.
+      // OCR engine and language data: large, versioned with the package, safe to cache for a week.
+      { source: "/ocr/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=604800" }] },
       { source: "/grades", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
       { source: "/admin/connect", headers: [{ key: "Cache-Control", value: "private, no-store, max-age=0" }] },
     ];

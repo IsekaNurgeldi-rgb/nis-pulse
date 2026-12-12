@@ -836,11 +836,11 @@
       "urlLabel": "Or a link (sheet, page, image)",
       "textLabel": "Or paste text",
       "textPlaceholder": "For example:\nMathematics SAU 17/20 12.11\nPhysics SAT 25 of 30",
-      "privacy": "The screenshot is not stored; it is only used to read the grades. Images and PDFs are read by AI if you have agreed to it.",
+      "privacy": "The screenshot is not stored. Without cloud AI it is read for free right on your device (OCR) and sent nowhere. PDFs and image links need the AI.",
       "recognise": "Read grades",
       "reading": "Reading…",
-      "aiOff": "AI for screenshots is not connected on the server yet. Text and spreadsheet links work without it, and you can always enter grades by hand above.",
-      "noConsent": "To let AI read screenshots, turn on AI processing consent in your profile. Text works without it.",
+      "aiOff": "Cloud AI is not connected, so screenshots are read for free on your device (OCR). Sharp table screenshots read well, angled photos less so, so check the rows before saving.",
+      "noConsent": "Without AI consent, screenshots are read for free on your device (OCR). Consent in your profile turns on cloud AI, which is more accurate on photos.",
       "toProfile": "Open profile",
       "checkAi": "Read by AI. Check every number: AI can make mistakes.",
       "checkText": "Found in the text. Check and save.",
@@ -869,7 +869,8 @@
         "invalid": "Check the rows: subject, score and maximum.",
         "score_above_max": "The score cannot be above the maximum.",
         "network": "No connection to the server.",
-        "generic": "Something went wrong. Try again."
+        "generic": "Something went wrong. Try again.",
+        "ocr_failed": "Couldn't read the screenshot on this device. Try a larger screenshot or paste the text."
       },
       "fetch": {
         "access_denied": "The page needs a login. Take a screenshot and send it.",
@@ -1006,7 +1007,7 @@
       "bookmarkletNote": "The bookmark runs only in your browser: it reads the tables you see and passes them to this tab. It doesn't sign in, doesn't touch passwords or cookies, and nothing goes to our server. IINs, e-mails and phone numbers are stripped.",
       "bookmarkletEmpty": "No tables found on this page. Open the grades page or select the table and click again.",
       "shotTitle": "Journal screenshot → grades",
-      "shotText": "Take a screenshot of your grades in the school journal and upload or paste it (Ctrl+V / ⌘V). AI finds SAU and SAT scores, then you check and fix the rows.",
+      "shotText": "Take a screenshot of your grades in the school journal and upload or paste it (Ctrl+V / ⌘V). We find the SAU and SAT marks, and you check and fix the rows.",
       "shotPick": "Upload screenshot",
       "shotReading": "Reading…",
       "shotAiOff": "Screenshot recognition isn't connected yet: no AI model on the server. You can paste the table text below for now.",
@@ -1014,7 +1015,11 @@
       "toProfile": "Open profile",
       "shotNothing": "No SAU/SAT scores found on the screenshot. Try a larger one with only the grades table.",
       "shotFailed": "Couldn't read the screenshot. Try again or paste the text.",
-      "shotPrivacy": "The screenshot is shrunk in your browser, sent to the AI model only to read it, and is not stored by us or in history. Crop out your name and IIN if they are visible."
+      "shotPrivacy": "The screenshot is shrunk in your browser, sent to the AI model only to read it, and is not stored by us or in history. Crop out your name and IIN if they are visible.",
+      "shotReadingLocal": "Reading on this device… {pct}%",
+      "shotEngineLocal": "Free · on this device",
+      "shotEngineAi": "Cloud AI",
+      "shotPrivacyLocal": "The screenshot is read inside your browser (OCR) and sent nowhere. Sharp table screenshots read well; blurry or angled photos less so, so check the rows below. The first run downloads the engine (~10 MB)."
     }
   },
   "ai": {

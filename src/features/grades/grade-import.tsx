@@ -7,6 +7,7 @@ import { useEffect, useRef, useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/card";
 import { translateDynamic } from "@/i18n/dynamic";
+import { normalizeOcrText } from "@/lib/ocr/normalize";
 import { shrinkImage } from "@/lib/shrink-image";
 import { cn } from "@/lib/utils";
 import { extractGrades, saveImportedGrades, type PreviewRow } from "./import-actions";
@@ -77,7 +78,13 @@ export function GradeImport({ subjects, quarter, aiReady, aiConsent, highlight =
     start(async () => {
       const form = new FormData();
       form.set("quarter", String(quarter));
-      if (file) form.set("file", await shrinkImage(file));
+      if (file && file.type.startsWith("image/") && !(aiReady && aiConsent)) {
+        // No cloud AI: read the screenshot for free right here on the device; only the text goes on.
+        const { readImageText } = await import("@/lib/ocr/local-ocr");
+        const ocr = await readImageText(file, ["rus", "eng", "kaz"]).catch(() => null);
+        if (ocr === null) return setError({ code: "ocr_failed" });
+        form.set("text", normalizeOcrText(ocr) || " ");
+      } else if (file) form.set("file", await shrinkImage(file));
       else if (url.trim()) form.set("url", url.trim());
       else form.set("text", text);
       const res = await extractGrades(form).catch(() => ({ ok: false as const, error: "network", detail: undefined }));
