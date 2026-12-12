@@ -7,12 +7,13 @@
 import { Pool } from "pg";
 import { runMigrations } from "../src/db/migrate";
 import { seedReferenceData } from "../src/db/seed";
+import { ownerDatabaseUrl } from "../src/db/urls";
 
-const ownerUrl = process.env.DATABASE_OWNER_URL;
+const ownerUrl = ownerDatabaseUrl();
 const appPassword = process.env.NIS_APP_PASSWORD;
 
 if (!ownerUrl) {
-  console.log("deploy-db: DATABASE_OWNER_URL not set, skipping");
+  console.log("deploy-db: no owner database URL, skipping");
   process.exit(0);
 }
 if (!appPassword || appPassword.length < 16) throw new Error("NIS_APP_PASSWORD must be set (16+ chars)");
