@@ -94,6 +94,12 @@ function Plot({ holeOpen }: { holeOpen: number }) {
 }
 
 const up = new THREE.Vector3(0, 1, 0);
+// Unit geometries shared by every branch and leaf and sized with `scale`: growth
+// steps move and scale meshes instead of rebuilding geometry on the GPU each time.
+// Same shapes as before: a cylinder scaled by (r, len, r) equals args [0.72r, r, len].
+const BRANCH_GEO = new THREE.CylinderGeometry(0.72, 1, 1, 7);
+const NEEDLE_GEO = new THREE.ConeGeometry(0.9, 1.6, 6);
+const LEAF_GEO = new THREE.SphereGeometry(1, 10, 8);
 
 function Tree({ species, growth }: { species: Species; growth: number }) {
   const skeleton = useMemo(() => buildSkeleton(species), [species]);
@@ -124,8 +130,7 @@ function Tree({ species, growth }: { species: Species; growth: number }) {
         const q = new THREE.Quaternion().setFromUnitVectors(up, e.clone().sub(s).normalize());
         const color = STEM.clone().lerp(BARK, p.woody);
         return (
-          <mesh key={i} position={mid} quaternion={q} castShadow>
-            <cylinderGeometry args={[p.radius * 0.72, p.radius, len, 7]} />
+          <mesh key={i} position={mid} quaternion={q} scale={[p.radius, len, p.radius]} geometry={BRANCH_GEO} castShadow>
             <meshStandardMaterial color={color} roughness={0.85} />
           </mesh>
         );
@@ -141,14 +146,12 @@ function Tree({ species, growth }: { species: Species; growth: number }) {
         const size = l.size * sc * (l.kind === "cotyledon" ? 1 : 0.7 + 0.3 * smooth(0.3, 1, g));
         if (l.kind === "needle")
           return (
-            <mesh key={`l${i}`} position={pos} quaternion={q} castShadow>
-              <coneGeometry args={[size * 0.9, size * 1.6, 6]} />
+            <mesh key={`l${i}`} position={pos} quaternion={q} scale={size} geometry={NEEDLE_GEO} castShadow>
               <meshStandardMaterial color={leafColor} roughness={0.8} />
             </mesh>
           );
         return (
-          <mesh key={`l${i}`} position={pos.clone().add(dir.multiplyScalar(size * 0.6))} quaternion={q} scale={[size, size * (l.kind === "cotyledon" ? 0.45 : 0.75), size * 1.25]} castShadow>
-            <sphereGeometry args={[1, 10, 8]} />
+          <mesh key={`l${i}`} position={pos.clone().add(dir.multiplyScalar(size * 0.6))} quaternion={q} scale={[size, size * (l.kind === "cotyledon" ? 0.45 : 0.75), size * 1.25]} geometry={LEAF_GEO} castShadow>
             <meshStandardMaterial color={l.kind === "blossom" ? "#F4B6C8" : l.kind === "cotyledon" ? "#9CCC65" : leafColor} roughness={0.7} />
           </mesh>
         );

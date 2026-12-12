@@ -55,11 +55,9 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday, 
     } catch {
       /* ignore */
     }
-    const id = window.setInterval(() => setNow(Date.now()), 250);
     const onFs = () => setFullscreen(Boolean(document.fullscreenElement));
     document.addEventListener("fullscreenchange", onFs);
     return () => {
-      window.clearInterval(id);
       document.removeEventListener("fullscreenchange", onFs);
       stopAmbience();
     };
@@ -80,6 +78,16 @@ export function FocusGarden({ active, plant, subjects, completedPomodorosToday, 
   const g = plant ? growthFraction(liveGrowth) : 0;
   const grown = plant ? growthFraction(plant.growthSeconds) >= 1 : false;
   const breakLeft = breakEnds ? Math.max(0, Math.round((breakEnds - now) / 1000)) : 0;
+  // The clock only ticks while a session runs or a break counts down; an idle
+  // garden page no longer re-renders four times a second.
+  const ticking = Boolean(active && !active.pausedAt) || breakLeft > 0;
+  useEffect(() => {
+    if (!ticking) return;
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setNow(Date.now());
+    const id = window.setInterval(() => setNow(Date.now()), 250);
+    return () => window.clearInterval(id);
+  }, [ticking]);
 
   const run = <T,>(fn: () => Promise<T>, after?: (r: T) => void) =>
     start(async () => {
