@@ -1,4 +1,4 @@
-import { CalendarDays, ChevronLeft, ChevronRight, Check, PencilLine } from "lucide-react";
+import { CalendarDays, ChevronLeft, ChevronRight, Check, PencilLine, Sparkles } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -6,6 +6,11 @@ import { PageHeader } from "@/components/page-header";
 import { Card, EmptyState } from "@/components/ui/card";
 import { AssessmentRow, LessonRow } from "@/features/schedule/schedule-items";
 import { ScheduleEditor } from "@/features/schedule/schedule-editor";
+import { WeekImport } from "@/features/schedule/week-import";
+import { and, eq, isNull } from "drizzle-orm";
+import { withUser } from "@/db";
+import { consents } from "@/db/schema";
+import { visionProvider } from "@/server/ai/vision";
 import { addDays, localDate, localTime, monthGrid, startOfWeek, weekdayOf, hhmm } from "@/lib/dates";
 import { cn } from "@/lib/utils";
 import { getClassSchedule, getSubjects, type AssessmentView, type LessonView } from "@/server/schedule";
@@ -23,7 +28,7 @@ const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
 export default async function SchedulePage({
   searchParams,
 }: {
-  searchParams: Promise<{ view?: string; day?: string; subject?: string; type?: string; edit?: string }>;
+  searchParams: Promise<{ view?: string; day?: string; subject?: string; type?: string; edit?: string; import?: string }>;
 }) {
   const viewer = await requireViewer();
   const [t, format, locale, sp] = await Promise.all([getTranslations("schedule"), getFormatter(), getLocale(), searchParams]);
@@ -35,9 +40,12 @@ export default async function SchedulePage({
   const subject = sp.subject ?? "";
 
   if (sp.edit === "1") {
-    const [data, subjects] = await Promise.all([
+    const [data, subjects, consent] = await Promise.all([
       getClassSchedule(viewer.user.id, viewer.profile.classId, locale, { from: addDays(today, -7), to: addDays(today, 180) }),
       getSubjects(viewer.user.id, locale),
+      withUser(viewer.user.id, (tx) =>
+        tx.select({ id: consents.id }).from(consents).where(and(eq(consents.userId, viewer.user.id), eq(consents.kind, "ai_processing"), isNull(consents.revokedAt))),
+      ),
     ]);
     return (
       <>
@@ -51,6 +59,16 @@ export default async function SchedulePage({
             </Link>
           }
         />
+        <div className="mb-8 flex flex-col">
+          <WeekImport
+            subjects={subjects}
+            weekdayNames={t("weekdaysLong").split(",")}
+            hasLessons={data.lessons.length > 0}
+            aiReady={visionProvider() !== null}
+            aiConsent={consent.length > 0}
+            defaultOpen={data.lessons.length === 0 || sp.import === "1"}
+          />
+        </div>
         <ScheduleEditor
           lessons={data.lessons}
           classLessons={data.classLessons}
@@ -134,10 +152,16 @@ export default async function SchedulePage({
             : t("description")
         }
         action={
-          <Link href="/schedule?edit=1" className="inline-flex h-10 items-center gap-1.5 rounded-control border border-border bg-surface px-4 text-sm font-semibold text-text hover:border-border-strong">
-            <PencilLine className="size-4" aria-hidden />
-            {t("edit.open")}
-          </Link>
+          <div className="flex flex-wrap gap-2">
+            <Link href="/schedule?edit=1&import=1" className="inline-flex h-10 items-center gap-1.5 rounded-control bg-accent px-4 text-sm font-semibold text-on-accent">
+              <Sparkles className="size-4" aria-hidden />
+              {t("import.short")}
+            </Link>
+            <Link href="/schedule?edit=1" className="inline-flex h-10 items-center gap-1.5 rounded-control border border-border bg-surface px-4 text-sm font-semibold text-text hover:border-border-strong">
+              <PencilLine className="size-4" aria-hidden />
+              {t("edit.open")}
+            </Link>
+          </div>
         }
       />
 
@@ -196,9 +220,9 @@ export default async function SchedulePage({
             title={t("emptyTitle")}
             description={t("emptyDescription")}
             action={
-              <Link href="/schedule?edit=1" className="inline-flex h-10 items-center gap-1.5 rounded-control bg-accent px-4 text-sm font-semibold text-on-accent">
-                <PencilLine className="size-4" aria-hidden />
-                {t("edit.create")}
+              <Link href="/schedule?edit=1&import=1" className="inline-flex h-11 items-center gap-1.5 rounded-control bg-accent px-5 text-sm font-semibold text-on-accent">
+                <Sparkles className="size-4" aria-hidden />
+                {t("import.open")}
               </Link>
             }
           />

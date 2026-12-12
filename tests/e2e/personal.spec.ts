@@ -9,8 +9,7 @@ test("student edits own schedule and adds grades fast", async ({ page, isMobile 
   await signUp(page, "Арман", uniqueEmail("personal"));
   await completeOnboarding(page, "Ю");
 
-  await page.goto("/schedule");
-  await page.getByRole("link", { name: "Создать своё расписание" }).click();
+  await page.goto("/schedule?edit=1");
   await expect(page.getByRole("heading", { name: "Моё расписание" })).toBeVisible();
   await page.waitForLoadState("networkidle");
   const monday = page.getByTestId("day-1");
@@ -49,4 +48,30 @@ test("student edits own schedule and adds grades fast", async ({ page, isMobile 
   await expect(page.getByText("Сохранено оценок: 2.")).toBeVisible();
   await expect(page.getByRole("heading", { name: "Физика" })).toBeVisible();
   await expect(page.getByRole("heading", { name: "Алгебра" })).toBeVisible();
+});
+
+test("student loads a whole week at once from pasted text; a screenshot is honest without AI", async ({ page, isMobile }) => {
+  test.skip(isMobile, "desktop flow");
+  await signUp(page, "Дана", uniqueEmail("week"));
+  await completeOnboarding(page, "Э");
+  await page.goto("/schedule");
+  await page.getByRole("link", { name: "Загрузить расписание одним скрином" }).click();
+  const panel = page.getByTestId("week-import");
+  await expect(panel).toBeVisible();
+  await page.waitForLoadState("networkidle");
+
+  // Without an AI key a screenshot gets an honest message, not a fake result.
+  await page.getByTestId("week-file").setInputFiles({ name: "week.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex") });
+  await panel.getByRole("button", { name: "Составить расписание" }).click();
+  await expect(panel.getByText(/ИИ для скриншотов пока не подключён/).last()).toBeVisible();
+  await panel.getByRole("button", { name: "Убрать файл" }).click();
+
+  await panel.getByRole("button", { name: "Или вставить текстом" }).click();
+  await panel.getByLabel(/Текст или таблица/).fill("Понедельник\nМатематика\nФизика каб. 204\nВт: Химия, Английский язык");
+  await panel.getByRole("button", { name: "Составить расписание" }).click();
+  await expect(page.getByTestId("week-preview").locator("li")).toHaveCount(4);
+  await panel.getByRole("button", { name: "Сохранить расписание (4 ур.)" }).click();
+  await expect(page).toHaveURL(/view=week/);
+  await expect(page.locator("li", { hasText: "Физика" }).first()).toBeVisible();
+  await expect(page.locator("li", { hasText: "Химия" }).first()).toBeVisible();
 });
