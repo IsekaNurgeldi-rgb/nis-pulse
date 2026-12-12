@@ -26,6 +26,8 @@ function buildCsp(nonce: string, isHttps: boolean) {
     "img-src 'self' blob: data:",
     "font-src 'self'",
     "connect-src 'self'",
+    // Free on-device OCR (Tesseract.js) runs in a same-origin worker from /ocr.
+    "worker-src 'self'",
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
@@ -62,7 +64,7 @@ export function proxy(request: NextRequest) {
 export const config = {
   matcher: [
     {
-      source: "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|icons/|sw.js|manifest.webmanifest).*)",
+      source: "/((?!api|_next/static|_next/image|favicon.ico|icon.svg|icons/|sw.js|ocr/|manifest.webmanifest).*)",
       missing: [
         { type: "header", key: "next-router-prefetch" },
         { type: "header", key: "purpose", value: "prefetch" },

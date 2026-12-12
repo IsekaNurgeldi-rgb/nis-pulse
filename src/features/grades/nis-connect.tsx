@@ -9,6 +9,7 @@ import { recordConnectEvent, saveConnectAsManual } from "@/features/connect/acti
 import { demoGrades } from "@/lib/connect/demo";
 import { bookmarkletSource, EXCHANGE_MESSAGE, exchangeToRows, READY_MESSAGE, sanitizeSharedText } from "@/lib/connect/exchange";
 import { extractGrades } from "@/features/grades/import-actions";
+import { normalizeOcrText } from "@/lib/ocr/normalize";
 import { shrinkImage } from "@/lib/shrink-image";
 import { connectInsights, crossSourceDuplicates, isAlreadyManual, type ManualEntry } from "@/lib/connect/insights";
 import { groupEntries, MAX_JOURNAL_CHARS, readJournal } from "@/lib/connect/journal";
@@ -248,6 +249,7 @@ export function NisConnect({
   /** Screenshot → vision model (through the NIS Pulse server, nothing stored) → rows the student can fix. */
   const shotInput = useRef<HTMLInputElement>(null);
   const [reading, setReading] = useState(false);
+  const [ocrShare, setOcrShare] = useState<number | null>(null);
   async function onShot(f: File | undefined | null) {
     if (shotInput.current) shotInput.current.value = "";
     if (!f || !f.type.startsWith("image/")) return;
@@ -255,6 +257,22 @@ export function NisConnect({
     setReading(true);
     send("import", { type: "fetch" });
     try {
+      if (!(ai.ready && ai.consent)) {
+        // Free path: Tesseract OCR in this browser. The image never leaves the device.
+        setOcrShare(0);
+        const { readImageText } = await import("@/lib/ocr/local-ocr");
+        const text = await readImageText(f, ["rus", "eng", "kaz"], setOcrShare).catch(() => null);
+        const rows = text === null ? [] : readJournal(normalizeOcrText(text), refs).entries;
+        if (rows.length === 0) {
+          send("import", { type: "empty" });
+          send("import", { type: "connect" });
+          setError(t(text === null ? "shotFailed" : "shotNothing"));
+          void recordConnectEvent("import", text === null ? "error" : "empty");
+          return;
+        }
+        load("screenshot", rows);
+        return;
+      }
       const form = new FormData();
       form.set("quarter", String(quarter));
       form.set("file", await shrinkImage(f));
@@ -270,12 +288,13 @@ export function NisConnect({
       load("screenshot", res.rows.map((r) => ({ subjectId: r.subjectId, subjectText: r.subjectText, kind: r.kind, score: r.score, maxScore: r.maxScore, date: r.date, title: r.title })));
     } finally {
       setReading(false);
+      setOcrShare(null);
     }
   }
 
   // Ctrl+V / ⌘V of a screenshot while Import is connected.
   useEffect(() => {
-    if (!connectedImport || !ai.ready || !ai.consent) return;
+    if (!connectedImport) return;
     const onPaste = (e: ClipboardEvent) => {
       const f = [...(e.clipboardData?.files ?? [])].find((x) => x.type.startsWith("image/"));
       if (f) {
@@ -432,7 +451,7 @@ export function NisConnect({
             onDragOver={(e) => e.preventDefault()}
             onDrop={(e) => {
               e.preventDefault();
-              if (ai.ready && ai.consent) void onShot(e.dataTransfer.files[0]);
+              void onShot(e.dataTransfer.files[0]);
             }}
           >
             <h3 className="flex items-center gap-2 font-semibold text-text">
@@ -440,22 +459,15 @@ export function NisConnect({
               {t("shotTitle")}
             </h3>
             <p className="text-sm text-muted">{t("shotText")}</p>
-            {!ai.ready ? (
-              <Alert tone="warning">{t("shotAiOff")}</Alert>
-            ) : !ai.consent ? (
-              <Alert tone="warning">
-                {t("shotNoConsent")} <Link href="/profile" className="font-semibold underline">{t("toProfile")}</Link>
-              </Alert>
-            ) : (
-              <div className="flex flex-wrap gap-2">
-                <Button onClick={() => shotInput.current?.click()} loading={reading} data-testid="connect-shot-pick">
-                  <ImageUp className="size-4" aria-hidden />
-                  {reading ? t("shotReading") : t("shotPick")}
-                </Button>
-                <input ref={shotInput} type="file" accept="image/*" className="sr-only" aria-label={t("shotPick")} data-testid="connect-shot-file" onChange={(e) => onShot(e.target.files?.[0])} />
-              </div>
-            )}
-            <p className="text-xs text-muted">{t("shotPrivacy")}</p>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button onClick={() => shotInput.current?.click()} loading={reading} data-testid="connect-shot-pick">
+                <ImageUp className="size-4" aria-hidden />
+                {reading ? (ocrShare !== null ? t("shotReadingLocal", { pct: Math.round(ocrShare * 100) }) : t("shotReading")) : t("shotPick")}
+              </Button>
+              <input ref={shotInput} type="file" accept="image/*" className="sr-only" aria-label={t("shotPick")} data-testid="connect-shot-file" onChange={(e) => onShot(e.target.files?.[0])} />
+              <Badge tone={ai.ready && ai.consent ? "accent" : "neutral"} data-testid="connect-shot-engine">{t(ai.ready && ai.consent ? "shotEngineAi" : "shotEngineLocal")}</Badge>
+            </div>
+            <p className="text-xs text-muted">{t(ai.ready && ai.consent ? "shotPrivacy" : "shotPrivacyLocal")}</p>
           </div>
           <div className="flex flex-col gap-2 rounded-field border border-accent/40 bg-accent-soft/20 p-3" data-testid="bookmarklet">
             <h3 className="font-semibold text-text">{t("bookmarkletTitle")}</h3>
