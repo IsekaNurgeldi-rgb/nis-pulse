@@ -21,7 +21,7 @@ test("NIS Connect imports own grades temporarily and keeps manual grades intact"
   // Mode B.
   await page.getByTestId("grades-mode").getByRole("link", { name: "NIS Connect" }).click();
   await expect(page.getByTestId("nis-connect")).toBeVisible();
-  await expect(page.getByTestId("connect-official_nis")).toBeDisabled();
+  await expect(page.getByTestId("provider-official_nis")).toHaveCount(0);
   await expect(page.getByTestId("connect-state")).toHaveText("Не подключено");
 
   await page.getByTestId("connect-import").click();
