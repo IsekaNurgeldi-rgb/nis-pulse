@@ -27,7 +27,7 @@ export async function sendMessage(conversationId: string | null, text: string, m
   const pre = await withUser(userId, async (tx) => {
     const [consent] = await tx.select({ id: consents.id }).from(consents).where(and(eq(consents.userId, userId), eq(consents.kind, "ai_processing"), isNull(consents.revokedAt)));
     // The free local helper sends nothing outside our server, so it needs no AI consent.
-    if (!consent && aiConfigured()) return { error: "no_consent" as const };
+    if (!consent && (await aiConfigured())) return { error: "no_consent" as const };
     const [{ n }] = await tx.select({ n: count() }).from(aiMessages).where(and(eq(aiMessages.userId, userId), eq(aiMessages.role, "user"), gt(aiMessages.createdAt, new Date(Date.now() - 3600_000))));
     if (n >= HOURLY_LIMIT) return { error: "too_many" as const };
     let id = conversationId;

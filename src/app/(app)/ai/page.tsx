@@ -34,7 +34,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
     const memories = await tx.select({ id: aiMemories.id, fact: aiMemories.fact }).from(aiMemories).where(eq(aiMemories.userId, userId)).orderBy(asc(aiMemories.createdAt));
     return { consent: Boolean(consent), conversations, current, messages, memories };
   });
-  const configured = aiConfigured();
+  const configured = await aiConfigured();
 
   return (
     <>

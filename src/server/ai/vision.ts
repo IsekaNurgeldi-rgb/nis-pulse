@@ -2,13 +2,15 @@ import "server-only";
 import Anthropic from "@anthropic-ai/sdk";
 import { zodOutputFormat } from "@anthropic-ai/sdk/helpers/zod";
 import type { z } from "zod";
+import { ownModelEndpoint, ownModelHeaders, ownModelName } from "./own-model";
 
 const MODEL = process.env.PULSE_AI_MODEL || "claude-sonnet-5-5";
 
 /** Claude, or a self-hosted OpenAI-compatible model (own Qwen) via AI_BASE_URL + AI_MODEL. */
 export function visionProvider(): "anthropic" | "openai_compatible" | null {
   if (process.env.ANTHROPIC_API_KEY) return "anthropic";
-  if (process.env.AI_BASE_URL && process.env.AI_MODEL) return "openai_compatible";
+  // Image reading needs a vision-capable server; mlx_lm.server is text-only, so only a fixed AI_BASE_URL opts in.
+  if (process.env.AI_BASE_URL) return "openai_compatible";
   return null;
 }
 
@@ -59,13 +61,15 @@ async function readWithOpenAiCompatible<S extends z.ZodType>(input: VisionInput,
           { type: "text", text: prompt },
         ]
       : [{ type: "text", text: `<input>\n${input.text}\n</input>\n\n${prompt}` }];
+  const endpoint = await ownModelEndpoint();
+  if (!endpoint) return { ok: false, error: "unavailable" };
   try {
-    const res = await fetch(`${process.env.AI_BASE_URL!.replace(/\/$/, "")}/chat/completions`, {
+    const res = await fetch(`${endpoint.baseUrl}/chat/completions`, {
       method: "POST",
       signal: AbortSignal.timeout(120_000),
-      headers: { "Content-Type": "application/json", ...(process.env.AI_API_KEY ? { Authorization: `Bearer ${process.env.AI_API_KEY}` } : {}) },
+      headers: ownModelHeaders(endpoint),
       body: JSON.stringify({
-        model: process.env.AI_MODEL,
+        model: ownModelName(),
         temperature: 0,
         response_format: { type: "json_object" },
         messages: [

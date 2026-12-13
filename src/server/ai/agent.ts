@@ -4,6 +4,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { withUser } from "@/db";
 import { aiMemories, aiMessages } from "@/db/schema";
 import { weekdayOf } from "@/lib/dates";
+import { ownModelEndpoint, ownModelConfigured, ownModelHeaders, ownModelName } from "./own-model";
 import { localTurn } from "./local-helper";
 import { runTool, todayContext, toolDefinitions, type ToolContext } from "./tools";
 
@@ -12,8 +13,13 @@ const MODEL = process.env.PULSE_AI_MODEL || "claude-sonnet-5-5";
 const MAX_STEPS = 6;
 const HISTORY = 20;
 
-export function aiConfigured() {
+export function anthropicConfigured() {
   return Boolean(process.env.ANTHROPIC_API_KEY);
+}
+
+/** Claude when ANTHROPIC_API_KEY is set, otherwise our own model (see own-model.ts). */
+export async function aiConfigured(): Promise<boolean> {
+  return anthropicConfigured() || (await ownModelConfigured());
 }
 
 let client: Anthropic | null = null;
@@ -70,7 +76,7 @@ export type TurnResult = { ok: true; text: string; toolsUsed: string[] } | { ok:
  */
 export async function runTurn(ctx: ToolContext & { grade: number | null; goals: string[] }, conversationId: string, userText: string, mode: MentorMode = "chat", examToday = false): Promise<TurnResult> {
   // No model connected: the free rule-based helper answers from the student's own data.
-  if (!aiConfigured()) return localTurn(ctx, userText, mode);
+  if (!(await aiConfigured())) return localTurn(ctx, userText, mode);
   const { history, memories } = await withUser(ctx.userId, async (tx) => ({
     history: (await tx.select({ role: aiMessages.role, text: aiMessages.text }).from(aiMessages).where(eq(aiMessages.conversationId, conversationId)).orderBy(desc(aiMessages.createdAt)).limit(HISTORY)).reverse(),
     memories: ctx.personalization === false ? [] : await tx.select({ id: aiMemories.id, fact: aiMemories.fact }).from(aiMemories).where(eq(aiMemories.userId, ctx.userId)).orderBy(asc(aiMemories.createdAt)),
@@ -81,6 +87,12 @@ export async function runTurn(ctx: ToolContext & { grade: number | null; goals: 
   // Volatile context goes after the cached system prompt.
   const contextNote = `Today is ${today} (weekday ${weekdayOf(today)}, 1 = Monday), time zone ${ctx.timeZone}.\nRemembered facts (id: fact):\n${memories.map((m) => `- ${m.id}: ${m.fact}`).join("\n") || "- none yet"}`;
   messages.push({ role: "user", content: [{ type: "text", text: contextNote }, { type: "text", text: userText }] });
+
+  if (!anthropicConfigured()) {
+    const own = await runTurnOwnModel(ctx, systemPrompt(ctx, mode, examToday), history, contextNote, userText);
+    // The Mac with our model is off: the free helper answers instead of an error.
+    return own.ok || own.error !== "unavailable" ? own : localTurn(ctx, userText, mode);
+  }
 
   const toolsUsed: string[] = [];
   try {
@@ -115,6 +127,78 @@ export async function runTurn(ctx: ToolContext & { grade: number | null; goals: 
   } catch (e) {
     if (e instanceof Anthropic.RateLimitError) return { ok: false, error: "rate_limited" };
     console.error("[pulse-ai] request failed", e instanceof Anthropic.APIError ? `${e.status} ${e.message}` : e);
+    return { ok: false, error: "unavailable" };
+  }
+}
+
+type OwnMessage =
+  | { role: "system" | "user"; content: string }
+  | { role: "assistant"; content: string | null; tool_calls?: { id: string; type: "function"; function: { name: string; arguments: string } }[] }
+  | { role: "tool"; tool_call_id: string; content: string };
+
+const ownTools = toolDefinitions.map((t) => ({ type: "function" as const, function: { name: t.name, description: t.description, parameters: t.input_schema } }));
+
+/** The same tool loop on an OpenAI-compatible server (our fine-tuned Qwen). */
+async function runTurnOwnModel(
+  ctx: ToolContext,
+  system: string,
+  history: { role: "user" | "assistant"; text: string }[],
+  contextNote: string,
+  userText: string,
+): Promise<TurnResult> {
+  const endpoint = await ownModelEndpoint();
+  if (!endpoint) return { ok: false, error: "unavailable" };
+  const messages: OwnMessage[] = [
+    { role: "system", content: `${system}\n\n${contextNote}` },
+    ...history.map((m) => ({ role: m.role, content: m.text })),
+    { role: "user", content: userText },
+  ];
+  const toolsUsed: string[] = [];
+  try {
+    for (let step = 0; step < MAX_STEPS; step++) {
+      const res = await fetch(`${endpoint.baseUrl}/chat/completions`, {
+        method: "POST",
+        signal: AbortSignal.timeout(120_000),
+        headers: ownModelHeaders(endpoint),
+        body: JSON.stringify({
+          model: ownModelName(),
+          messages,
+          tools: ownTools,
+          temperature: 0.3,
+          max_tokens: 1200,
+          // Qwen3.5 is a hybrid thinking model; the answer comes much faster without it.
+          chat_template_kwargs: { enable_thinking: false },
+        }),
+      });
+      if (res.status === 429) return { ok: false, error: "rate_limited" };
+      if (!res.ok) {
+        // Never log the body: it can echo the prompt with the student's data.
+        console.error("[pulse-ai] own model answered", res.status);
+        return { ok: false, error: "unavailable" };
+      }
+      const body = (await res.json()) as { choices?: { message?: { content?: string | null; tool_calls?: { id?: string; function?: { name?: string; arguments?: string } }[] } }[] };
+      const msg = body.choices?.[0]?.message;
+      if (!msg) return { ok: false, error: "unavailable" };
+      const text = (msg.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>\s*/, "").trim();
+      const calls = (msg.tool_calls ?? []).map((c, i) => ({ id: c.id || `call_${step}_${i}`, name: c.function?.name ?? "", arguments: c.function?.arguments || "{}" }));
+      if (!calls.length) return { ok: true, text: text || "…", toolsUsed: [...new Set(toolsUsed)] };
+      messages.push({ role: "assistant", content: text || null, tool_calls: calls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: c.arguments } })) });
+      for (const c of calls) {
+        toolsUsed.push(c.name);
+        let input: unknown;
+        try {
+          input = JSON.parse(c.arguments);
+        } catch {
+          messages.push({ role: "tool", tool_call_id: c.id, content: "Invalid input: arguments are not valid JSON" });
+          continue;
+        }
+        const r = await runTool(ctx, c.name, input);
+        messages.push({ role: "tool", tool_call_id: c.id, content: r.ok ? r.content : `Error: ${r.content}` });
+      }
+    }
+    return { ok: true, text: "…", toolsUsed: [...new Set(toolsUsed)] };
+  } catch (e) {
+    console.error("[pulse-ai] own model request failed", e instanceof Error ? e.name : e);
     return { ok: false, error: "unavailable" };
   }
 }

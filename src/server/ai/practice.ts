@@ -5,7 +5,7 @@ import { z } from "zod";
 import type { PracticeQuestion } from "@/db/schema/prepare";
 import { knowledgeContext, type KnowledgeHit } from "@/server/knowledge";
 import { promptSafe } from "@/lib/mentor/prompt-safety";
-import { aiConfigured } from "./agent";
+import { anthropicConfigured } from "./agent";
 
 const MODEL = process.env.PULSE_AI_MODEL || "claude-sonnet-5-5";
 
@@ -42,7 +42,8 @@ export async function generatePractice(opts: {
   locale: string;
   knowledge?: KnowledgeHit[];
 }): Promise<GenerateResult> {
-  if (!aiConfigured()) return { ok: false, error: "not_configured" };
+  // Test generation needs a large model; our own small model is not used for it.
+  if (!anthropicConfigured()) return { ok: false, error: "not_configured" };
   const client = new Anthropic({ maxRetries: 2, timeout: 90_000 });
   const prompt = `Create ${MODE_TEXT[opts.mode]} for a student of Nazarbayev Intellectual School (Kazakhstan)${opts.grade ? `, grade ${opts.grade}` : ""}.
 Subject: ${opts.subject}.${opts.kind ? ` It prepares for a ${opts.kind === "sor" ? "СОР (summative assessment for a unit)" : "СОЧ (summative assessment for a term)"}.` : ""}

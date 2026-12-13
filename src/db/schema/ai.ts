@@ -1,6 +1,6 @@
 /** Pulse AI: conversations and long-term memory. Personal data, owner-only RLS (0007_ai_rls.sql). */
 import { sql } from "drizzle-orm";
-import { check, index, jsonb, pgEnum, pgTable, text, timestamp, uuid } from "drizzle-orm/pg-core";
+import { check, index, jsonb, pgEnum, pgTable, smallint, text, timestamp, uuid } from "drizzle-orm/pg-core";
 import { createdAt, id, updatedAt } from "./_helpers";
 import { users } from "./auth";
 
@@ -45,3 +45,16 @@ export const aiMemories = pgTable(
   },
   (t) => [index().on(t.userId), check("ai_memories_len", sql`length(${t.fact}) <= 500`)],
 );
+
+/**
+ * Where the self-hosted model currently answers (e.g. a Cloudflare quick-tunnel URL
+ * that changes on every restart of the student's Mac). One row; written only through
+ * app.set_ai_endpoint() from the secret-protected /api/ai/endpoint route.
+ */
+export const aiEndpoint = pgTable("ai_endpoint", {
+  id: smallint().primaryKey().default(1),
+  baseUrl: text().notNull(),
+  /** Per-run secret the model's auth proxy demands; rotated on every registration. */
+  token: text().notNull(),
+  updatedAt: updatedAt(),
+});
