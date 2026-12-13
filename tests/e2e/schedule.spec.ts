@@ -50,14 +50,19 @@ test("student enters grades and sees the term grade and SAT calculator", async (
   await expect(page.getByText(/Нужно минимум 27 из 30/)).toBeVisible();
 });
 
-test("Pulse AI page is honest without a model key and asks for consent", async ({ page, isMobile }) => {
+test("Pulse AI works without a model key: the free helper answers from the student's data", async ({ page, isMobile }) => {
   test.skip(isMobile, "desktop only");
   await signUp(page, "ИИ", uniqueEmail("ai"));
   await completeOnboarding(page);
   await page.goto("/ai");
-  await expect(page.getByText(/Pulse AI ещё не подключён/)).toBeVisible();
-  await expect(page.getByText("Нужно твоё согласие")).toBeVisible();
-  await expect(page.getByRole("textbox", { name: "Напиши сообщение…" })).toBeDisabled();
+  await expect(page.getByText(/бесплатный помощник Pulse/).first()).toBeVisible();
+  await expect(page.getByText("Нужно твоё согласие")).toHaveCount(0);
+  await expect(page.getByText(/недоступ|не подключ/)).toHaveCount(0);
+  const box = page.getByRole("textbox", { name: "Напиши сообщение…" });
+  await expect(box).toBeEnabled();
+  await box.fill("мои оценки");
+  await box.press("Enter");
+  await expect(page.getByText(/Оценок пока нет|Твои оценки/)).toBeVisible({ timeout: 30_000 });
   await page.getByPlaceholder("Например: хочу 5 по физике").fill("Хочу 5 по физике");
   await page.getByRole("button", { name: "Запомнить" }).click();
   await expect(page.getByText("Хочу 5 по физике", { exact: true })).toBeVisible();
@@ -90,7 +95,7 @@ test("exam mode: upcoming SAT, topics, personal material, honest AI and video st
   await expect(page.getByText("Линзы").first()).toBeVisible();
   await page.getByRole("checkbox", { name: /Линзы/ }).click();
   await expect(page.getByText("1 из 1").first()).toBeVisible();
-  await expect(page.getByText(/Генерация заданий заработает/)).toBeVisible();
+  await expect(page.getByRole("link", { name: "Найти по теме" })).toHaveAttribute("href", /\/ai\?mode=check/);
   await expect(page.getByRole("link", { name: /Искать на YouTube/ })).toHaveAttribute("href", /youtube\.com\/results/);
   await page.getByRole("button", { name: "Добавить материал" }).click();
   await page.getByLabel("Название").fill("Конспект по оптике");
