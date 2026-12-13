@@ -15,7 +15,8 @@ test("sign up, onboard, see home, switch language and theme, sign out", async ({
 
   await expect(page.getByRole("heading", { level: 1 })).toContainText("Алия");
   await expect(page.getByText("Сдать СОЧ по физике на 5")).toBeVisible();
-  await expect(page.getByText(/Расписание 10A пока не подключено/)).toBeVisible();
+  await expect(page.getByText("Своё расписание пока не загружено")).toBeVisible();
+  await expect(page.getByRole("link", { name: "Загрузить расписание" })).toHaveAttribute("href", "/schedule?edit=1&import=1");
 
   // No horizontal scroll on any viewport.
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
