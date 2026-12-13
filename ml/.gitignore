@@ -6,3 +6,6 @@ fused/
 output/
 results/
 __pycache__/
+.ai-key
+bin/
+logs/
