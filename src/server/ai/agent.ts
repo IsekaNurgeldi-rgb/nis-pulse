@@ -30,7 +30,7 @@ function getClient() {
 
 const LANG: Record<string, string> = { ru: "Russian", kk: "Kazakh", en: "English" };
 
-export const MENTOR_MODES = ["chat", "explain", "check", "prep_sor", "prep_soch", "mistakes", "plan", "test", "step_by_step"] as const;
+export const MENTOR_MODES = ["chat", "explain", "check", "prep_sor", "prep_soch", "mistakes", "plan", "test", "step_by_step", "focus"] as const;
 export type MentorMode = (typeof MENTOR_MODES)[number];
 
 const MODE_PROMPTS: Record<MentorMode, string> = {
@@ -42,6 +42,7 @@ const MODE_PROMPTS: Record<MentorMode, string> = {
   mistakes: "Mode: review my mistakes. Ask the student to paste a task they got wrong (or use get_study_progress), find the likely cause (concept, calculation, reading the task), explain it more simply and give one similar task to try.",
   plan: "Mode: make a study plan. Use get_schedule, get_study_progress and get_tasks; build a realistic plan with breaks and rest, at most 3 study blocks a day; the student can change it. Suggest opening the preparation page to save it.",
   test: "Mode: create a practice test. Make 5 original questions of rising difficulty on the requested topic (use search_knowledge), show answers only after the student answers.",
+  focus: "Mode: focus and motivation advice. Give 3-4 short practical tips on concentration, avoiding distractions, rest and a realistic routine, using get_schedule and get_tasks for today. Offer to start a Focus Garden session or add a task or reminder. Do not explain school topics.",
   step_by_step: "Mode: help solve a task step by step. Do not give the final answer at once: guide with hints and questions, one step at a time, and let the student do each step.",
 };
 
@@ -178,6 +179,7 @@ async function runTurnOwnModel(
           ...(lastStep ? {} : { tools: ownTools }),
           temperature: 0.3,
           max_tokens: 300,
+          repetition_penalty: 1.15,
           // Qwen3.5 is a hybrid thinking model; the answer comes much faster without it.
           chat_template_kwargs: { enable_thinking: false },
         }),
@@ -193,6 +195,8 @@ async function runTurnOwnModel(
       if (!msg) return { ok: false, error: "unavailable" };
       const text = (msg.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>\s*/, "").trim();
       const calls = (msg.tool_calls ?? []).map((c, i) => ({ id: c.id || `call_${step}_${i}`, name: c.function?.name ?? "", arguments: c.function?.arguments || "{}" }));
+      // A small model can degenerate into repeating one phrase: never show that.
+      if (!calls.length && looksDegenerate(text)) return { ok: false, error: "unavailable" };
       if (!calls.length) return text ? { ok: true, text, toolsUsed: [...new Set(toolsUsed)] } : { ok: false, error: "unavailable" };
       // A small model can repeat the same call in a loop: answer with what it already has.
       const fresh = calls.filter((c) => !seenCalls.has(`${c.name}:${c.arguments}`));
@@ -220,4 +224,15 @@ async function runTurnOwnModel(
     console.error("[pulse-ai] own model request failed", e instanceof Error ? e.name : e);
     return { ok: false, error: "unavailable" };
   }
+}
+
+/** True for answers that loop on the same words, e.g. a phrase repeated to the token limit. */
+export function looksDegenerate(text: string): boolean {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (words.length < 30) return false;
+  const sentences = text.split(/[.!?\n]+/).map((x) => x.trim().toLowerCase()).filter((x) => x.length > 8);
+  const counts = new Map<string, number>();
+  for (const x of sentences) counts.set(x, (counts.get(x) ?? 0) + 1);
+  if ([...counts.values()].some((n) => n >= 3)) return true;
+  return new Set(words).size / words.length < 0.3;
 }

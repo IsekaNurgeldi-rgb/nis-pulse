@@ -1084,8 +1084,7 @@
       "chat": "Free question",
       "explain": "Explain a topic",
       "check": "Test my knowledge",
-      "prep_sor": "Prepare me for SAU",
-      "prep_soch": "Prepare me for SAT",
+      "focus": "Focus tips",
       "mistakes": "Go over mistakes",
       "plan": "Make a plan",
       "test": "Practice test",
@@ -1187,7 +1186,7 @@
       "allGood": "Great, no mistakes. Try the mock assessment.",
       "estimateNote": "This is a rough estimate from a few questions, not an exact measure of your knowledge.",
       "localMode": "Practice tasks will be written by AI once our own model is connected. For now the Pulse helper finds theory, formulas and materials for the topic.",
-      "askHelper": "Find by topic"
+      "askHelper": "Ask for advice"
     },
     "videos": {
       "title": "Video lessons",
@@ -1692,11 +1691,11 @@
     "fromKnowledge": "From the knowledge base (with sources):",
     "noKnowledge": "The knowledge base has no materials on this topic yet. Tips are based on your topics and results.",
     "modeLinks": {
-      "prep_sor": "Prepare me for SAU",
-      "prep_soch": "Prepare me for SAT",
+      "focus": "Help me focus",
       "explain": "Explain a topic",
       "check": "Test my knowledge",
-      "mistakes": "Go over my mistakes"
+      "mistakes": "Go over my mistakes",
+      "plan": "Make a study plan"
     },
     "aiNoConsent": "To study with AI, give your consent in your profile. The plan and tips work without AI too.",
     "errors": {
