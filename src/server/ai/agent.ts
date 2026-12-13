@@ -160,12 +160,14 @@ async function runTurnOwnModel(
   ];
   const toolsUsed: string[] = [];
   const deadline = Date.now() + OWN_MODEL_BUDGET_MS;
+  const seenCalls = new Set<string>();
+  let forceText = false;
   try {
     for (let step = 0; step < OWN_MODEL_STEPS; step++) {
       const remaining = deadline - Date.now();
       if (remaining < 1_000) return { ok: false, error: "unavailable" };
       // Last step: no tools, so the model must answer in words.
-      const lastStep = step === OWN_MODEL_STEPS - 1;
+      const lastStep = forceText || step === OWN_MODEL_STEPS - 1;
       const res = await fetch(`${endpoint.baseUrl}/chat/completions`, {
         method: "POST",
         signal: AbortSignal.timeout(remaining),
@@ -175,7 +177,7 @@ async function runTurnOwnModel(
           messages,
           ...(lastStep ? {} : { tools: ownTools }),
           temperature: 0.3,
-          max_tokens: 500,
+          max_tokens: 300,
           // Qwen3.5 is a hybrid thinking model; the answer comes much faster without it.
           chat_template_kwargs: { enable_thinking: false },
         }),
@@ -192,6 +194,13 @@ async function runTurnOwnModel(
       const text = (msg.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>\s*/, "").trim();
       const calls = (msg.tool_calls ?? []).map((c, i) => ({ id: c.id || `call_${step}_${i}`, name: c.function?.name ?? "", arguments: c.function?.arguments || "{}" }));
       if (!calls.length) return text ? { ok: true, text, toolsUsed: [...new Set(toolsUsed)] } : { ok: false, error: "unavailable" };
+      // A small model can repeat the same call in a loop: answer with what it already has.
+      const fresh = calls.filter((c) => !seenCalls.has(`${c.name}:${c.arguments}`));
+      if (!fresh.length) {
+        forceText = true;
+        continue;
+      }
+      calls.forEach((c) => seenCalls.add(`${c.name}:${c.arguments}`));
       messages.push({ role: "assistant", content: text || null, tool_calls: calls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: c.arguments } })) });
       for (const c of calls) {
         toolsUsed.push(c.name);
