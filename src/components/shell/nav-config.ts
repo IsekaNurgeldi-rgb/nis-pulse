@@ -36,14 +36,14 @@ export type NavItem = {
 
 export const NAV: Record<SectionKey, NavItem> = {
   home: { key: "home", href: "/home", icon: House, stage: null },
-  schedule: { key: "schedule", href: "/schedule", icon: CalendarDays, stage: 2 },
-  grades: { key: "grades", href: "/grades", icon: ChartLine, stage: 3 },
-  ai: { key: "ai", href: "/ai", icon: Sparkles, stage: 4 },
-  diary: { key: "diary", href: "/diary", icon: NotebookPen, stage: 6 },
-  prepare: { key: "prepare", href: "/prepare", icon: GraduationCap, stage: 5 },
-  focus: { key: "focus", href: "/focus", icon: Sprout, stage: 7 },
-  tasks: { key: "tasks", href: "/tasks", icon: ListChecks, stage: 2 },
-  weekly: { key: "weekly", href: "/weekly", icon: ChartNoAxesColumn, stage: 8 },
+  schedule: { key: "schedule", href: "/schedule", icon: CalendarDays, stage: null },
+  grades: { key: "grades", href: "/grades", icon: ChartLine, stage: null },
+  ai: { key: "ai", href: "/ai", icon: Sparkles, stage: null },
+  diary: { key: "diary", href: "/diary", icon: NotebookPen, stage: null },
+  prepare: { key: "prepare", href: "/prepare", icon: GraduationCap, stage: null },
+  focus: { key: "focus", href: "/focus", icon: Sprout, stage: null },
+  tasks: { key: "tasks", href: "/tasks", icon: ListChecks, stage: null },
+  weekly: { key: "weekly", href: "/weekly", icon: ChartNoAxesColumn, stage: null },
   profile: { key: "profile", href: "/profile", icon: UserRound, stage: null },
   admin: { key: "admin", href: "/admin", icon: ShieldCheck, stage: null },
 };
@@ -61,3 +61,11 @@ export const MORE_SHEET: SectionKey[] = ["tasks", "prepare", "diary", "focus", "
 export function isActive(pathname: string, href: string) {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
+
+/**
+ * Sections whose full page data may be prefetched ahead of a tap. /grades is left
+ * out on purpose: it can show NIS Connect data, which we never keep in any cache.
+ */
+export const FULL_PREFETCH = new Set(["/home", "/schedule", "/tasks", "/ai", "/diary", "/prepare", "/focus", "/weekly", "/profile"]);
+/** Prefetched once the browser is idle after the app opens: the most used sections. */
+export const IDLE_PREFETCH = ["/home", "/schedule", "/tasks", "/ai"];

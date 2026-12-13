@@ -23,7 +23,7 @@
     "features": {
       "schedule": {
         "title": "Schedule, SAU and SAT",
-        "text": "Your class schedule comes from the school’s official sources. No need to type it in yourself."
+        "text": "Your class schedule comes from school sources, and you can create or adjust your own."
       },
       "grades": {
         "title": "Grades by NIS rules",
@@ -62,7 +62,6 @@
     "password": "Password",
     "passwordHint": "At least 8 characters. Do not reuse your school e-journal password.",
     "google": "Continue with Google",
-    "resetUnavailable": "Password reset by email is not connected yet.",
     "errors": {
       "USER_ALREADY_EXISTS": "An account with this email already exists. Try signing in.",
       "INVALID_EMAIL_OR_PASSWORD": "Wrong email or password.",
@@ -72,6 +71,26 @@
       "TOO_MANY_REQUESTS": "Too many attempts. Wait a minute and try again.",
       "generic": "Something went wrong. Please try again.",
       "network": "Can’t reach the server. Check your connection and try again."
+    },
+    "forgot": {
+      "link": "Forgot password?",
+      "title": "Reset password",
+      "subtitle": "Enter your account email and we'll send you a link to set a new password.",
+      "submit": "Send link",
+      "sent": "If an account with this email exists, a link is on its way. It's valid for 1 hour. Check your spam folder.",
+      "unavailable": "Email sending isn't set up yet, so you can't reset your password by email right now. Contact your school admin or support via Report a problem.",
+      "back": "Back to sign in"
+    },
+    "reset": {
+      "title": "New password",
+      "subtitle": "Choose a new password. After you save it, all other sessions will be signed out.",
+      "newPassword": "New password",
+      "confirm": "Repeat password",
+      "submit": "Save password",
+      "mismatch": "Passwords don't match.",
+      "invalid": "This link is invalid or expired. Request a new one.",
+      "again": "Request a new link",
+      "done": "Password changed. Opening sign in now."
     }
   },
   "schoolClass": {
@@ -174,7 +193,8 @@
     "more": "More",
     "moreDescription": "Other sections and sign out",
     "close": "Close",
-    "signOut": "Sign out"
+    "signOut": "Sign out",
+    "reportBug": "Report a bug"
   },
   "sections": {
     "home": "Your school day.",
@@ -216,13 +236,42 @@
     "today": {
       "title": "Today",
       "emptyTitle": "The schedule for {label} is not connected yet",
-      "emptyDescription": "A school admin will add it from the official source. You don’t need to enter it yourself."
+      "emptyDescription": "A school admin will add it from the official source. You don’t need to enter it yourself.",
+      "noLessons": "No lessons today.",
+      "noLessonsTomorrow": "No lessons tomorrow."
     },
     "goals": {
       "title": "My goals",
       "edit": "Edit",
       "emptyTitle": "No goals yet",
       "emptyDescription": "Add a goal or two in your profile and the AI assistant will take them into account."
+    },
+    "nowLesson": "Now",
+    "nextLesson": "Next lesson",
+    "openSchedule": "Full schedule",
+    "relative": {
+      "today": "today",
+      "tomorrow": "tomorrow"
+    },
+    "tomorrow": {
+      "title": "Tomorrow"
+    },
+    "assessments": {
+      "title": "Upcoming SAU and SAT",
+      "none": "No assessments in the next two weeks.",
+      "notConnected": "They will appear once the school connects its schedule."
+    },
+    "tasks": {
+      "title": "Due this week",
+      "all": "All tasks",
+      "empty": "Nothing urgent"
+    },
+    "focus": {
+      "title": "Focus Garden",
+      "open": "Open garden",
+      "active": "A focus session is running.",
+      "growing": "Your tree is growing: {stage}, {percent}%",
+      "empty": "Plant a tree: it grows while you study."
     }
   },
   "profile": {
@@ -283,8 +332,6 @@
   "admin": {
     "title": "Administration",
     "subtitle": "Roles and the audit log. Student diaries, AI chats and grades are not available here.",
-    "schoolAdminSoon": "School admin tools arrive in stage 2",
-    "schoolAdminSoonDescription": "They will cover classes, schedule sources and import review.",
     "grantTitle": "Grant a role",
     "grantDescription": "The person must sign up first. Every action is written to the audit log.",
     "email": "User email",
@@ -322,6 +369,29 @@
       },
       "account": {
         "delete": "Account deleted"
+      },
+      "import": {
+        "run": "Schedule import"
+      },
+      "source": {
+        "create": "Source added",
+        "delete": "Source deleted"
+      },
+      "homework": {
+        "create": "Homework added",
+        "delete": "Homework deleted"
+      },
+      "lesson": {
+        "create": "Lesson added",
+        "delete": "Lesson deleted"
+      },
+      "assessment": {
+        "create": "SAU/SAT added",
+        "delete": "SAU/SAT deleted"
+      },
+      "class": {
+        "verified": "Class confirmed",
+        "archived": "Class archived"
       }
     },
     "errors": {
@@ -333,7 +403,15 @@
       "self_revoke": "You can’t revoke your own platform admin role.",
       "network": "Can’t reach the server.",
       "generic": "Something went wrong. Please try again."
-    }
+    },
+    "schoolsTitle": "Schools",
+    "schoolsDescription": "Schedule sources, imports and classes of each school.",
+    "noSchools": "You have no schools to manage.",
+    "toolsTitle": "Tools",
+    "toolCalendar": "School calendar",
+    "toolFeedback": "Bug reports",
+    "toolKnowledge": "Mentor knowledge base",
+    "toolConnect": "NIS Connect"
   },
   "privacy": {
     "title": "Privacy",
@@ -373,6 +451,1528 @@
         "title": "Contact",
         "text": "The personal data operator and a contact address will be listed here before launching with real students."
       }
+    }
+  },
+  "schedule": {
+    "title": "Schedule",
+    "description": "Lessons, SAU and SAT for your class.",
+    "lastSync": "Updated from the official source: {time}",
+    "views": {
+      "today": "Today",
+      "tomorrow": "Tomorrow",
+      "week": "Week",
+      "month": "Month"
+    },
+    "filters": {
+      "subject": "Subject",
+      "allSubjects": "All subjects",
+      "type": "Type",
+      "apply": "Show",
+      "types": {
+        "all": "Everything",
+        "lessons": "Lessons",
+        "sor": "SAU",
+        "soch": "SAT"
+      }
+    },
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "period": "Lesson {n}",
+    "now": "now",
+    "next": "next",
+    "quarter": "Term {n}",
+    "prepare": "Prepare",
+    "prev": "Previous",
+    "nextPeriod": "Next",
+    "noLessonsDay": "No lessons on this day.",
+    "emptyTitle": "No schedule yet",
+    "emptyDescription": "Create your own schedule in a couple of minutes; only you see it. If your school connects the official class schedule, it will appear here and your changes stay on top.",
+    "weekdaysShort": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+    "weekdaysLong": "Monday,Tuesday,Wednesday,Thursday,Friday,Saturday,Sunday",
+    "edit": {
+      "open": "Edit",
+      "create": "Create my schedule",
+      "title": "My schedule",
+      "description": "Add, change and remove lessons and SAU/SAT to fit you.",
+      "done": "Done",
+      "privacyNote": "Only you see your changes. The class schedule from the school stays the same: your changes sit on top, and you can undo any of them.",
+      "lessonsTitle": "Lessons by weekday",
+      "assessmentsTitle": "SAU and SAT",
+      "mine": "mine",
+      "changed": "changed",
+      "editLesson": "Edit lesson",
+      "removeLesson": "Remove lesson",
+      "resetLesson": "Restore the class lesson",
+      "hiddenLesson": "Lesson {n} ({subject}) hidden",
+      "restore": "Restore",
+      "addLesson": "Add lesson",
+      "subject": "Subject",
+      "chooseSubject": "Choose a subject",
+      "period": "Lesson no.",
+      "start": "Start",
+      "end": "End",
+      "room": "Room",
+      "save": "Save",
+      "cancel": "Cancel",
+      "kind": "Type",
+      "date": "Date",
+      "quarter": "Term",
+      "topic": "Topic",
+      "noAssessments": "No SAU or SAT in the coming months yet.",
+      "addAssessment": "Add SAU/SAT",
+      "editAssessment": "Edit",
+      "removeAssessment": "Remove",
+      "restoreHidden": "Restore hidden ({n})",
+      "errors": {
+        "invalid": "Check the fields.",
+        "end_before_start": "A lesson must end after it starts.",
+        "unauthorized": "Your session has ended. Sign in again.",
+        "network": "No connection to the server.",
+        "generic": "Could not save."
+      }
+    },
+    "import": {
+      "open": "Upload my schedule from one screenshot",
+      "short": "Upload by screenshot or link",
+      "title": "Your whole week in one go",
+      "description": "Send a screenshot or photo of your timetable, a PDF or a link to a sheet. AI builds the week, you check it and save.",
+      "close": "Close",
+      "drop": "Paste a screenshot (Ctrl+V / ⌘V), drop it here or click to choose",
+      "dropHint": "Screenshot, photo, PDF or CSV table",
+      "removeFile": "Remove file",
+      "previewAlt": "Chosen timetable screenshot",
+      "urlLabel": "Or a link to the timetable (Google Sheet, page, image)",
+      "orText": "Or paste as text",
+      "textLabel": "Text or a table from Excel / Google Sheets",
+      "textPlaceholder": "For example:\nMonday\nMathematics\nPhysics room 204\n\nTue: Chemistry, English, Algebra",
+      "privacy": "The screenshot is not stored; it is only used to read the timetable. Only you see your schedule.",
+      "build": "Build my schedule",
+      "reading": "AI is building your schedule…",
+      "aiOff": "AI for screenshots is not connected on the server yet. Google Sheet links and pasted text work without it.",
+      "noConsent": "To let AI read screenshots, turn on AI processing consent in your profile. Sheets and text work without it.",
+      "toProfile": "Open profile",
+      "checkAi": "AI built your week. Check lessons and times and fix anything that is off.",
+      "checkText": "Week assembled. Check and save.",
+      "start": "Start",
+      "end": "End",
+      "subject": "Subject",
+      "pickSubject": "Choose a subject",
+      "room": "Room",
+      "removeLesson": "Remove lesson",
+      "unknownSubject": "Did not recognise “{text}”, choose the subject",
+      "modeLabel": "What to do with your current schedule",
+      "mode": {
+        "replace": "Replace my schedule with this week",
+        "merge": "Add to my current schedule (matching lessons are updated)"
+      },
+      "save": "Save schedule ({n} lessons)",
+      "again": "Start over",
+      "errors": {
+        "empty": "Add a screenshot, a link or text.",
+        "too_large": "The file is over 4 MB. Take a smaller screenshot.",
+        "bad_file": "This file type does not work. Use an image (PNG, JPG, WebP), a PDF or text.",
+        "https_only": "The link must start with https://.",
+        "nothing_found": "No lessons found.",
+        "ai_not_configured": "AI for screenshots is not connected yet. Use a Google Sheet link or paste the timetable as text.",
+        "no_consent": "AI processing consent is needed (in your profile). Or paste the timetable as text.",
+        "ai_rate_limited": "AI is busy right now. Try again in a minute.",
+        "ai_unavailable": "AI did not respond. Try again.",
+        "ai_refused": "AI could not process this file.",
+        "ai_unsupported": "The connected model cannot read this kind of file. Paste text instead.",
+        "unauthorized": "Your session has ended. Sign in again.",
+        "invalid": "Check the lessons: subject and time.",
+        "network": "No connection to the server.",
+        "generic": "Something went wrong. Try again."
+      },
+      "fetch": {
+        "access_denied": "The page needs a login. Share it by link or send a screenshot.",
+        "timeout": "The site is not responding.",
+        "too_large": "The file at the link is too large.",
+        "private_address": "This link is not available.",
+        "dns_failed": "Site not found. Check the link.",
+        "bad_url": "The link looks wrong.",
+        "https_only": "The link must start with https://.",
+        "generic": "Could not open the link. Send a screenshot instead."
+      }
+    }
+  },
+  "tasks": {
+    "title": "Homework",
+    "description": "Class homework and your personal tasks.",
+    "addPersonal": "New task",
+    "addClass": "Homework for the class",
+    "newPersonal": "Personal task",
+    "newClass": "Homework for the whole class",
+    "fields": {
+      "title": "Title",
+      "subject": "Subject",
+      "noSubject": "No subject",
+      "dueDate": "Due date",
+      "description": "Description",
+      "links": "Links",
+      "linksHint": "Separated by spaces, up to 5."
+    },
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "search": "Search tasks",
+    "status": "Status",
+    "allSubjects": "All subjects",
+    "apply": "Show",
+    "statuses": {
+      "open": "To do",
+      "done": "Done",
+      "all": "All"
+    },
+    "kindClass": "Class",
+    "kindPersonal": "Personal",
+    "due": "due {date}",
+    "markDone": "Mark “{title}” as done",
+    "emptyTitle": "No tasks yet",
+    "emptyDescription": "Add a personal task. Class homework appears once a class editor adds it.",
+    "noMatches": "Nothing found",
+    "errors": {
+      "invalid": "Check the fields. Links must start with http:// or https://.",
+      "forbidden": "Only class editors can add homework for the class.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "network": "Can’t reach the server.",
+      "generic": "Couldn’t save."
+    }
+  },
+  "schoolAdmin": {
+    "title": "School management",
+    "back": "Administration",
+    "subtitle": "Schedule sources, import review, classes and manual edits.",
+    "sourcesTitle": "Schedule sources",
+    "sourcesDescription": "A link to a Google Sheet or a CSV file. You can also just upload a file.",
+    "templateLessons": "Lessons template",
+    "templateAssessments": "SAU/SAT template",
+    "noSources": "No sources yet.",
+    "kinds": {
+      "lessons": "Lessons",
+      "assessments": "SAU and SAT"
+    },
+    "lastSync": "Synced: {time}",
+    "neverSynced": "Never synced",
+    "syncNow": "Sync now",
+    "uploadCsv": "Upload CSV",
+    "deleteSource": "Delete",
+    "sourceTitle": "Name",
+    "sourceTitlePlaceholder": "For example: Grade 10 timetable",
+    "sourceKind": "What it contains",
+    "sourceFormat": "Format",
+    "sourceUrl": "Link (optional)",
+    "sheetsHint": "The sheet must be viewable by link. We never bypass closed sheets.",
+    "csvHint": "A direct https:// link to a CSV file.",
+    "addSource": "Add source",
+    "formatsNote": "Google Sheets and CSV are supported now. Excel, PDF, HTML and table photos come next. If more than half the rows are broken, nothing is published and the current schedule stays.",
+    "issuesTitle": "To review ({count})",
+    "issuesDescription": "Rows the system could not read unambiguously. They are not published.",
+    "noIssues": "No rows to review",
+    "row": "Row {n}",
+    "resolve": "Fixed",
+    "dismiss": "Hide",
+    "reasons": {
+      "missing_field": "a required field is empty",
+      "bad_class": "unclear class",
+      "bad_weekday": "unclear weekday",
+      "bad_period": "wrong lesson number",
+      "bad_time": "wrong time",
+      "bad_date": "wrong date",
+      "bad_type": "unknown assessment type",
+      "bad_quarter": "wrong term",
+      "unknown_subject": "unknown subject",
+      "conflict": "another lesson is already in this slot",
+      "generic": "row error"
+    },
+    "runsTitle": "Recent imports",
+    "noRuns": "No imports yet",
+    "importStatus": {
+      "success": "Done.",
+      "needs_review": "Some rows need review.",
+      "unchanged": "No changes.",
+      "failed": "Failed."
+    },
+    "importCounts": "Published: {published}, to review: {review}.",
+    "importErrors": {
+      "missing_column": "A required column is missing",
+      "too_many_issues": "Too many errors, nothing was published.",
+      "access_denied": "No access to the source. Make the sheet viewable by link.",
+      "not_csv": "The link returns a web page, not CSV.",
+      "too_large": "The file is larger than 2 MB.",
+      "timeout": "The source did not respond in time.",
+      "https_only": "An https:// link is required.",
+      "private_address": "The link points to an internal network.",
+      "dns_failed": "The source site was not found.",
+      "bad_url": "This does not look like a Google Sheets link.",
+      "no_url": "This source has no link, upload a file.",
+      "network": "Network error.",
+      "parse_failed": "Couldn’t read the file.",
+      "source_not_found": "Source not found.",
+      "generic": "Import error."
+    },
+    "classesTitle": "Classes this year",
+    "classesDescription": "Orange dot: a student created the class and it needs confirming.",
+    "noClasses": "No classes yet. They appear after an import or when students sign up.",
+    "unverified": "Not confirmed",
+    "classSchedule": "Class {label}",
+    "classStatus": {
+      "verified": "Confirmed",
+      "unverified": "Awaiting confirmation",
+      "archived": "Archived"
+    },
+    "verify": "Confirm",
+    "archive": "Archive",
+    "lessonsTitle": "Lessons",
+    "noLessons": "No lessons yet.",
+    "assessmentsTitle": "SAU and SAT",
+    "noAssessments": "No SAU or SAT yet.",
+    "manual": "manual",
+    "remove": "Remove",
+    "addLesson": "Add lesson",
+    "addAssessment": "Add SAU/SAT",
+    "fields": {
+      "subject": "Subject",
+      "weekday": "Day",
+      "period": "Lesson number",
+      "start": "Start",
+      "end": "End",
+      "room": "Room",
+      "type": "Type",
+      "date": "Date",
+      "quarter": "Term",
+      "title": "Topic"
+    },
+    "errors": {
+      "forbidden": "You have no rights for this school or class.",
+      "invalid": "Check the fields.",
+      "bad_url": "The link does not fit the chosen format.",
+      "unauthorized": "Your session has ended.",
+      "network": "Can’t reach the server.",
+      "generic": "Something went wrong."
+    }
+  },
+  "grades": {
+    "title": "Grades",
+    "description": "Your SAU and SAT results, term and year grades by the official NIS rules.",
+    "periods": "Period",
+    "quarterShort": "Term {n}",
+    "quarterN": "Term {n}",
+    "year": "Year",
+    "add": "Add a result",
+    "newEntry": "New result",
+    "save": "Save",
+    "cancel": "Cancel",
+    "delete": "Delete result",
+    "fields": {
+      "subject": "Subject",
+      "kind": "Type",
+      "quarter": "Term",
+      "score": "Score",
+      "maxScore": "Out of",
+      "date": "Date",
+      "title": "Topic",
+      "titlePlaceholder": "For example: Kinematics"
+    },
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "percent": "{percent}% this term",
+    "noEntries": "No results yet",
+    "sorOnly": "SAU only so far",
+    "quarterMark": "Term grade",
+    "yearMark": "Year grade",
+    "emptyTitle": "No grades yet",
+    "emptyDescription": "Add your SAU and SAT scores and NIS Pulse will compute your term grade and tell you what you need on the SAT.",
+    "yearNote": "The year grade is the mean of term grades, rounded (3.5 → 4).",
+    "rulesNote": "Calculated by the NIS student assessment rules (2025): SAU 50% + SAT 50%, rounded to a whole percent; 0–39% → 2, 40–64% → 3, 65–84% → 4, 85–100% → 5. Without a SAT the term counts SAU only. This is a guide; the official grade is in the school register.",
+    "calc": {
+      "title": "What you need on the SAT",
+      "target": "Target grade",
+      "sochMax": "SAT max score",
+      "badMax": "Enter the SAT max score.",
+      "noSor": "Add at least one SAU first.",
+      "reached": "A {mark} is already secured, even with 0 on the SAT.",
+      "impossible": "Even a full SAT score won't give a {mark}. Best possible now: {best}.",
+      "needs": "You need at least {score} of {max} ({percent}%) on the SAT to get a {mark}."
+    },
+    "errors": {
+      "invalid": "Check the fields.",
+      "score_above_max": "The score can't exceed the maximum.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "network": "Can’t reach the server.",
+      "generic": "Couldn’t save."
+    },
+    "editEntry": "Fix the score",
+    "quick": {
+      "title": "Quick entry",
+      "hint": "Pick a subject, type “17/20” and press Enter, then the next one.",
+      "otherSubject": "Another subject…",
+      "chooseSubject": "Choose a subject",
+      "pickSubject": "Pick a subject first.",
+      "scoreLabel": "Score, e.g. 17/20",
+      "placeholder": "Score: 17/20",
+      "placeholderWithMax": "Score (out of {max})",
+      "badScore": "Write the score like 17/20.",
+      "needMax": "Add the maximum, e.g. 17/20.",
+      "preview": "{percent}% of the maximum",
+      "more": "Date and topic",
+      "less": "Hide",
+      "saved": "Saved: {what}",
+      "undo": "Undo"
+    },
+    "import": {
+      "open": "Read from a screenshot or link",
+      "title": "Import grades",
+      "description": "Send a screenshot of the e-journal, a photo, a PDF, a link, or just paste text. We find SAU and SAT results and you check them before saving.",
+      "drop": "Drop a screenshot here or paste it (Ctrl+V / ⌘V)",
+      "chooseFile": "Choose file",
+      "otherFile": "Another file",
+      "removeFile": "Remove",
+      "previewAlt": "Chosen screenshot",
+      "urlLabel": "Or a link (sheet, page, image)",
+      "textLabel": "Or paste text",
+      "textPlaceholder": "For example:\nMathematics SAU 17/20 12.11\nPhysics SAT 25 of 30",
+      "privacy": "The screenshot is not stored. Without cloud AI it is read for free right on your device (OCR) and sent nowhere. PDFs and image links need the AI.",
+      "recognise": "Read grades",
+      "reading": "Reading…",
+      "aiOff": "Cloud AI is not connected, so screenshots are read for free on your device (OCR). Sharp table screenshots read well, angled photos less so, so check the rows before saving.",
+      "noConsent": "Without AI consent, screenshots are read for free on your device (OCR). Consent in your profile turns on cloud AI, which is more accurate on photos.",
+      "toProfile": "Open profile",
+      "checkAi": "Read by AI. Check every number: AI can make mistakes.",
+      "checkText": "Found in the text. Check and save.",
+      "include": "Save this grade",
+      "pickSubject": "Choose a subject",
+      "seenAs": "in the source: “{text}”",
+      "duplicate": "already added",
+      "needSubject": "choose the subject",
+      "needMax": "add the maximum",
+      "saveN": "Save: {n}",
+      "again": "Start over",
+      "saved": "Grades saved: {n}.",
+      "errors": {
+        "empty": "Add a screenshot, a link or text.",
+        "too_large": "The file is over 4 MB. Take a smaller screenshot.",
+        "bad_file": "This file type does not work. Use an image (PNG, JPG, WebP), a PDF or text.",
+        "https_only": "The link must start with https://.",
+        "nothing_found": "No SAU/SAT results found.",
+        "ai_not_configured": "AI for screenshots is not connected yet. Paste the grades as text or enter them by hand.",
+        "no_consent": "AI processing consent is needed (in your profile). Or paste the grades as text.",
+        "ai_rate_limited": "AI is busy right now. Try again in a minute.",
+        "ai_unavailable": "AI did not respond. Try again or paste text.",
+        "ai_refused": "AI could not process this file.",
+        "ai_unsupported": "The connected model cannot read this kind of file. Paste text instead.",
+        "unauthorized": "Your session has ended. Sign in again.",
+        "invalid": "Check the rows: subject, score and maximum.",
+        "score_above_max": "The score cannot be above the maximum.",
+        "network": "No connection to the server.",
+        "generic": "Something went wrong. Try again.",
+        "ocr_failed": "Couldn't read the screenshot on this device. Try a larger screenshot or paste the text."
+      },
+      "fetch": {
+        "access_denied": "The page needs a login. Take a screenshot and send it.",
+        "timeout": "The site is not responding.",
+        "too_large": "The file at the link is too large.",
+        "private_address": "This link is not available.",
+        "dns_failed": "Site not found. Check the link.",
+        "bad_url": "The link looks wrong.",
+        "https_only": "The link must start with https://.",
+        "generic": "Could not open the link. Send a screenshot instead."
+      }
+    },
+    "modes": {
+      "label": "Grades mode",
+      "manual": "My grades",
+      "connect": "NIS Connect"
+    },
+    "connect": {
+      "title": "NIS Connect",
+      "description": "View school grades temporarily, with nothing stored. Your manual grades stay unchanged.",
+      "school": "School",
+      "schoolStatus": "Integration for this school: {status}",
+      "schoolStatuses": {
+        "not_verified": "not verified",
+        "awaiting_permission": "awaiting NIS permission",
+        "verified": "verified",
+        "disabled": "disabled"
+      },
+      "providers": {
+        "official_nis": {
+          "name": "NIS school system (SMS)",
+          "note": "Needs an official API or written permission from NIS. Until then real school accounts can't be connected."
+        },
+        "import": {
+          "name": "Import your grades",
+          "note": "Copy the table from your journal or save the page. Read on this device only."
+        },
+        "demo": {
+          "name": "Demo",
+          "note": "Made-up grades to try the mode. Not real data."
+        },
+        "manual": {
+          "name": "Manual",
+          "note": "Regular grades in My grades."
+        }
+      },
+      "availability": {
+        "available": "available",
+        "awaiting_permission": "awaiting permission",
+        "disabled": "disabled by admin"
+      },
+      "state": {
+        "not_connected": "Not connected",
+        "awaiting_permission": "Awaiting integration permission",
+        "connecting": "Connecting",
+        "fetching": "Fetching data",
+        "ready": "Data received",
+        "expired": "Session expired",
+        "unavailable": "School server unavailable",
+        "offline": "No internet",
+        "disabled": "Integration disabled by admin"
+      },
+      "disabledNote": "NIS Connect is paused. My grades work as usual.",
+      "connect": "Connect",
+      "cancel": "Cancel",
+      "noPasswords": "NIS Pulse never asks for your school password, IIN or cookies. If someone asks for them on our behalf, it isn't us.",
+      "offline": "No internet: school sync isn't possible. Import and demo work on the device, My grades is available.",
+      "expired": "The NIS Connect session expired after 30 minutes of inactivity and the temporary data was cleared from memory. Connect again.",
+      "consentTitle": "Before you start",
+      "consent1": "Grades are read in this tab's memory and are not sent to the NIS Pulse server.",
+      "consent2": "We don't store them in the database, browser, logs or analytics. Reloading, signing out or Disconnect erases them.",
+      "consent3": "Use only your own grades. If you are under 18, talk it over with your parents.",
+      "consent4": "NIS Pulse is not an official NIS service. Official grades are in the school journal.",
+      "agree": "Got it, continue",
+      "howTitle": "How to import",
+      "how1": "Open your journal in the official school system (sign in there yourself).",
+      "how2": "Select the grades table and copy it (Ctrl+A, Ctrl+C) or save the page (Ctrl+S).",
+      "how3": "Paste the text here or pick the saved file. Check and fix the rows.",
+      "screenshotHint": "A screenshot can be read by the regular import, which also previews before saving:",
+      "toManual": "My grades",
+      "pasteLabel": "Copied journal",
+      "pastePlaceholder": "Mathematics SAU 1 — 17/20 …",
+      "read": "Read",
+      "file": "Page file",
+      "tooBig": "The file is too large.",
+      "nothingFound": "No SAU/SAT scores like \"17/20\" found. Try copying the grades table itself.",
+      "demoIntro": "The demo shows how the mode looks using made-up grades.",
+      "demoLoad": "Show demo",
+      "source": {
+        "import": "Imported by you · temporary",
+        "demo": "Demo data",
+        "screenshot": "From a screenshot · temporary"
+      },
+      "fetchedAt": "Received at {time}",
+      "refresh": "Refresh",
+      "disconnect": "Disconnect",
+      "separate": "This data is separate from My grades and isn't counted there unless you move it yourself.",
+      "forecast": "Calculated forecast",
+      "officialUnavailable": "The official term grade is in the school journal.",
+      "pick": "Select to move",
+      "pickSubject": "Pick a subject",
+      "alreadyManual": "already in My grades",
+      "removeRow": "Remove row",
+      "incomplete": "Rows without a maximum: {n}. They are not counted (not treated as zero).",
+      "insightsButton": "Insights",
+      "insightsNote": "Computed on the device, no AI and nothing sent. A hint about scores, not a judgement of your knowledge.",
+      "insightsNone": "No clear risks.",
+      "insight": {
+        "low": "{name}: forecast {mark} ({percent}%) — worth some attention.",
+        "close": "{name}: {gap}% short of {next} — close.",
+        "no_soch": "{name}: no SAT yet — check what you need in the calculator above."
+      },
+      "insightsPrep": "Prepare and study:",
+      "toPrepare": "Prepare",
+      "toFocus": "Focus Garden",
+      "saveN": "Move to my grades ({n})",
+      "saveExplain": "Selected: {n}. After moving, these become regular manual grades stored in your account like ones you added yourself, not temporary NIS Connect data. Matching grades are skipped.",
+      "saveUnderstand": "I understand, save as my grades",
+      "saveConfirm": "Save",
+      "saved": "Saved: {n}, skipped as duplicates: {skipped}.",
+      "saveFailed": "Couldn't save.",
+      "connectedN": "Sources connected: {n}",
+      "multiHint": "You can connect several sources at once. Matching grades from different sources count once.",
+      "disconnectAll": "Disconnect all",
+      "crossDuplicates": "Matches between sources: {n}. Each counted once.",
+      "sourceShort": {
+        "import": "import",
+        "demo": "demo",
+        "screenshot": "screenshot"
+      },
+      "bookmarkletTitle": "One button instead of copying",
+      "bookmarkletText": "Drag the button below to your bookmarks bar. Then open your journal in the school system (where you are signed in) and click the bookmark: the grade tables open here.",
+      "bookmarkletName": "→ NIS Pulse",
+      "bookmarkletNote": "The bookmark runs only in your browser: it reads the tables you see and passes them to this tab. It doesn't sign in, doesn't touch passwords or cookies, and nothing goes to our server. IINs, e-mails and phone numbers are stripped.",
+      "bookmarkletEmpty": "No tables found on this page. Open the grades page or select the table and click again.",
+      "shotTitle": "Journal screenshot → grades",
+      "shotText": "Take a screenshot of your grades in the school journal and upload or paste it (Ctrl+V / ⌘V). We find the SAU and SAT marks, and you check and fix the rows.",
+      "shotPick": "Upload screenshot",
+      "shotReading": "Reading…",
+      "shotAiOff": "Screenshot recognition isn't connected yet: no AI model on the server. You can paste the table text below for now.",
+      "shotNoConsent": "To read screenshots, allow AI processing in your profile.",
+      "toProfile": "Open profile",
+      "shotNothing": "No SAU/SAT scores found on the screenshot. Try a larger one with only the grades table.",
+      "shotFailed": "Couldn't read the screenshot. Try again or paste the text.",
+      "shotPrivacy": "The screenshot is shrunk in your browser, sent to the AI model only to read it, and is not stored by us or in history. Crop out your name and IIN if they are visible.",
+      "shotReadingLocal": "Reading on this device… {pct}%",
+      "shotEngineLocal": "Free · on this device",
+      "shotEngineAi": "Cloud AI",
+      "shotPrivacyLocal": "The screenshot is read inside your browser (OCR) and sent nowhere. Sharp table screenshots read well; blurry or angled photos less so, so check the rows below. The first run downloads the engine (~10 MB)."
+    }
+  },
+  "ai": {
+    "title": "Pulse AI",
+    "description": "An assistant that knows your schedule, grades and tasks and remembers what you agreed on.",
+    "notConfigured": "Pulse AI is not connected yet: a platform admin needs to add the model key. The chat will work as soon as that happens.",
+    "consent": {
+      "title": "Your consent is needed",
+      "description": "To answer, Pulse AI sends your question and the needed data (schedule, grades, tasks) to Anthropic's Claude model, whose servers are outside Kazakhstan. We never use it for ads, and you can revoke consent in your profile."
+    },
+    "intro": "Ask about your schedule, SAU and SAT, grades, or ask for a study plan.",
+    "suggestions": {
+      "week": "What do I have this week?",
+      "grades": "How are my grades this term?",
+      "plan": "Make a plan for my next SAT"
+    },
+    "placeholder": "Write a message…",
+    "disabledPlaceholder": "Chat unavailable",
+    "send": "Send",
+    "thinking": "Pulse is thinking…",
+    "usedData": "Used: {list}",
+    "tools": {
+      "get_schedule": "schedule",
+      "get_grades": "grades",
+      "get_tasks": "tasks",
+      "create_task": "task created",
+      "remember": "remembered",
+      "forget": "forgotten",
+      "other": "data",
+      "list_diary": "diary",
+      "create_diary_entry": "diary entry",
+      "list_reminders": "reminders",
+      "set_reminder": "reminder",
+      "search_knowledge": "knowledge base",
+      "get_study_progress": "study progress"
+    },
+    "newChat": "New chat",
+    "noChats": "No chats yet",
+    "deleteChat": "Delete chat",
+    "memory": {
+      "title": "What Pulse remembers",
+      "description": "Facts that help Pulse answer better. You can see and delete them any time.",
+      "empty": "Nothing yet.",
+      "delete": "Forget",
+      "add": "For example: I want a 5 in physics",
+      "save": "Remember"
+    },
+    "disclaimer": "Pulse AI can make mistakes. Check important things with your teacher and the official register.",
+    "errors": {
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "invalid": "The message is empty or too long.",
+      "no_consent": "Give consent to data processing first.",
+      "not_configured": "Pulse AI is not connected yet.",
+      "refused": "Pulse can't answer this request. Try rephrasing.",
+      "rate_limited": "The service is busy, try again in a minute.",
+      "too_many": "Too many messages this hour. Take a break and come back later.",
+      "unavailable": "Pulse AI is unavailable right now. Your message is saved, try again later."
+    },
+    "modes": {
+      "label": "Mentor mode",
+      "chat": "Free question",
+      "explain": "Explain a topic",
+      "check": "Test my knowledge",
+      "prep_sor": "Prepare me for SAU",
+      "prep_soch": "Prepare me for SAT",
+      "mistakes": "Go over mistakes",
+      "plan": "Make a plan",
+      "test": "Practice test",
+      "step_by_step": "Step-by-step problem"
+    }
+  },
+  "prepare": {
+    "title": "Test prep",
+    "description": "Exam mode for SAU and SAT: topics, materials, videos and practice work.",
+    "upcoming": "Upcoming assessments",
+    "noUpcoming": "No upcoming SAU or SAT",
+    "noUpcomingDescription": "They appear once the school connects its assessment schedule.",
+    "today": "today",
+    "inDays": "in {days} d",
+    "passed": "passed",
+    "progress": "{done} of {total}",
+    "quarter": "Term {n}",
+    "back": "Test prep",
+    "backToPrep": "Back to prep",
+    "save": "Save",
+    "cancel": "Cancel",
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "topics": {
+      "title": "Topics to revise",
+      "description": "Add topics from the assessment specification. The diagnostic marks weak ones.",
+      "empty": "No topics yet.",
+      "add": "New topic",
+      "addShort": "Add",
+      "markDone": "Topic “{title}” revised",
+      "weak": "review",
+      "delete": "Delete topic"
+    },
+    "practice": {
+      "title": "Practice with Pulse AI",
+      "notConfigured": "Question generation works once Pulse AI is connected.",
+      "noConsent": "To generate questions, give consent to AI data processing.",
+      "toProfile": "Go to profile",
+      "aiNote": "Questions are made by AI for your topics. It can make mistakes: if an answer looks wrong, check your textbook.",
+      "generating": "Pulse is preparing questions, this takes up to a minute…",
+      "history": "My attempts",
+      "done": "Finished",
+      "continue": "Continue",
+      "modes": {
+        "diagnostic": "Diagnostic",
+        "practice": "Practice",
+        "mock": "Mock SAU/SAT"
+      },
+      "modeHints": {
+        "diagnostic": "6 questions to find weak topics",
+        "practice": "8 tasks focused on weak topics",
+        "mock": "10 tasks in assessment format"
+      },
+      "question": "Question {n}",
+      "answer": "Your answer",
+      "submit": "Check",
+      "correct": "Correct",
+      "wrong": "Wrong. Correct answer: {answer}",
+      "sample": "Model answer:",
+      "aiGenerated": "Questions are AI-generated. Check disputed answers with a textbook or teacher.",
+      "score": "{correct} of {total} correct",
+      "openNote": "Check open questions yourself against the model answer.",
+      "weak": "Worth revising: {list}. These topics were added to your prep plan.",
+      "allGood": "Great, no mistakes. Try the mock assessment.",
+      "estimateNote": "This is a rough estimate from a few questions, not an exact measure of your knowledge."
+    },
+    "videos": {
+      "title": "Video lessons",
+      "notConfigured": "Video suggestions come with a YouTube key. For now you can open a search.",
+      "none": "No suitable videos found.",
+      "search": "Search YouTube: {query}"
+    },
+    "materials": {
+      "title": "Materials",
+      "forSubject": "Materials: {subject}",
+      "add": "Add material",
+      "allSubjects": "All subjects",
+      "filter": "Show",
+      "empty": "No materials yet",
+      "emptySubject": "No materials for this subject yet",
+      "emptyDescription": "Add your own links, notes and tests. Class materials are added by the class editor.",
+      "delete": "Delete material",
+      "minutes": "{n} min",
+      "fields": {
+        "title": "Title",
+        "url": "Link (https)",
+        "subject": "Subject",
+        "type": "Type",
+        "topic": "Topic",
+        "language": "Language",
+        "level": "Level",
+        "minutes": "Minutes to study",
+        "source": "Source",
+        "sourcePlaceholder": "For example: textbook, Khan Academy",
+        "scope": "For whom",
+        "description": "Description"
+      },
+      "types": {
+        "video": "Video",
+        "theory": "Theory",
+        "rules": "Rules",
+        "formulas": "Formulas",
+        "notes": "Notes",
+        "practice": "Practice",
+        "test": "Test",
+        "flashcards": "Flashcards",
+        "textbook": "Textbook",
+        "mistakes": "Mistake review"
+      },
+      "levels": {
+        "basic": "Basic",
+        "medium": "Medium",
+        "advanced": "Advanced"
+      },
+      "scopes": {
+        "personal": "Personal",
+        "class": "For the class"
+      }
+    },
+    "errors": {
+      "invalid": "Check the fields. The link must start with https://.",
+      "forbidden": "Only the class editor can add class materials.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "no_consent": "Give consent to AI data processing in your profile first.",
+      "not_configured": "Pulse AI is not connected yet.",
+      "too_many": "Too many works created today. Try tomorrow.",
+      "refused": "The AI couldn't create questions on this topic.",
+      "rate_limited": "The service is busy, try again in a minute.",
+      "unavailable": "Couldn't create questions. Try later.",
+      "network": "Can’t reach the server.",
+      "generic": "Something went wrong."
+    }
+  },
+  "diary": {
+    "title": "Diary",
+    "description": "Private notes, to-dos, events and reminders. Only you can see them.",
+    "add": "New entry",
+    "save": "Save",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "delete": "Delete",
+    "markDone": "Mark “{title}” as done",
+    "hasReminder": "reminder",
+    "aiVisibleBadge": "visible to Pulse AI",
+    "today": "Today",
+    "prev": "Previous",
+    "next": "Next",
+    "emptyDay": "Nothing planned.",
+    "notesTitle": "Notes and undated to-dos",
+    "search": "Search the diary",
+    "allCategories": "All categories",
+    "apply": "Show",
+    "noMatches": "Nothing found",
+    "noNotes": "No notes yet",
+    "noNotesDescription": "Write down a thought, a to-do list or an idea. Undated entries land here.",
+    "weekdaysShort": "Mon,Tue,Wed,Thu,Fri,Sat,Sun",
+    "privacy": "Your diary is private: other students and admins can't see it. Pulse AI only reads entries marked “Pulse AI can see this”.",
+    "views": {
+      "label": "Calendar view",
+      "day": "Day",
+      "week": "Week",
+      "month": "Month"
+    },
+    "legend": {
+      "personal": "My entries",
+      "school": "Lessons",
+      "assessment": "SAU and SAT"
+    },
+    "school": {
+      "sor": "SAU",
+      "soch": "SAT",
+      "lessons": "Lessons: {n}"
+    },
+    "kinds": {
+      "event": "Event",
+      "todo": "To-do",
+      "note": "Note"
+    },
+    "recurrence": {
+      "none": "Don't repeat",
+      "daily": "Every day",
+      "weekly": "Every week",
+      "monthly": "Every month"
+    },
+    "fields": {
+      "kind": "Entry type",
+      "title": "Title",
+      "date": "Date",
+      "dueDate": "Due date (optional)",
+      "start": "Start",
+      "end": "End",
+      "recurrence": "Repeat",
+      "repeatUntil": "Repeat until",
+      "remind": "Remind me",
+      "category": "Category",
+      "categoryPlaceholder": "For example: study, sport, personal",
+      "body": "Text",
+      "aiVisible": "Pulse AI can see this entry"
+    },
+    "remind": {
+      "none": "No reminder",
+      "atTime": "At the time of the event",
+      "min": "{n} minutes before",
+      "hour": "1 hour before",
+      "day": "1 day before",
+      "note": "Without a time the reminder fires at 18:00. Reminders arrive while NIS Pulse is open in a browser tab or installed as an app and running."
+    },
+    "reminders": {
+      "title": "Reminders",
+      "empty": "No reminders.",
+      "new": "New reminder",
+      "add": "Set reminder",
+      "delete": "Delete reminder",
+      "missed": "Missed while the app was closed",
+      "dismiss": "Dismiss",
+      "fields": {
+        "title": "Remind me to",
+        "date": "Date",
+        "time": "Time",
+        "description": "Description",
+        "sound": "Sound"
+      },
+      "channelAsk": "When you create it, the browser will ask for notification permission. Without it the reminder shows inside the app.",
+      "channelSystem": "Channel: browser system notifications.",
+      "channelDenied": "Notifications are blocked in your browser, so the reminder will show inside the app.",
+      "channelUnsupported": "Your browser doesn't support notifications; the reminder will show inside the app."
+    },
+    "errors": {
+      "invalid": "Check the fields.",
+      "date_required": "An event needs a date.",
+      "end_before_start": "The end must be after the start.",
+      "in_past": "That time has already passed.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "network": "Can’t reach the server.",
+      "generic": "Couldn’t save.",
+      "reminder_in_past": "The reminder time has already passed. Pick another date or time.",
+      "reminder_needs_date": "A reminder needs a date."
+    }
+  },
+  "focus": {
+    "title": "Focus Garden",
+    "description": "Focus on studying and grow your tree. Missed days never hurt it.",
+    "skip": "Skip",
+    "minimal": "Minimal mode",
+    "showPanel": "Show settings",
+    "fullscreen": "Full screen",
+    "exitFullscreen": "Exit full screen",
+    "timer": "Timer",
+    "paused": "Paused",
+    "focusing": "Focus",
+    "flowFocusing": "Flowtime: finish when you feel like it",
+    "onBreak": "Break",
+    "pause": "Pause",
+    "resume": "Resume",
+    "finish": "Finish",
+    "cancel": "Cancel session",
+    "skipBreak": "Skip break",
+    "toGarden": "Move to garden",
+    "continue": "Continue growing",
+    "plant": "Plant a seed",
+    "grownHint": "Your tree is grown. Move it to the garden and plant a new one.",
+    "current": "Current session",
+    "settings": "Settings",
+    "method": "Method",
+    "focusMinutes": "Focus, min",
+    "restMinutes": "Rest, min",
+    "subject": "Subject",
+    "noSubject": "No subject",
+    "topic": "Topic or task",
+    "topicPlaceholder": "For example: lens problems",
+    "speciesLabel": "What to plant",
+    "sound": "Background sound",
+    "volume": "Volume",
+    "plantSound": "Soft planting sound",
+    "history": "Session history",
+    "fairness": "Plants grow from calm regular sessions: at most an hour of one session counts, and a tree is grown after about 5 hours of focus. Time after finishing never counts.",
+    "species": {
+      "oak": "Oak",
+      "sakura": "Sakura",
+      "spruce": "Spruce"
+    },
+    "stages": {
+      "1": "sprout",
+      "2": "new leaves",
+      "3": "first trunk",
+      "4": "branches",
+      "5": "young tree",
+      "6": "mature tree"
+    },
+    "sounds": {
+      "silence": "Silence",
+      "rain": "Rain",
+      "forest": "Forest",
+      "fireplace": "Fireplace",
+      "library": "Quiet library",
+      "white": "White noise"
+    },
+    "methods": {
+      "pomodoro": {
+        "name": "Pomodoro 25/5",
+        "description": "25 minutes of focus, 5 minutes of rest; a 15-minute break after 4 cycles. A good default."
+      },
+      "52_17": {
+        "name": "52/17",
+        "description": "52 minutes of work and 17 of rest. Not for everyone: try it and compare."
+      },
+      "flowtime": {
+        "name": "Flowtime",
+        "description": "Work as long as it flows and decide yourself when to stop and rest."
+      },
+      "micro": {
+        "name": "Micro Focus 10/3",
+        "description": "10 minutes of work, 3 of rest. Helps to start a hard task."
+      },
+      "deep": {
+        "name": "Deep Work 45/15",
+        "description": "45 minutes on one task without switching, then 15 minutes of rest."
+      },
+      "custom": {
+        "name": "Custom",
+        "description": "Set your own focus and rest length. Your settings are remembered."
+      }
+    },
+    "stats": {
+      "title": "This week",
+      "sessions": "sessions",
+      "minutes": "focus minutes",
+      "trees": "trees in the garden",
+      "weekChart": "Focus minutes by day of week",
+      "min": "min",
+      "bySubject": "By subject (30 days)",
+      "byMethod": "Methods (30 days)",
+      "empty": "No finished sessions yet.",
+      "note": "Quality matters more than hours. Links between sessions and grades are hints, not proof."
+    },
+    "garden": {
+      "title": "My garden",
+      "empty": "Your garden is empty",
+      "emptyDescription": "When a tree is grown, move it here and plant a new one.",
+      "grownIn": "Grown with {hours} h of focus"
+    },
+    "errors": {
+      "already_active": "You already have a session running.",
+      "not_grown": "The tree is still growing.",
+      "unauthorized": "Your session has ended. Please sign in again.",
+      "invalid": "Check the settings.",
+      "network": "Can’t reach the server.",
+      "generic": "Something went wrong."
+    },
+    "planTask": "Task from your study plan: {topic}. The timer is already set.",
+    "understanding": {
+      "title": "How well do you understand the topic now?",
+      "levels": {
+        "1": "not at all",
+        "2": "a little",
+        "3": "partly",
+        "4": "mostly",
+        "5": "confidently"
+      },
+      "markDone": "Mark plan task as done",
+      "note": "Running the timer doesn't mean you've mastered the topic: you decide. Your rating helps the mentor adjust your plan.",
+      "save": "Save",
+      "later": "Later",
+      "saved": "Saved. The mentor will take this into account in its next tips.",
+      "backToPlan": "Back to plan"
+    }
+  },
+  "weekly": {
+    "title": "Weekly review",
+    "range": "{from} – {to}",
+    "prev": "Previous week",
+    "next": "Next week",
+    "noSubject": "No subject",
+    "stat": {
+      "grades": "new grades",
+      "tasks": "tasks done",
+      "focus": "focus minutes",
+      "diary": "diary entries"
+    },
+    "attention": "Worth your attention",
+    "attentionHint": "Based only on your data, no guesses.",
+    "allGood": "All good: nothing worrying in your data.",
+    "hint": {
+      "belowTarget": "{subject}: {percent}% now, below your target of {target}.",
+      "overdue": "Overdue tasks: {count}.",
+      "sochUnprepared": "{subject} SAT on {date}, less than half of the prep done.",
+      "focusDrop": "Less focus: {now} min vs {before} min last week.",
+      "noActivity": "No activity this week yet."
+    },
+    "grades": "Grades this week",
+    "noGrades": "No grades this week",
+    "sor": "SAU",
+    "soch": "SAT",
+    "focus": "Focus",
+    "focusDelta": "{delta} min vs last week",
+    "noFocus": "No focus sessions",
+    "openFocus": "Open Focus Garden",
+    "min": "{n} min",
+    "tasks": "Tasks due this week",
+    "noTasks": "No tasks due this week",
+    "upcoming": "Upcoming SAU and SAT",
+    "upcomingHint": "Next two weeks",
+    "noClass": "Set your class in the profile to see the schedule.",
+    "noUpcoming": "No upcoming SAU or SAT",
+    "prep": "prep {done}/{total}",
+    "diary": "Diary",
+    "disclaimer": "The review is computed from your grades, tasks, focus and diary. Links between them are hints, not proof."
+  },
+  "academic": {
+    "label": "School week",
+    "weekQuarter": "School week {week} · Term {quarter}, week {qweek}",
+    "unconfigured": "The school calendar hasn't been added yet",
+    "configure": "Set up calendar",
+    "holiday": "It's holiday time",
+    "holidayNamed": "It's holiday time: {title}",
+    "summer": "Summer holidays",
+    "beforeYear": "The school year hasn't started yet",
+    "holidays": "holidays",
+    "untilQuarter": "Term {quarter} starts in {n, plural, one {# day} other {# days}}",
+    "untilSchool": "School starts in {n, plural, one {# day} other {# days}}",
+    "nextSchoolDay": "Next school day: {day}",
+    "weeksLeft": "Until the end of term: {n, plural, =0 {this is the last week} one {# week} other {# weeks}}",
+    "daysLeft": "School days left: {n}",
+    "nextHoliday": "{title} in {n, plural, one {# day} other {# days}}",
+    "unconfirmed": "Calendar not confirmed",
+    "unconfirmedHint": "The dates were entered by an admin without official confirmation and may change."
+  },
+  "countdown": {
+    "daysHours": "{days}d {hours}h",
+    "days": "{days, plural, one {# day} other {# days}}",
+    "hoursMinutes": "{hours}h {minutes}m",
+    "minutes": "{minutes} min",
+    "tomorrow": "tomorrow",
+    "todayNoTime": "today",
+    "running": "in progress",
+    "done": "finished",
+    "tones": {
+      "calm": "More than a week",
+      "soon": "3–7 days",
+      "near": "1–3 days",
+      "imminent": "Less than a day",
+      "running": "In progress",
+      "done": "Finished"
+    }
+  },
+  "upcoming": {
+    "title": "Upcoming assessments",
+    "all": "All",
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "noTime": "time not set",
+    "week": "Week {n}",
+    "prep": "Prep: {done} of {total}",
+    "none": "No upcoming SAUs or SATs.",
+    "noneUpcoming": "All assessments are done. New ones will show up here automatically.",
+    "more": "And {n} more on the prep page",
+    "showHistory": "History ({n})",
+    "hideHistory": "Hide history"
+  },
+  "mentor": {
+    "title": "Your AI mentor",
+    "ask": "Ask",
+    "basis": "Tips are based on your schedule, plan and practice results, not just your grades.",
+    "kinds": {
+      "sor": "SAU",
+      "soch": "SAT"
+    },
+    "rec": {
+      "plan_today": "Your {kindLabel} in {subject} is {days, plural, =0 {less than a day away} one {# day away} other {# days away}}. Today: {topic} ({minutes} min){more, plural, =0 {} other { and # more}}.",
+      "make_plan": "Your {kindLabel} in {subject} is in {days, plural, =0 {less than a day} one {# day} other {# days}}. Shall we make a short study plan with breaks?",
+      "add_topics": "Your {kindLabel} in {subject} is in {days, plural, =0 {less than a day} one {# day} other {# days}}. Add the assessment topics or take a diagnostic so your plan is accurate.",
+      "review_due": "Time to review “{topic}” ({subject}): spaced repetition helps you remember better.",
+      "strong_then": "You're doing well with “{strong}”. Let's move on to “{next}” ({subject}).",
+      "busy_day": "You have {count, plural, one {# task} other {# tasks}} today. Do them in 25-minute blocks with short breaks.",
+      "diagnostic": "Not enough data yet. Take a short diagnostic for your next assessment and I'll tell you what to review.",
+      "no_data": "No tips yet: connect your schedule or add your SAUs and SATs."
+    },
+    "cta": {
+      "plan_today": "Start",
+      "make_plan": "Plan",
+      "add_topics": "Topics",
+      "review_due": "Review",
+      "strong_then": "Go",
+      "busy_day": "Tasks",
+      "diagnostic": "Diagnostic",
+      "no_data": "Schedule"
+    },
+    "formats": {
+      "learn": {
+        "name": "Learn",
+        "goal": "Understand the topic from scratch: rule, example, your own example.",
+        "done": "you can explain the topic in your own words"
+      },
+      "review": {
+        "name": "Review",
+        "goal": "Refresh key concepts and formulas.",
+        "done": "you wrote down the main points from memory"
+      },
+      "recall": {
+        "name": "Recall",
+        "goal": "Active recall: remember without hints, then check.",
+        "done": "you recalled the main points without notes"
+      },
+      "practice": {
+        "name": "Practice",
+        "goal": "Solve tasks of increasing difficulty.",
+        "done": "at least 4 of 5 tasks solved"
+      },
+      "test": {
+        "name": "Self-check",
+        "goal": "A short diagnostic to find real gaps.",
+        "done": "diagnostic done or 5 questions answered without hints"
+      },
+      "rest": {
+        "name": "Light review and rest",
+        "goal": "Skim the main points and get a good night's sleep before the assessment.",
+        "done": "quick review done, the rest of the time is for rest"
+      }
+    },
+    "priority": {
+      "high": "important",
+      "low": "optional"
+    },
+    "status": {
+      "planned": "planned",
+      "done": "done",
+      "skipped": "skipped",
+      "declined": "declined"
+    },
+    "min": "{n} min",
+    "focused": "{n} min focused",
+    "understood": "understanding {n}/5",
+    "focus": "In Focus Garden",
+    "markDone": "Done",
+    "skip": "Skip",
+    "decline": "Not needed",
+    "moveTo": "Move to…",
+    "undo": "Undo",
+    "minutesPerDay": "Minutes per day",
+    "replan": "Update plan",
+    "makePlan": "Make a plan",
+    "moved": "The assessment date changed, so the plan was rebuilt for the new date.",
+    "needTopics": "To make a plan, add the assessment topics below or take a diagnostic.",
+    "noPlan": "No plan yet. The mentor will spread topics across days, making time for rest.",
+    "planNote": "You can change the plan: move, skip or decline tasks. It updates itself after practice.",
+    "doneWhen": "Done when {criterion}.",
+    "today": "Today",
+    "start": "Start preparing",
+    "noTime": "time not set",
+    "week": "School week {n}",
+    "openFocus": "Focus Garden",
+    "planTitle": "Personal study plan",
+    "adviceTitle": "Mentor tips",
+    "adviceNoTopics": "The topics for this assessment aren't known yet. Add them from the specification or take a diagnostic.",
+    "levels": {
+      "unknown": "no data",
+      "needs_review": "needs review",
+      "getting_there": "getting there",
+      "confident": "confident",
+      "done": "reviewed"
+    },
+    "adviceDiagnostic": "Some topics have no data: a short diagnostic will show the real gaps.",
+    "adviceReview": "Start with the “needs review” topics: the plan already puts them first.",
+    "adviceGood": "Your topics are in good shape. Keep them fresh with short reviews.",
+    "fromKnowledge": "From the knowledge base (with sources):",
+    "noKnowledge": "The knowledge base has no materials on this topic yet. Tips are based on your topics and results.",
+    "modeLinks": {
+      "prep_sor": "Prepare me for SAU",
+      "prep_soch": "Prepare me for SAT",
+      "explain": "Explain a topic",
+      "check": "Test my knowledge",
+      "mistakes": "Go over my mistakes"
+    },
+    "aiNoConsent": "To study with AI, give your consent in your profile. The plan and tips work without AI too.",
+    "aiOff": "No AI provider is connected: the plan and tips follow built-in rules, without AI.",
+    "errors": {
+      "generic": "Something went wrong. Please try again.",
+      "network": "Can't reach the server.",
+      "no_topics": "Add at least one topic first.",
+      "past": "This assessment has already passed.",
+      "bad_day": "This task can only be moved to a day before the assessment.",
+      "invalid": "Check your input.",
+      "unauthorized": "Please sign in."
+    }
+  },
+  "offline": {
+    "banner": "Offline mode. Showing saved data.",
+    "lastSync": "Synced: {date}",
+    "noChanges": "Changes and AI will be available once you're back online.",
+    "retry": "Check connection",
+    "noDataTitle": "No saved data",
+    "noDataDescription": "Open NIS Pulse at least once with internet, and your schedule will be available offline.",
+    "assessments": "SAUs and SATs",
+    "schedule": "Schedule",
+    "thisWeek": "This week",
+    "nextWeek": "Next week",
+    "noSchedule": "Schedule not saved yet.",
+    "plans": "Study plan",
+    "today": "today",
+    "min": "min",
+    "tasks": "Tasks",
+    "noTasks": "No saved tasks.",
+    "aiOffline": "The AI mentor isn't available offline."
+  },
+  "install": {
+    "why": "Install NIS Pulse as an app: open it from your home screen and use it offline.",
+    "installed": "The app is already installed on this device.",
+    "button": "Install app",
+    "ios": "iPhone and iPad: in Safari, tap Share → Add to Home Screen.",
+    "macSafari": "Mac (Safari): File menu → Add to Dock.",
+    "other": "Android, Windows, macOS: in Chrome or Edge, click the install icon in the address bar or Install app in the menu."
+  },
+  "feedback": {
+    "title": "Report a bug",
+    "description": "Tell us what happened. We read every report.",
+    "close": "Close",
+    "category": "Category",
+    "categories": {
+      "schedule": "Schedule error",
+      "grades": "Grade calculation error",
+      "ai": "AI problem",
+      "focus": "Focus Garden problem",
+      "design": "Design issue",
+      "auth": "Sign-in problem",
+      "feature": "Feature request",
+      "other": "Other"
+    },
+    "problem": "What happened",
+    "problemHint": "At least 10 characters. Steps to reproduce the bug help a lot.",
+    "expected": "What you expected to see",
+    "screenshot": "Screenshot (optional)",
+    "attach": "Attach screenshot",
+    "screenshotPreview": "Attached screenshot",
+    "removeScreenshot": "Remove screenshot",
+    "privacyWarning": "Screenshots may contain personal data: grades, names, messages. Cover them before sending. Image metadata (including location) is removed automatically.",
+    "tech": "Attach technical info",
+    "techList": "Page section, app version, browser, OS, screen size, time. No passwords, messages or location.",
+    "send": "Send",
+    "cancel": "Cancel",
+    "sent": "Thanks! Report number: {id}",
+    "sentHint": "You can check the status in your profile under My reports.",
+    "done": "Done",
+    "statuses": {
+      "new": "New",
+      "reviewing": "Under review",
+      "in_progress": "Being fixed",
+      "fixed": "Fixed",
+      "closed": "Closed"
+    },
+    "errors": {
+      "generic": "Couldn't send. Please try again.",
+      "offline": "No internet. Send it once you're back online.",
+      "invalid": "Check the fields: the description needs at least 10 characters.",
+      "too_many": "Too many reports in a row. Try again later.",
+      "duplicate": "This report has already been sent.",
+      "bad_image": "Couldn't read the image. Use PNG, JPEG or WebP up to 15 MB.",
+      "unauthorized": "Please sign in."
+    }
+  },
+  "feedbackAdmin": {
+    "title": "Bug reports",
+    "description": "All user reports: filters, statuses, priorities and internal notes.",
+    "back": "Admin",
+    "status": "Status",
+    "category": "Category",
+    "sort": "Sort",
+    "priority": "Priority",
+    "allStatuses": "All statuses",
+    "allCategories": "All categories",
+    "sorts": {
+      "newest": "Newest first",
+      "oldest": "Oldest first",
+      "category": "By category",
+      "priority": "By priority"
+    },
+    "apply": "Show",
+    "empty": "No reports",
+    "priorities": {
+      "low": "Low",
+      "normal": "Normal",
+      "high": "High",
+      "critical": "Critical"
+    },
+    "duplicateBadge": "duplicate {id}",
+    "expected": "Expected:",
+    "techLine": "{section} · version {version} · {browser} · {os} · {screen}",
+    "screenshot": "Open screenshot",
+    "markFixed": "Mark as fixed",
+    "commentPlaceholder": "Internal comment (only admins can see it)",
+    "addComment": "Add",
+    "duplicateOf": "Duplicate of report",
+    "merge": "Merge",
+    "errors": {
+      "generic": "Something went wrong.",
+      "forbidden": "No permission.",
+      "invalid": "Check your input.",
+      "not_found": "No report with this number was found."
+    }
+  },
+  "knowledgeAdmin": {
+    "title": "Mentor knowledge base",
+    "description": "Curricula, learning objectives, criteria, descriptors, theory, formulas and common mistakes. The mentor searches them and cites the source.",
+    "back": "Admin",
+    "rules": "Only add materials that are legally available or used with permission. No confidential tasks from upcoming SAUs or SATs. Don't make up objectives or criteria: take them only from the source.",
+    "sources": "Sources",
+    "empty": "No sources yet",
+    "emptyDescription": "While the base is empty, the mentor honestly says there are no materials.",
+    "chunks": "{n, plural, one {# chunk} other {# chunks}}",
+    "addSource": "Add source",
+    "sourceTitle": "Document title",
+    "url": "Link (https)",
+    "publisher": "Publisher",
+    "language": "Language",
+    "license": "Basis for use",
+    "licenseHint": "For example: “official public document” or “author's permission dated …”.",
+    "addChunks": "Add material",
+    "addChunksDescription": "Paste the text. Start sections with “## Heading”, and put a learning objective on its own line as “цель: 8.2.1.3”.",
+    "needSource": "Add a source first.",
+    "source": "Source",
+    "subject": "Subject",
+    "anySubject": "Any subject",
+    "kind": "Type",
+    "kinds": {
+      "program": "Curriculum",
+      "objective": "Learning objective",
+      "topic": "Topic",
+      "criterion": "Assessment criterion",
+      "descriptor": "Descriptor",
+      "theory": "Theory",
+      "formula": "Formulas",
+      "example": "Permitted example",
+      "mistake": "Common mistake"
+    },
+    "grade": "Grade",
+    "quarter": "Term",
+    "any": "Any",
+    "chunkTitle": "Heading (if the text has no “##”)",
+    "text": "Text",
+    "textHint": "Long sections are split into chunks automatically.",
+    "added": "Chunks added: {n}",
+    "saved": "Saved",
+    "deleteSource": "Delete source and all its chunks",
+    "errors": {
+      "generic": "Something went wrong.",
+      "forbidden": "No permission.",
+      "invalid": "Check the fields (basis for use is required).",
+      "empty": "The text is empty."
+    }
+  },
+  "calendarAdmin": {
+    "title": "School calendar",
+    "description": "Terms, holidays, public holidays and day swaps. School weeks on the home page are counted from them.",
+    "back": "Admin",
+    "year": "School year",
+    "scope": "Applies to",
+    "allSchools": "All NIS schools (default)",
+    "show": "Show",
+    "noInvent": "Only enter dates from an official source (an order or a school letter). Until the calendar is confirmed, students see a “not confirmed” label.",
+    "statuses": {
+      "unconfirmed": "Not confirmed",
+      "confirmed": "Confirmed"
+    },
+    "usesDefault": "No custom calendar: the shared NIS calendar is used.",
+    "none": "No calendar created yet.",
+    "status": "Status",
+    "days": "School week",
+    "days5": "5 days (Mon–Fri)",
+    "days6": "6 days (Mon–Sat)",
+    "source": "Source of dates",
+    "sourceHint": "A link or document reference. Required for “confirmed” status.",
+    "save": "Save",
+    "create": "Create calendar",
+    "saved": "Saved",
+    "periods": "Periods",
+    "periodsDescription": "School days fall within terms, excluding holidays and days off. A workday moved to Saturday is a “school day (swap)”.",
+    "noPeriods": "No periods yet. Start with the terms.",
+    "quarterN": "Term {n}",
+    "kinds": {
+      "quarter": "Term",
+      "holiday": "Holidays",
+      "day_off": "Day off / public holiday",
+      "workday": "School day (swap)"
+    },
+    "kindHints": {
+      "quarter": "First and last school day of the term.",
+      "holiday": "Holidays between terms or within a term.",
+      "day_off": "A public holiday or a moved day off.",
+      "workday": "A Saturday or Sunday that became a school day due to a swap."
+    },
+    "kind": "Type",
+    "quarter": "Number",
+    "from": "From",
+    "to": "To",
+    "add": "Add",
+    "delete": "Delete",
+    "addHolidays": "Add public holidays",
+    "addHolidaysHint": "Only holidays with a fixed date by law. Add Kurban Ait and day swaps from this year's government decree.",
+    "errors": {
+      "generic": "Something went wrong.",
+      "network": "No connection.",
+      "forbidden": "No permission for this calendar.",
+      "invalid": "Check the dates.",
+      "source_required": "Add a source for “confirmed” status.",
+      "duplicate_quarter": "This term already exists.",
+      "quarter_order": "Terms must be in order.",
+      "outside_year": "Dates are outside this school year.",
+      "overlap": "Terms overlap."
+    },
+    "periodTitle": "Name"
+  },
+  "mentorSettings": {
+    "title": "AI mentor and memory",
+    "description": "What the mentor knows about your studying. It's all visible, and you can edit or delete it. Your name and contacts are never sent to the AI.",
+    "personalization": "Personalization",
+    "personalizationHint": "The mentor uses your grades, practice, plans and self-ratings. If you turn this off, tips become general.",
+    "minutes": "How many minutes a day you can study",
+    "save": "Save",
+    "stored": "Saved topic progress",
+    "empty": "Nothing yet: data will appear after practice and Focus Garden sessions.",
+    "row": "practice {practice} · review {next}",
+    "selfRating": "My understanding rating",
+    "noRating": "not rated",
+    "rating": "{n}/5",
+    "delete": "Delete",
+    "clear": "Delete mentor history",
+    "confirmClear": "Delete all saved progress? Plans and tasks will stay.",
+    "cancel": "Cancel",
+    "installTitle": "App on your phone and computer",
+    "reportsTitle": "My reports",
+    "reportsDescription": "Status of your bug reports.",
+    "reportsEmpty": "No reports yet. The Report a bug button is in the menu."
+  },
+  "connectAdmin": {
+    "title": "NIS Connect",
+    "description": "Module switch, schools, data sources and anonymous stats. Students' temporary grades are not available here.",
+    "back": "Back to admin",
+    "noApi": "No official API for NIS SMS was found (checked 12.12.2026). Real school sources stay off until the system owners give written permission.",
+    "settingsTitle": "Module",
+    "settingsDescription": "Changes are checked on the server and written to the audit log.",
+    "switches": {
+      "enabled": "NIS Connect enabled",
+      "importEnabled": "Import your grades",
+      "demoEnabled": "Demo mode",
+      "officialEnabled": "NIS school system"
+    },
+    "lockedReal": "Can't be enabled: no permitted API or adapter.",
+    "pauseNote": "Message to students while paused",
+    "save": "Save",
+    "pauseNow": "Emergency disable",
+    "saved": "Saved.",
+    "savedShort": "Saved",
+    "errorShort": "Error",
+    "errors": {
+      "forbidden": "Not allowed.",
+      "invalid": "Check the fields.",
+      "no_permission": "Real sources can't be enabled without permission.",
+      "network": "No connection to the server.",
+      "generic": "Something went wrong."
+    },
+    "healthTitle": "Source status",
+    "flagOn": "Deploy flag NIS_CONNECT_REAL_DATA is on.",
+    "flagOff": "Deploy flag NIS_CONNECT_REAL_DATA is off: real school data is blocked.",
+    "schoolsTitle": "Schools",
+    "schoolsDescription": "\"Verified\" appears only after a permitted adapter has really been tested.",
+    "school": "School",
+    "source": "Source",
+    "sourceNone": "None",
+    "status": "Status",
+    "note": "Note",
+    "statsTitle": "Last 30 days",
+    "statsDescription": "Counters only: no users, grades or error text.",
+    "statsEmpty": "Nothing yet.",
+    "provider": "Source",
+    "outcome": "Outcome",
+    "count": "Count",
+    "outcomes": {
+      "ok": "success",
+      "empty": "nothing found",
+      "offline": "offline",
+      "disabled": "disabled",
+      "unavailable": "unavailable",
+      "expired": "session expired",
+      "saved_manual": "moved to manual",
+      "error": "error"
     }
   }
 }

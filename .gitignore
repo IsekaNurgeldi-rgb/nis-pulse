@@ -44,3 +44,7 @@ next-env.d.ts
 # playwright
 /test-results/
 /playwright-report/
+.eslintcache
+
+# free OCR engine, copied from node_modules by scripts/copy-ocr.mjs
+/public/ocr/

@@ -27,6 +27,8 @@
   --danger-soft: #fbeaea;
   --warning: #9a6a00;
   --warning-soft: #fbf3dc;
+  --orange: #b4561b;
+  --orange-soft: #fcebdd;
   --ring: rgba(141, 198, 63, 0.45);
   --shadow-sm: 0 1px 2px rgba(31, 41, 55, 0.04), 0 1px 1px rgba(31, 41, 55, 0.03);
   --shadow-md: 0 8px 24px -12px rgba(31, 41, 55, 0.14);
@@ -51,6 +53,8 @@
   --danger-soft: rgba(240, 122, 122, 0.12);
   --warning: #e3b553;
   --warning-soft: rgba(227, 181, 83, 0.12);
+  --orange: #f0a36b;
+  --orange-soft: rgba(240, 163, 107, 0.13);
   --ring: rgba(141, 198, 63, 0.5);
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.3);
   --shadow-md: 0 8px 24px -12px rgba(0, 0, 0, 0.6);
@@ -75,6 +79,8 @@
   --color-danger-soft: var(--danger-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);
+  --color-orange: var(--orange);
+  --color-orange-soft: var(--orange-soft);
   --color-ring: var(--ring);
 
   --font-sans: var(--font-manrope), ui-sans-serif, system-ui, sans-serif;
@@ -107,6 +113,10 @@
 }
 
 @layer base {
+  /* Grid items default to min-width:auto, so one long word or select widens the whole column on phones. */
+  .grid > * {
+    min-width: 0;
+  }
   html {
     -webkit-text-size-adjust: 100%;
     text-rendering: optimizeLegibility;

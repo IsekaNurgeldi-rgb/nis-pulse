@@ -1,35 +1,5 @@
-import { expect, test, type Page } from "@playwright/test";
-
-function uniqueEmail(tag: string) {
-  return `e2e-${tag}-${Date.now()}-${Math.floor(Math.random() * 1e6)}@example.test`;
-}
-
-async function signUp(page: Page, name: string, email: string) {
-  await page.goto("/sign-up");
-  await page.getByLabel("Имя").fill(name);
-  await page.getByLabel("Электронная почта").fill(email);
-  await page.getByLabel("Пароль").fill("correct-horse-42");
-  await page.getByRole("button", { name: "Создать аккаунт" }).click();
-  await expect(page).toHaveURL(/\/onboarding$/);
-}
-
-async function completeOnboarding(page: Page, letter = "A") {
-  await page.getByRole("button", { name: "Далее" }).click();
-  await page.getByLabel("Город").selectOption({ label: "Алматы" });
-  await page.getByLabel("Школа").selectOption({ label: "НИШ ФМН, Алматы" });
-  await page.getByRole("button", { name: "Далее" }).click();
-  await page.getByRole("button", { name: "10", exact: true }).click();
-  await page.getByLabel(/литера/i).fill(letter);
-  await page.getByRole("button", { name: "Далее" }).click();
-  await page.getByPlaceholder("Новая цель").fill("Сдать СОЧ по физике на 5");
-  await page.getByRole("button", { name: "Добавить цель" }).click();
-  await page.getByRole("button", { name: "Далее" }).click();
-  await page.getByLabel("Меньше 18").check();
-  await page.getByLabel(/Мой родитель/).check();
-  await page.getByLabel(/Я принимаю/).check();
-  await page.getByRole("button", { name: "Готово" }).click();
-  await expect(page).toHaveURL(/\/home$/);
-}
+import { expect, test } from "@playwright/test";
+import { completeOnboarding, signUp, uniqueEmail } from "./helpers";
 
 test.use({ locale: "ru-RU" });
 
@@ -75,8 +45,8 @@ test("sign up, onboard, see home, switch language and theme, sign out", async ({
   await expect(page.locator("html")).toHaveAttribute("lang", "kk");
 
   // Unbuilt sections are honest, not fake.
-  await page.goto("/grades");
-  await expect(page.getByText(/3-кезеңде/)).toBeVisible();
+  await page.goto("/weekly");
+  await expect(page.getByRole("heading", { name: "Апта қорытындысы" })).toBeVisible();
 
   // Sign out.
   if (isMobile) {

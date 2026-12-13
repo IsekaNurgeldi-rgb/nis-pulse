@@ -24,13 +24,51 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
   if (!viewer.isAnyAdmin) redirect("/home");
   const [t, format, locale] = await Promise.all([getTranslations("admin"), getFormatter(), getLocale()]);
 
+  const directoryForLinks = await getSchoolDirectory(locale);
+  const mySchoolIds = viewer.isPlatformAdmin
+    ? directoryForLinks.schools.map((s) => s.id)
+    : viewer.roles.filter((r) => r.role === "school_admin" && r.schoolId).map((r) => r.schoolId!);
+  const toolsCard = (
+    <Card>
+      <CardHeader title={t("toolsTitle")} />
+      <ul className="grid gap-2 sm:grid-cols-3">
+        {([["/admin/calendar", "toolCalendar"], ...(viewer.isPlatformAdmin ? [["/admin/feedback", "toolFeedback"], ["/admin/knowledge", "toolKnowledge"], ["/admin/connect", "toolConnect"]] : [])] as [string, "toolCalendar" | "toolFeedback" | "toolKnowledge" | "toolConnect"][]).map(([href, key]) => (
+          <li key={href}>
+            <Link href={href} className="block rounded-field border border-border px-4 py-3 text-sm font-semibold text-text hover:border-accent hover:bg-accent-soft/40">{t(key)}</Link>
+          </li>
+        ))}
+      </ul>
+    </Card>
+  );
+  const schoolsCard = (
+    <Card>
+      <CardHeader title={t("schoolsTitle")} description={t("schoolsDescription")} />
+      {mySchoolIds.length === 0 ? (
+        <EmptyState icon={<ShieldCheck className="size-6" aria-hidden />} title={t("noSchools")} />
+      ) : (
+        <ul className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {directoryForLinks.schools
+            .filter((s) => mySchoolIds.includes(s.id))
+            .map((s) => (
+              <li key={s.id}>
+                <Link href={`/admin/school/${s.id}`} className="block rounded-field border border-border px-4 py-3 text-sm font-semibold text-text hover:border-accent hover:bg-accent-soft/40">
+                  {s.name}
+                </Link>
+              </li>
+            ))}
+        </ul>
+      )}
+    </Card>
+  );
+
   if (!viewer.isPlatformAdmin) {
     return (
       <>
-        <PageHeader title={t("title")} />
-        <Card>
-          <EmptyState icon={<ShieldCheck className="size-6" aria-hidden />} title={t("schoolAdminSoon")} description={t("schoolAdminSoonDescription")} />
-        </Card>
+        <PageHeader title={t("title")} description={t("subtitle")} />
+        <div className="flex flex-col gap-4">
+          {toolsCard}
+          {schoolsCard}
+        </div>
       </>
     );
   }
@@ -49,6 +87,8 @@ export default async function AdminPage({ searchParams }: { searchParams: Promis
     <>
       <PageHeader title={t("title")} description={t("subtitle")} />
       <div className="flex flex-col gap-4 md:gap-5">
+        {toolsCard}
+        {schoolsCard}
         <Card>
           <CardHeader title={t("grantTitle")} description={t("grantDescription")} />
           <GrantRoleForm schools={directory.schools.map((s) => ({ id: s.id, name: s.name }))} />
