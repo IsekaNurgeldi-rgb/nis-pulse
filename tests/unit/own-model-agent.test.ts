@@ -87,3 +87,32 @@ describe("Pulse agent on our own model", () => {
     expect(runTool).not.toHaveBeenCalled();
   });
 });
+
+describe("own model gives up quickly", () => {
+  beforeEach(() => {
+    delete process.env.ANTHROPIC_API_KEY;
+    delete process.env.AI_BASE_URL;
+  });
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("uses the free helper when the model only returns an empty answer", async () => {
+    vi.stubGlobal("fetch", async () => reply({ content: "" }));
+    const { runTurn } = await import("@/server/ai/agent");
+    expect(await runTurn(ctx, "conv", "привет")).toEqual({ ok: true, text: "local", toolsUsed: [] });
+  });
+
+  it("stops calling tools and forces a text answer on the last step", async () => {
+    const bodies: Record<string, unknown>[] = [];
+    vi.stubGlobal("fetch", async (_u: string, init: RequestInit) => {
+      const body = JSON.parse(String(init.body));
+      bodies.push(body);
+      return body.tools
+        ? reply({ content: null, tool_calls: [{ id: `c${bodies.length}`, function: { name: "get_schedule", arguments: '{"from":"2026-12-14","to":"2026-12-14"}' } }] })
+        : reply({ content: "Готово." });
+    });
+    const { runTurn } = await import("@/server/ai/agent");
+    expect(await runTurn(ctx, "conv", "расписание")).toMatchObject({ ok: true, text: "Готово." });
+    expect(bodies).toHaveLength(3);
+    expect(bodies[2].tools).toBeUndefined();
+  });
+});

@@ -91,7 +91,8 @@ export async function runTurn(ctx: ToolContext & { grade: number | null; goals: 
   if (!anthropicConfigured()) {
     const own = await runTurnOwnModel(ctx, systemPrompt(ctx, mode, examToday), history, contextNote, userText);
     // The Mac with our model is off: the free helper answers instead of an error.
-    return own.ok || own.error !== "unavailable" ? own : localTurn(ctx, userText, mode);
+    // Mac off, too slow, or no usable answer: the free helper answers instead.
+    return own.ok ? own : localTurn(ctx, userText, mode);
   }
 
   const toolsUsed: string[] = [];
@@ -136,6 +137,10 @@ type OwnMessage =
   | { role: "assistant"; content: string | null; tool_calls?: { id: string; type: "function"; function: { name: string; arguments: string } }[] }
   | { role: "tool"; tool_call_id: string; content: string };
 
+/** Our model runs on a laptop: give it a short budget, then the free helper answers. */
+const OWN_MODEL_BUDGET_MS = 20_000;
+const OWN_MODEL_STEPS = 3;
+
 const ownTools = toolDefinitions.map((t) => ({ type: "function" as const, function: { name: t.name, description: t.description, parameters: t.input_schema } }));
 
 /** The same tool loop on an OpenAI-compatible server (our fine-tuned Qwen). */
@@ -154,18 +159,23 @@ async function runTurnOwnModel(
     { role: "user", content: userText },
   ];
   const toolsUsed: string[] = [];
+  const deadline = Date.now() + OWN_MODEL_BUDGET_MS;
   try {
-    for (let step = 0; step < MAX_STEPS; step++) {
+    for (let step = 0; step < OWN_MODEL_STEPS; step++) {
+      const remaining = deadline - Date.now();
+      if (remaining < 1_000) return { ok: false, error: "unavailable" };
+      // Last step: no tools, so the model must answer in words.
+      const lastStep = step === OWN_MODEL_STEPS - 1;
       const res = await fetch(`${endpoint.baseUrl}/chat/completions`, {
         method: "POST",
-        signal: AbortSignal.timeout(120_000),
+        signal: AbortSignal.timeout(remaining),
         headers: ownModelHeaders(endpoint),
         body: JSON.stringify({
           model: ownModelName(),
           messages,
-          tools: ownTools,
+          ...(lastStep ? {} : { tools: ownTools }),
           temperature: 0.3,
-          max_tokens: 1200,
+          max_tokens: 500,
           // Qwen3.5 is a hybrid thinking model; the answer comes much faster without it.
           chat_template_kwargs: { enable_thinking: false },
         }),
@@ -181,7 +191,7 @@ async function runTurnOwnModel(
       if (!msg) return { ok: false, error: "unavailable" };
       const text = (msg.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>\s*/, "").trim();
       const calls = (msg.tool_calls ?? []).map((c, i) => ({ id: c.id || `call_${step}_${i}`, name: c.function?.name ?? "", arguments: c.function?.arguments || "{}" }));
-      if (!calls.length) return { ok: true, text: text || "…", toolsUsed: [...new Set(toolsUsed)] };
+      if (!calls.length) return text ? { ok: true, text, toolsUsed: [...new Set(toolsUsed)] } : { ok: false, error: "unavailable" };
       messages.push({ role: "assistant", content: text || null, tool_calls: calls.map((c) => ({ id: c.id, type: "function", function: { name: c.name, arguments: c.arguments } })) });
       for (const c of calls) {
         toolsUsed.push(c.name);
@@ -196,7 +206,7 @@ async function runTurnOwnModel(
         messages.push({ role: "tool", tool_call_id: c.id, content: r.ok ? r.content : `Error: ${r.content}` });
       }
     }
-    return { ok: true, text: "…", toolsUsed: [...new Set(toolsUsed)] };
+    return { ok: false, error: "unavailable" };
   } catch (e) {
     console.error("[pulse-ai] own model request failed", e instanceof Error ? e.name : e);
     return { ok: false, error: "unavailable" };
