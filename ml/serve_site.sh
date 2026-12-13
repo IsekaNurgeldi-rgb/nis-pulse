@@ -19,7 +19,13 @@ LOGS=logs; mkdir -p "$LOGS" bin
 
 [ -x "$PY" ] || { echo "Run 'make setup' first."; exit 1; }
 [ -d "$BASE" ] || { echo "No base model in $BASE. Run 'make base' or 'make base-mlx'."; exit 1; }
-[ -f "$ADAPTERS/adapters.safetensors" ] || { echo "No trained adapter in $ADAPTERS. Run 'make train'."; exit 1; }
+# The first adapter (iter 200) overfit and loops on one refusal, so the plain base model is the default.
+# USE_ADAPTER=1 ./serve_site.sh serves the adapter once a better one is trained.
+ADAPTER_ARGS=()
+if [ "${USE_ADAPTER:-0}" = 1 ]; then
+  [ -f "$ADAPTERS/adapters.safetensors" ] || { echo "No trained adapter in $ADAPTERS. Run 'make train'."; exit 1; }
+  ADAPTER_ARGS=(--adapter-path "$ADAPTERS")
+fi
 
 [ -s .ai-key ] || { echo "Missing ml/.ai-key (the registration secret)."; exit 1; }
 KEY="$(tr -d '[:space:]' < .ai-key)"
@@ -40,7 +46,7 @@ cleanup() { kill "${pids[@]}" 2>/dev/null || true; }
 trap cleanup EXIT INT TERM
 
 echo "Starting the model…"
-.venv/bin/mlx_lm.server --model "$BASE" --adapter-path "$ADAPTERS" --host 127.0.0.1 --port 8080 \
+.venv/bin/mlx_lm.server --model "$BASE" "${ADAPTER_ARGS[@]}" --host 127.0.0.1 --port 8080 \
   --chat-template-args '{"enable_thinking": false}' >"$LOGS/model.log" 2>&1 &
 pids+=($!)
 for _ in $(seq 1 120); do curl -fs http://127.0.0.1:8080/v1/models >/dev/null 2>&1 && break; sleep 1; done

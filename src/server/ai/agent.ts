@@ -178,6 +178,7 @@ async function runTurnOwnModel(
           ...(lastStep ? {} : { tools: ownTools }),
           temperature: 0.3,
           max_tokens: 300,
+          repetition_penalty: 1.15,
           // Qwen3.5 is a hybrid thinking model; the answer comes much faster without it.
           chat_template_kwargs: { enable_thinking: false },
         }),
@@ -193,6 +194,8 @@ async function runTurnOwnModel(
       if (!msg) return { ok: false, error: "unavailable" };
       const text = (msg.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>\s*/, "").trim();
       const calls = (msg.tool_calls ?? []).map((c, i) => ({ id: c.id || `call_${step}_${i}`, name: c.function?.name ?? "", arguments: c.function?.arguments || "{}" }));
+      // A small model can degenerate into repeating one phrase: never show that.
+      if (!calls.length && looksDegenerate(text)) return { ok: false, error: "unavailable" };
       if (!calls.length) return text ? { ok: true, text, toolsUsed: [...new Set(toolsUsed)] } : { ok: false, error: "unavailable" };
       // A small model can repeat the same call in a loop: answer with what it already has.
       const fresh = calls.filter((c) => !seenCalls.has(`${c.name}:${c.arguments}`));
@@ -220,4 +223,15 @@ async function runTurnOwnModel(
     console.error("[pulse-ai] own model request failed", e instanceof Error ? e.name : e);
     return { ok: false, error: "unavailable" };
   }
+}
+
+/** True for answers that loop on the same words, e.g. a phrase repeated to the token limit. */
+export function looksDegenerate(text: string): boolean {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}]+/gu) ?? [];
+  if (words.length < 30) return false;
+  const sentences = text.split(/[.!?\n]+/).map((x) => x.trim().toLowerCase()).filter((x) => x.length > 8);
+  const counts = new Map<string, number>();
+  for (const x of sentences) counts.set(x, (counts.get(x) ?? 0) + 1);
+  if ([...counts.values()].some((n) => n >= 3)) return true;
+  return new Set(words).size / words.length < 0.3;
 }

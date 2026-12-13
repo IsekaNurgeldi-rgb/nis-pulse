@@ -125,7 +125,7 @@ export default async function PrepareDetail({ params }: { params: Promise<{ asse
           )}
           {!aiOn || consent.length > 0 ? (
             <div className="flex flex-wrap gap-2">
-              {([kindMode, "explain", "check", "mistakes"] as const).map((m) => <Link key={m} href={`/ai?mode=${m}`} className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-text hover:border-accent hover:bg-accent-soft">{tm(`modeLinks.${m}`)}</Link>)}
+              {([kindMode, "plan"] as const).map((m) => <Link key={m} href={`/ai?mode=${m}`} className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-text hover:border-accent hover:bg-accent-soft">{tm(`modeLinks.${m}`)}</Link>)}
             </div>
           ) : (
             <p className="text-xs text-muted">{tm("aiNoConsent")}</p>
@@ -145,7 +145,7 @@ export default async function PrepareDetail({ params }: { params: Promise<{ asse
           {!anthropicConfigured() ? (
             <>
               <p className="text-sm text-muted">{t("practice.localMode")}</p>
-              <Button asChild variant="secondary" className="self-start"><Link href={`/ai?mode=check`}>{t("practice.askHelper")}</Link></Button>
+              <Button asChild variant="secondary" className="self-start"><Link href={`/ai?mode=plan`}>{t("practice.askHelper")}</Link></Button>
             </>
           ) : (
             <>

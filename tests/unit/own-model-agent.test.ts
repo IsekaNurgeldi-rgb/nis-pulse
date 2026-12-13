@@ -116,3 +116,11 @@ describe("own model gives up quickly", () => {
     expect(bodies[2].tools).toBeUndefined();
   });
 });
+
+describe("looksDegenerate", () => {
+  it("catches a phrase repeated to the token limit", async () => {
+    const { looksDegenerate } = await import("@/server/ai/agent");
+    expect(looksDegenerate("Так не могу. " + "Чужие оценки, дневники и настройки школы. ".repeat(20))).toBe(true);
+    expect(looksDegenerate("Завтра у тебя алгебра и физика. Перед СОРом по физике повтори законы Ньютона и реши пару задач, а вечером ляг пораньше: так ты лучше запомнишь материал и спокойно напишешь работу.")).toBe(false);
+  });
+});
