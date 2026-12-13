@@ -81,6 +81,9 @@ export function NisConnect({
   const uid = useRef(0);
   const names = useMemo(() => new Map(subjects.map((s) => [s.id, s.name])), [subjects]);
   const school = schools.find((s) => s.id === schoolId);
+  // Real-school providers stay hidden until NIS permits them and the flag turns them on.
+  const visibleProviders = CONNECT_PROVIDER_IDS.filter((p) => !PROVIDERS[p].realSchoolData || availability[p] === "available");
+  const showSchool = visibleProviders.some((p) => PROVIDERS[p].realSchoolData);
   const connected = CONNECT_PROVIDER_IDS.filter((p) => states[p] && states[p] !== "not_connected" && states[p] !== "expired");
   const hasData = Object.keys(loaded).length > 0;
   const connectedImport = connected.includes("import");
@@ -371,19 +374,21 @@ export function NisConnect({
           <Badge tone={connected.length > 0 ? "accent" : "neutral"} data-testid="connect-state">{headerText}</Badge>
         </div>
 
-        <label className="flex flex-col gap-1 text-sm">
-          <span className="font-semibold text-text">{t("school")}</span>
+        {showSchool && (
+          <label className="flex flex-col gap-1 text-sm">
+            <span className="font-semibold text-text">{t("school")}</span>
           <select value={schoolId} onChange={(e) => setSchoolId(e.target.value)} className="h-10 max-w-full rounded-control border border-border bg-surface px-3">
             {schools.map((s) => (
               <option key={s.id} value={s.id}>{s.name}</option>
             ))}
           </select>
           {school && <span className="text-xs text-muted">{t("schoolStatus", { status: t(`schoolStatuses.${school.status}`) })}</span>}
-        </label>
+          </label>
+        )}
 
         <p className="text-xs text-muted">{t("multiHint")}</p>
         <ul className="grid gap-2 sm:grid-cols-2">
-          {CONNECT_PROVIDER_IDS.map((p) => {
+          {visibleProviders.map((p) => {
             const a = availability[p];
             const st = states[p];
             const on = connected.includes(p);
