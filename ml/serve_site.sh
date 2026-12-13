@@ -5,7 +5,8 @@
 #
 #   cd ml && ./serve_site.sh            (stop with Ctrl+C)
 #
-# Once: put the secret it prints into Vercel as AI_API_KEY, plus AI_MODEL=default_model.
+# Needs ml/.ai-key: the registration secret whose SHA-256 is in src/server/ai/own-model.ts.
+# No hosting settings to change: the site stores the address and a per-run token itself.
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -20,14 +21,10 @@ LOGS=logs; mkdir -p "$LOGS" bin
 [ -d "$BASE" ] || { echo "No base model in $BASE. Run 'make base' or 'make base-mlx'."; exit 1; }
 [ -f "$ADAPTERS/adapters.safetensors" ] || { echo "No trained adapter in $ADAPTERS. Run 'make train'."; exit 1; }
 
-if [ ! -s .ai-key ]; then
-  umask 077; openssl rand -hex 32 > .ai-key
-  echo; echo "New secret created (ml/.ai-key). Add it in Vercel -> Settings -> Environment Variables:"
-  echo "  AI_API_KEY=$(cat .ai-key)"
-  echo "  AI_MODEL=default_model"
-  echo "then redeploy once. Next runs reuse the same secret."; echo
-fi
-KEY="$(cat .ai-key)"
+[ -s .ai-key ] || { echo "Missing ml/.ai-key (the registration secret)."; exit 1; }
+KEY="$(tr -d '[:space:]' < .ai-key)"
+# Fresh token for this run: the proxy demands it, the site gets it with the address.
+umask 077; openssl rand -hex 32 > .run-token; TOKEN="$(cat .run-token)"
 
 CF=bin/cloudflared
 if [ ! -x "$CF" ]; then
@@ -49,7 +46,7 @@ pids+=($!)
 for _ in $(seq 1 120); do curl -fs http://127.0.0.1:8080/v1/models >/dev/null 2>&1 && break; sleep 1; done
 curl -fs http://127.0.0.1:8080/v1/models >/dev/null || { echo "Model did not start, see $LOGS/model.log"; exit 1; }
 
-"$PY" auth_proxy.py --listen 8787 --upstream 8080 >"$LOGS/proxy.log" 2>&1 &
+"$PY" auth_proxy.py --listen 8787 --upstream 8080 --key-file .run-token >"$LOGS/proxy.log" 2>&1 &
 pids+=($!)
 
 echo "Opening the tunnel…"
@@ -64,7 +61,7 @@ done
 
 register() {
   curl -fsS -X POST "$SITE_URL/api/ai/endpoint" -H "authorization: Bearer $KEY" \
-    -H "content-type: application/json" -d "{\"baseUrl\":\"$URL/v1\"}" >/dev/null
+    -H "content-type: application/json" -d "{\"baseUrl\":\"$URL/v1\",\"token\":\"$TOKEN\"}" >/dev/null
 }
 for i in 1 2 3 4 5; do register && break || { echo "Site did not accept the address yet (try $i/5)"; sleep 10; }; done
 

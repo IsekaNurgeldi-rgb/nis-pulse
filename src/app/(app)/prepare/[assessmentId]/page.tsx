@@ -20,7 +20,7 @@ import { consents } from "@/db/schema";
 import { MaterialList } from "@/features/prepare/material-list";
 import { ExternalLinkIcon, MaterialForm, PracticeStarter, TopicList } from "@/features/prepare/prepare-ui";
 import { daysBetween, localDate } from "@/lib/dates";
-import { aiConfigured } from "@/server/ai/agent";
+import { aiConfigured, anthropicConfigured } from "@/server/ai/agent";
 import { getAssessment, getMaterials, getPrepState } from "@/server/prepare";
 import { getSubjects } from "@/server/schedule";
 import { requireViewer } from "@/server/session";
@@ -66,7 +66,8 @@ export default async function PrepareDetail({ params }: { params: Promise<{ asse
   const videos = videosConfigured() ? await searchVideos(query, locale) : null;
   const done = state.topics.filter((x) => x.done).length;
   const canClass = viewer.roles.some((r) => (r.role === "class_editor" && r.classId === viewer.profile.classId) || r.role === "platform_admin" || (r.role === "school_admin" && r.schoolId === viewer.profile.schoolId));
-  const aiReady = aiConfigured() && consent.length > 0;
+  const aiOn = await aiConfigured();
+  const aiReady = aiOn && consent.length > 0;
 
   return (
     <>
@@ -122,12 +123,12 @@ export default async function PrepareDetail({ params }: { params: Promise<{ asse
           ) : (
             <p className="text-xs text-muted">{tm("noKnowledge")}</p>
           )}
-          {aiConfigured() && consent.length > 0 ? (
+          {aiReady ? (
             <div className="flex flex-wrap gap-2">
               {([kindMode, "explain", "check", "mistakes"] as const).map((m) => <Link key={m} href={`/ai?mode=${m}`} className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-text hover:border-accent hover:bg-accent-soft">{tm(`modeLinks.${m}`)}</Link>)}
             </div>
           ) : (
-            <p className="text-xs text-muted">{aiConfigured() ? tm("aiNoConsent") : tm("aiOff")}</p>
+            <p className="text-xs text-muted">{aiOn ? tm("aiNoConsent") : tm("aiOff")}</p>
           )}
         </Card>
       </div>
@@ -141,7 +142,7 @@ export default async function PrepareDetail({ params }: { params: Promise<{ asse
 
         <Card className="flex flex-col gap-3">
           <h2 className="flex items-center gap-2 font-bold text-text"><Sparkles className="size-5 text-accent-ink" aria-hidden />{t("practice.title")}</h2>
-          {!aiConfigured() ? <Alert tone="warning">{t("practice.notConfigured")}</Alert> : consent.length === 0 ? <Alert tone="warning">{t("practice.noConsent")} <Link href="/profile" className="underline">{t("practice.toProfile")}</Link></Alert> : <p className="text-xs text-muted">{t("practice.aiNote")}</p>}
+          {!anthropicConfigured() ? <Alert tone="warning">{t("practice.notConfigured")}</Alert> : consent.length === 0 ? <Alert tone="warning">{t("practice.noConsent")} <Link href="/profile" className="underline">{t("practice.toProfile")}</Link></Alert> : <p className="text-xs text-muted">{t("practice.aiNote")}</p>}
           <PracticeStarter assessmentId={assessmentId} disabled={!aiReady} />
           {state.attempts.length > 0 && (
             <div className="mt-2">

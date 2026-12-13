@@ -47,6 +47,7 @@ export default async function HomePage() {
   const wideSchedule = getClassSchedule(viewer.user.id, profile.classId, locale, upcomingRange(today));
   const tasksP = getTasks(viewer.user.id, profile.classId, locale);
   const upcomingP = getUpcomingItems(viewer.user.id, profile.classId, locale, today, wideSchedule);
+  const aiOn = await aiConfigured();
   const [schedule, tasks, calendar, upcomingItems, focus, tm, tf, recs] = await Promise.all([
     profile.classId ? wideSchedule : null,
     tasksP,
@@ -102,7 +103,7 @@ export default async function HomePage() {
             <UpcomingAssessments items={upcomingItems} calendar={calendar} timeZone={tz} serverNow={now.getTime()} />
           )}
         </Card>
-        <MentorCard items={recs.items} aiAvailable={aiConfigured()} className="animate-fade-up [animation-delay:80ms]" />
+        <MentorCard items={recs.items} aiAvailable={aiOn} className="animate-fade-up [animation-delay:80ms]" />
       </div>
 
       {(current || next) && (

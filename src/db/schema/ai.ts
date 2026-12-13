@@ -54,5 +54,7 @@ export const aiMemories = pgTable(
 export const aiEndpoint = pgTable("ai_endpoint", {
   id: smallint().primaryKey().default(1),
   baseUrl: text().notNull(),
+  /** Per-run secret the model's auth proxy demands; rotated on every registration. */
+  token: text().notNull(),
   updatedAt: updatedAt(),
 });

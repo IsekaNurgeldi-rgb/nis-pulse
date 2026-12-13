@@ -4,7 +4,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { withUser } from "@/db";
 import { aiMemories, aiMessages } from "@/db/schema";
 import { weekdayOf } from "@/lib/dates";
-import { ownModelBaseUrl, ownModelConfigured, ownModelHeaders, ownModelName } from "./own-model";
+import { ownModelEndpoint, ownModelConfigured, ownModelHeaders, ownModelName } from "./own-model";
 import { runTool, todayContext, toolDefinitions, type ToolContext } from "./tools";
 
 /** Model per the architecture doc; override with PULSE_AI_MODEL (e.g. a self-hosted adapter later). */
@@ -17,8 +17,8 @@ export function anthropicConfigured() {
 }
 
 /** Claude when ANTHROPIC_API_KEY is set, otherwise our own model (see own-model.ts). */
-export function aiConfigured() {
-  return anthropicConfigured() || ownModelConfigured();
+export async function aiConfigured(): Promise<boolean> {
+  return anthropicConfigured() || (await ownModelConfigured());
 }
 
 let client: Anthropic | null = null;
@@ -74,7 +74,7 @@ export type TurnResult = { ok: true; text: string; toolsUsed: string[] } | { ok:
  * stores nothing itself (the caller persists both messages).
  */
 export async function runTurn(ctx: ToolContext & { grade: number | null; goals: string[] }, conversationId: string, userText: string, mode: MentorMode = "chat", examToday = false): Promise<TurnResult> {
-  if (!aiConfigured()) return { ok: false, error: "not_configured" };
+  if (!(await aiConfigured())) return { ok: false, error: "not_configured" };
   const { history, memories } = await withUser(ctx.userId, async (tx) => ({
     history: (await tx.select({ role: aiMessages.role, text: aiMessages.text }).from(aiMessages).where(eq(aiMessages.conversationId, conversationId)).orderBy(desc(aiMessages.createdAt)).limit(HISTORY)).reverse(),
     memories: ctx.personalization === false ? [] : await tx.select({ id: aiMemories.id, fact: aiMemories.fact }).from(aiMemories).where(eq(aiMemories.userId, ctx.userId)).orderBy(asc(aiMemories.createdAt)),
@@ -140,8 +140,8 @@ async function runTurnOwnModel(
   contextNote: string,
   userText: string,
 ): Promise<TurnResult> {
-  const baseUrl = await ownModelBaseUrl();
-  if (!baseUrl) return { ok: false, error: "unavailable" };
+  const endpoint = await ownModelEndpoint();
+  if (!endpoint) return { ok: false, error: "unavailable" };
   const messages: OwnMessage[] = [
     { role: "system", content: `${system}\n\n${contextNote}` },
     ...history.map((m) => ({ role: m.role, content: m.text })),
@@ -150,10 +150,10 @@ async function runTurnOwnModel(
   const toolsUsed: string[] = [];
   try {
     for (let step = 0; step < MAX_STEPS; step++) {
-      const res = await fetch(`${baseUrl}/chat/completions`, {
+      const res = await fetch(`${endpoint.baseUrl}/chat/completions`, {
         method: "POST",
         signal: AbortSignal.timeout(120_000),
-        headers: ownModelHeaders(),
+        headers: ownModelHeaders(endpoint),
         body: JSON.stringify({
           model: ownModelName(),
           messages,

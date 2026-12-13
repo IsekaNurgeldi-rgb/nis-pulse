@@ -7,7 +7,7 @@ vi.mock("@/db", () => ({
     const chain = { from: () => chain, where: () => chain, orderBy: () => chain, limit: async () => [], then: (r: (v: unknown[]) => unknown) => r([]) };
     return fn({ select: () => chain });
   },
-  db: { execute: async () => ({ rows: [{ url: "https://registered.trycloudflare.com/v1" }] }) },
+  db: { execute: async () => ({ rows: [{ base_url: "https://registered.trycloudflare.com/v1", token: "run-token-0123456789abcdef0123456789" }] }) },
 }));
 vi.mock("@/server/ai/tools", async (orig) => ({ ...(await orig<typeof import("@/server/ai/tools")>()), runTool }));
 
@@ -17,13 +17,25 @@ function reply(message: object, status = 200) {
   return new Response(JSON.stringify({ choices: [{ message }] }), { status, headers: { "content-type": "application/json" } });
 }
 
+describe("registration secret", () => {
+  it("accepts only the secret whose hash is configured", async () => {
+    process.env.AI_REGISTER_KEY_SHA256 = "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08"; // sha256("test")
+    vi.resetModules();
+    const { registerKeyMatches } = await import("@/server/ai/own-model");
+    expect(registerKeyMatches("Bearer test")).toBe(true);
+    expect(registerKeyMatches("Bearer nope")).toBe(false);
+    expect(registerKeyMatches(null)).toBe(false);
+    delete process.env.AI_REGISTER_KEY_SHA256;
+  });
+});
+
 describe("Pulse agent on our own model", () => {
   const env = { ...process.env };
   beforeEach(() => {
     delete process.env.ANTHROPIC_API_KEY;
     delete process.env.AI_BASE_URL;
-    process.env.AI_MODEL = "default_model";
-    process.env.AI_API_KEY = "0123456789abcdef0123456789abcdef";
+    delete process.env.AI_MODEL;
+    delete process.env.AI_API_KEY;
     runTool.mockClear();
   });
   afterEach(() => {
@@ -40,11 +52,12 @@ describe("Pulse agent on our own model", () => {
         : reply({ content: "Завтра уроков нет." });
     });
     const { aiConfigured, runTurn } = await import("@/server/ai/agent");
-    expect(aiConfigured()).toBe(true);
+    expect(await aiConfigured()).toBe(true);
     const r = await runTurn(ctx, "conv", "Что у меня завтра?");
     expect(r).toEqual({ ok: true, text: "Завтра уроков нет.", toolsUsed: ["get_schedule"] });
     expect(calls[0].url).toBe("https://registered.trycloudflare.com/v1/chat/completions");
-    expect(calls[0].auth).toBe("Bearer 0123456789abcdef0123456789abcdef");
+    expect(calls[0].auth).toBe("Bearer run-token-0123456789abcdef0123456789");
+    expect(calls[0].body.model).toBe("default_model");
     expect(calls[0].body.chat_template_kwargs).toEqual({ enable_thinking: false });
     expect((calls[0].body.tools as unknown[]).length).toBeGreaterThan(3);
     expect(runTool).toHaveBeenCalledWith(ctx, "get_schedule", { from: "2026-12-14", to: "2026-12-14" });
