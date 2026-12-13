@@ -25,6 +25,20 @@ async function prepare(file: Blob): Promise<HTMLCanvasElement | Blob> {
   return canvas;
 }
 
+/** A Tesseract worker served from our own origin; close it with terminate(). */
+export async function openOcrWorker(langs: OcrLang[], logger?: (m: { status: string; progress: number }) => void) {
+  const { createWorker, OEM } = await import("tesseract.js");
+  return createWorker(langs, OEM.LSTM_ONLY, {
+    workerPath: "/ocr/worker.min.js",
+    corePath: "/ocr/",
+    langPath: "/ocr/lang",
+    workerBlobURL: false,
+    cacheMethod: "none",
+    gzip: true,
+    ...(logger ? { logger } : {}),
+  });
+}
+
 export async function readImageText(file: Blob, langs: OcrLang[], onProgress?: (share: number) => void): Promise<string> {
   const { createWorker, OEM, PSM } = await import("tesseract.js");
   const worker = await createWorker(langs, OEM.LSTM_ONLY, {
