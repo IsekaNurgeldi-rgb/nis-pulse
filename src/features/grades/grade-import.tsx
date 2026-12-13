@@ -157,7 +157,7 @@ export function GradeImport({ subjects, quarter, aiReady, aiConsent, highlight =
         </button>
       </div>
 
-      {!aiReady && <Alert tone="warning">{t("aiOff")}</Alert>}
+      {!aiReady && <Alert tone="accent">{t("aiOff")}</Alert>}
       {aiReady && !aiConsent && (
         <Alert tone="warning">
           {t("noConsent")}{" "}

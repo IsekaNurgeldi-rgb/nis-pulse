@@ -4,6 +4,7 @@ import { asc, desc, eq } from "drizzle-orm";
 import { withUser } from "@/db";
 import { aiMemories, aiMessages } from "@/db/schema";
 import { weekdayOf } from "@/lib/dates";
+import { localTurn } from "./local-helper";
 import { runTool, todayContext, toolDefinitions, type ToolContext } from "./tools";
 
 /** Model per the architecture doc; override with PULSE_AI_MODEL (e.g. a self-hosted adapter later). */
@@ -68,7 +69,8 @@ export type TurnResult = { ok: true; text: string; toolsUsed: string[] } | { ok:
  * stores nothing itself (the caller persists both messages).
  */
 export async function runTurn(ctx: ToolContext & { grade: number | null; goals: string[] }, conversationId: string, userText: string, mode: MentorMode = "chat", examToday = false): Promise<TurnResult> {
-  if (!aiConfigured()) return { ok: false, error: "not_configured" };
+  // No model connected: the free rule-based helper answers from the student's own data.
+  if (!aiConfigured()) return localTurn(ctx, userText, mode);
   const { history, memories } = await withUser(ctx.userId, async (tx) => ({
     history: (await tx.select({ role: aiMessages.role, text: aiMessages.text }).from(aiMessages).where(eq(aiMessages.conversationId, conversationId)).orderBy(desc(aiMessages.createdAt)).limit(HISTORY)).reverse(),
     memories: ctx.personalization === false ? [] : await tx.select({ id: aiMemories.id, fact: aiMemories.fact }).from(aiMemories).where(eq(aiMemories.userId, ctx.userId)).orderBy(asc(aiMemories.createdAt)),

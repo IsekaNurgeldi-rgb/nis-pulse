@@ -550,7 +550,7 @@
       "privacy": "The screenshot is not stored; it is only used to read the timetable. Only you see your schedule.",
       "build": "Build my schedule",
       "reading": "AI is building your schedule…",
-      "aiOff": "AI for screenshots is not connected on the server yet. Google Sheet links and pasted text work without it.",
+      "aiOff": "Screenshots are read for free right on your device (OCR). Check the lessons before saving. Google Sheet links and text work too.",
       "noConsent": "To let AI read screenshots, turn on AI processing consent in your profile. Sheets and text work without it.",
       "toProfile": "Open profile",
       "checkAi": "AI built your week. Check lessons and times and fix anything that is off.",
@@ -575,7 +575,7 @@
         "bad_file": "This file type does not work. Use an image (PNG, JPG, WebP), a PDF or text.",
         "https_only": "The link must start with https://.",
         "nothing_found": "No lessons found.",
-        "ai_not_configured": "AI for screenshots is not connected yet. Use a Google Sheet link or paste the timetable as text.",
+        "ai_not_configured": "PDFs can't be read without AI yet. Take a screenshot of the schedule or paste it as text.",
         "no_consent": "AI processing consent is needed (in your profile). Or paste the timetable as text.",
         "ai_rate_limited": "AI is busy right now. Try again in a minute.",
         "ai_unavailable": "AI did not respond. Try again.",
@@ -584,7 +584,8 @@
         "unauthorized": "Your session has ended. Sign in again.",
         "invalid": "Check the lessons: subject and time.",
         "network": "No connection to the server.",
-        "generic": "Something went wrong. Try again."
+        "generic": "Something went wrong. Try again.",
+        "ocr_failed": "Couldn't read the screenshot on this device. Try a larger screenshot or paste the text."
       },
       "fetch": {
         "access_denied": "The page needs a login. Share it by link or send a screenshot.",
@@ -839,7 +840,7 @@
       "privacy": "The screenshot is not stored. Without cloud AI it is read for free right on your device (OCR) and sent nowhere. PDFs and image links need the AI.",
       "recognise": "Read grades",
       "reading": "Reading…",
-      "aiOff": "Cloud AI is not connected, so screenshots are read for free on your device (OCR). Sharp table screenshots read well, angled photos less so, so check the rows before saving.",
+      "aiOff": "Screenshots are read for free right on your device (OCR). Sharp table screenshots read well, angled photos less so, so check the rows before saving.",
       "noConsent": "Without AI consent, screenshots are read for free on your device (OCR). Consent in your profile turns on cloud AI, which is more accurate on photos.",
       "toProfile": "Open profile",
       "checkAi": "Read by AI. Check every number: AI can make mistakes.",
@@ -1025,7 +1026,6 @@
   "ai": {
     "title": "Pulse AI",
     "description": "An assistant that knows your schedule, grades and tasks and remembers what you agreed on.",
-    "notConfigured": "Pulse AI is not connected yet: a platform admin needs to add the model key. The chat will work as soon as that happens.",
     "consent": {
       "title": "Your consent is needed",
       "description": "To answer, Pulse AI sends your question and the needed data (schedule, grades, tasks) to Anthropic's Claude model, whose servers are outside Kazakhstan. We never use it for ads, and you can revoke consent in your profile."
@@ -1037,7 +1037,7 @@
       "plan": "Make a plan for my next SAT"
     },
     "placeholder": "Write a message…",
-    "disabledPlaceholder": "Chat unavailable",
+    "disabledPlaceholder": "Give consent above first",
     "send": "Send",
     "thinking": "Pulse is thinking…",
     "usedData": "Used: {list}",
@@ -1089,6 +1089,40 @@
       "plan": "Make a plan",
       "test": "Practice test",
       "step_by_step": "Step-by-step problem"
+    },
+    "localMode": "The free Pulse helper is on: it answers from your schedule, grades, СОР/СОЧ, tasks and the knowledge base, and remembers facts (\"remember …\"). Free-form explanations arrive once our own model is connected.",
+    "local": {
+      "help": "I'm the Pulse helper. Try asking:\n• \"schedule for tomorrow\" or \"what's on Tuesday\"\n• \"upcoming СОР and СОЧ\"\n• \"my grades\"\n• \"homework\"\n• \"plan for today\"\n• \"remember: I want a 5 in physics\"\n• or a topic: \"Pythagorean theorem\" — I'll look in the knowledge base and materials.",
+      "rememberEmpty": "Tell me what to remember, e.g. \"remember: I want a 5 in physics\".",
+      "remembered": "Remembered: {fact}",
+      "memoryFull": "Memory is full (50 facts). Delete some on the right.",
+      "noSchedule": "Your schedule isn't connected yet. Open Schedule and load your week from a screenshot, link or text.",
+      "noLessons": "no lessons",
+      "noLessonsRange": "No lessons or СОР/СОЧ on these days.",
+      "noAssessments": "No СОР or СОЧ found in the next month.",
+      "assessmentsTitle": "Upcoming СОР and СОЧ:",
+      "prepareHint": "Prep plan, topics and materials are in Prepare.",
+      "noPersonalization": "Personalization is off in your profile, so I don't look at your grades.",
+      "noGrades": "No grades yet. Add them in Grades: by hand, as text or from a screenshot.",
+      "gradesTitle": "Your grades (latest quarter with scores):",
+      "quarterShort": "Q{n}",
+      "target": "target {n}",
+      "weakHint": "Worth catching up: {list}.",
+      "gradesHint": "How many points you need for your target: see the calculator in Grades.",
+      "noTasks": "No open tasks.",
+      "tasksTitle": "Open tasks:",
+      "overdue": "overdue",
+      "planTitle": "Plan for today:",
+      "min": "min",
+      "noPlanNext": "No plan for today. Next up: {what}, {date}. Open it in Prepare and press Start preparing, the plan builds itself.",
+      "noPlan": "No plan for today and no upcoming СОР/СОЧ.",
+      "foundTitle": "Here's what the knowledge base has:",
+      "source": "Source",
+      "materials": "Materials:",
+      "notFound": "Nothing in the knowledge base for this yet. Try a shorter topic, e.g. \"quadratic equations\".",
+      "video": "Videos on YouTube",
+      "footer": "— free Pulse helper, no AI",
+      "wikiTitle": "From Wikipedia — “{title}”:"
     }
   },
   "prepare": {
@@ -1122,7 +1156,6 @@
     },
     "practice": {
       "title": "Practice with Pulse AI",
-      "notConfigured": "Question generation works once Pulse AI is connected.",
       "noConsent": "To generate questions, give consent to AI data processing.",
       "toProfile": "Go to profile",
       "aiNote": "Questions are made by AI for your topics. It can make mistakes: if an answer looks wrong, check your textbook.",
@@ -1151,11 +1184,13 @@
       "openNote": "Check open questions yourself against the model answer.",
       "weak": "Worth revising: {list}. These topics were added to your prep plan.",
       "allGood": "Great, no mistakes. Try the mock assessment.",
-      "estimateNote": "This is a rough estimate from a few questions, not an exact measure of your knowledge."
+      "estimateNote": "This is a rough estimate from a few questions, not an exact measure of your knowledge.",
+      "localMode": "Practice tasks will be written by AI once our own model is connected. For now the Pulse helper finds theory, formulas and materials for the topic.",
+      "askHelper": "Find by topic"
     },
     "videos": {
       "title": "Video lessons",
-      "notConfigured": "Video suggestions come with a YouTube key. For now you can open a search.",
+      "notConfigured": "Open a YouTube search for this topic:",
       "none": "No suitable videos found.",
       "search": "Search YouTube: {query}"
     },
@@ -1663,7 +1698,6 @@
       "mistakes": "Go over my mistakes"
     },
     "aiNoConsent": "To study with AI, give your consent in your profile. The plan and tips work without AI too.",
-    "aiOff": "No AI provider is connected: the plan and tips follow built-in rules, without AI.",
     "errors": {
       "generic": "Something went wrong. Please try again.",
       "network": "Can't reach the server.",
