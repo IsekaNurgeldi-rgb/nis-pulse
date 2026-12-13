@@ -1,9 +1,10 @@
-import { CalendarDays, CalendarClock, ListChecks, Sprout, Target } from "lucide-react";
+import { CalendarDays, CalendarClock, ListChecks, Sprout, Target, Upload } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
-import { Badge, Card, CardHeader, EmptyState } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge, Card, CardHeader, EmptyState, linkCardClass, StretchedLink } from "@/components/ui/card";
 import { AcademicWeek } from "@/features/calendar/academic-week";
 import { MentorCard } from "@/features/mentor/mentor-card";
 import { UpcomingAssessments } from "@/features/mentor/upcoming-assessments";
@@ -90,10 +91,10 @@ export default async function HomePage() {
       </div>
 
       <div className="mb-5 grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
-        <Card className="animate-fade-up [animation-delay:40ms]">
+        <Card className={cn("animate-fade-up [animation-delay:40ms]", linkCardClass)}>
           <CardHeader
             title={<span className="flex items-center gap-2"><CalendarClock className="size-5 text-accent-ink" aria-hidden />{tm("title")}</span>}
-            action={<Link href="/prepare" className="text-sm font-semibold text-accent-ink hover:underline">{tm("all")}</Link>}
+            action={<StretchedLink href="/prepare">{tm("all")}</StretchedLink>}
           />
           {!hasSchedule && upcomingItems.length === 0 ? (
             <p className="text-sm text-muted">{t("assessments.notConnected")}</p>
@@ -116,17 +117,20 @@ export default async function HomePage() {
       )}
 
       <div className="grid grid-cols-1 gap-4 md:grid-cols-2 md:gap-5">
-        <Card className="animate-fade-up">
+        <Card className={cn("animate-fade-up", linkCardClass)}>
           <CardHeader
             title={t("today.title")}
             action={
-              <Link href="/schedule" className="text-sm font-semibold text-accent-ink hover:underline">
-                {t("openSchedule")}
-              </Link>
+              <StretchedLink href="/schedule">{t("openSchedule")}</StretchedLink>
             }
           />
           {!hasSchedule ? (
-            <EmptyState icon={<CalendarDays className="size-6" aria-hidden />} title={t("today.emptyTitle", { label: classLabel ?? "" })} description={t("today.emptyDescription")} />
+            <EmptyState
+              icon={<CalendarDays className="size-6" aria-hidden />}
+              title={t("today.emptyTitle", { label: classLabel ?? "" })}
+              description={t("today.emptyDescription")}
+              action={<Button asChild><Link href="/schedule?edit=1&import=1"><Upload className="size-4" aria-hidden />{t("today.upload")}</Link></Button>}
+            />
           ) : todayLessons.length === 0 ? (
             <p className="py-3 text-sm text-muted">{t("today.noLessons")}</p>
           ) : (
@@ -139,13 +143,11 @@ export default async function HomePage() {
         </Card>
 
         <div className="flex flex-col gap-4 md:gap-5">
-          <Card className="animate-fade-up [animation-delay:80ms]">
+          <Card className={cn("animate-fade-up [animation-delay:80ms]", linkCardClass)}>
             <CardHeader
               title={t("tasks.title")}
               action={
-                <Link href="/tasks" className="text-sm font-semibold text-accent-ink hover:underline">
-                  {t("tasks.all")}
-                </Link>
+                <StretchedLink href="/tasks">{t("tasks.all")}</StretchedLink>
               }
             />
             {dueTasks.length === 0 ? (
@@ -164,8 +166,8 @@ export default async function HomePage() {
         </div>
 
         {hasSchedule && (
-          <Card className="animate-fade-up [animation-delay:120ms]">
-            <CardHeader title={t("tomorrow.title")} />
+          <Card className={cn("animate-fade-up [animation-delay:120ms]", linkCardClass)}>
+            <CardHeader title={t("tomorrow.title")} action={<StretchedLink href="/schedule">{t("openSchedule")}</StretchedLink>} />
             {tomorrowLessons.length === 0 ? (
               <p className="text-sm text-muted">{t("today.noLessonsTomorrow")}</p>
             ) : (
@@ -178,10 +180,10 @@ export default async function HomePage() {
           </Card>
         )}
 
-        <Card className="animate-fade-up [animation-delay:140ms]">
+        <Card className={cn("animate-fade-up [animation-delay:140ms]", linkCardClass)}>
           <CardHeader
             title={<span className="flex items-center gap-2"><Sprout className="size-5 text-accent-ink" aria-hidden />{t("focus.title")}</span>}
-            action={<Link href="/focus" className="text-sm font-semibold text-accent-ink hover:underline">{t("focus.open")}</Link>}
+            action={<StretchedLink href="/focus">{t("focus.open")}</StretchedLink>}
           />
           {focus.active ? (
             <p className="text-sm text-text">{t("focus.active")}</p>
@@ -195,13 +197,11 @@ export default async function HomePage() {
           )}
         </Card>
 
-        <Card className="animate-fade-up [animation-delay:160ms]">
+        <Card className={cn("animate-fade-up [animation-delay:160ms]", linkCardClass)}>
           <CardHeader
             title={t("goals.title")}
             action={
-              <Link href="/profile#goals" className="text-sm font-semibold text-accent-ink hover:underline">
-                {t("goals.edit")}
-              </Link>
+              <StretchedLink href="/profile#goals">{t("goals.edit")}</StretchedLink>
             }
           />
           {profile.goals.length > 0 ? (

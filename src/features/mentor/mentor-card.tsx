@@ -1,7 +1,8 @@
 import { ArrowRight, BrainCircuit, Sparkles } from "lucide-react";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
-import { Card, CardHeader } from "@/components/ui/card";
+import { Card, CardHeader, linkCardClass, StretchedLink } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 import type { Recommendation } from "@/lib/mentor/recommend";
 
 /** "Your AI mentor" on the home page: advice from real data, each with one clear next step. */
@@ -30,10 +31,10 @@ export async function MentorCard({ items, aiAvailable, className }: { items: Rec
   };
   const cta = (r: Recommendation) => t(`cta.${r.kind}`);
   return (
-    <Card className={className}>
+    <Card className={cn(className, aiAvailable && linkCardClass)}>
       <CardHeader
         title={<span className="flex items-center gap-2"><BrainCircuit className="size-5 text-accent-ink" aria-hidden />{t("title")}</span>}
-        action={aiAvailable ? <Link href="/ai?mode=plan" className="text-sm font-semibold text-accent-ink hover:underline">{t("ask")}</Link> : undefined}
+        action={aiAvailable ? <StretchedLink href="/ai?mode=plan">{t("ask")}</StretchedLink> : undefined}
       />
       <ul className="flex flex-col gap-2">
         {items.map((r, i) => (

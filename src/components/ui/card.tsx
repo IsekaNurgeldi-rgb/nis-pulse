@@ -1,8 +1,24 @@
+import Link from "next/link";
 import type { HTMLAttributes, ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 export function Card({ className, ...props }: HTMLAttributes<HTMLDivElement>) {
   return <div className={cn("rounded-card border border-border bg-surface p-5 shadow-card sm:p-6", className)} {...props} />;
+}
+
+/**
+ * A card that opens as a whole: put this class on the Card and use StretchedLink for its
+ * main link. The link's overlay covers the card; other links and buttons inside stay on top.
+ */
+export const linkCardClass =
+  "relative transition-[border-color,box-shadow,background-color] duration-150 hover:border-accent/60 hover:shadow-lg has-[[data-stretch]:focus-visible]:ring-2 has-[[data-stretch]:focus-visible]:ring-accent [&_:is(a,button,input,select,textarea,summary):not([data-stretch])]:relative [&_:is(a,button,input,select,textarea,summary):not([data-stretch])]:z-10";
+
+export function StretchedLink({ href, children, className }: { href: string; children: ReactNode; className?: string }) {
+  return (
+    <Link href={href} data-stretch className={cn("shrink-0 text-sm font-semibold text-accent-ink outline-none after:absolute after:inset-0 after:z-[1] after:rounded-card after:content-[''] hover:underline", className)}>
+      {children}
+    </Link>
+  );
 }
 
 export function CardHeader({ title, description, action }: { title: ReactNode; description?: ReactNode; action?: ReactNode }) {

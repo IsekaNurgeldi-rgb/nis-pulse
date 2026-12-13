@@ -235,10 +235,11 @@
     "unverifiedHint": "This class is new on NIS Pulse. A school admin will confirm it.",
     "today": {
       "title": "Today",
-      "emptyTitle": "The schedule for {label} is not connected yet",
-      "emptyDescription": "A school admin will add it from the official source. You don’t need to enter it yourself.",
+      "emptyTitle": "Your schedule isn't loaded yet",
+      "emptyDescription": "Load it from one screenshot or a sheet link: we read it for free, you check and save.",
       "noLessons": "No lessons today.",
-      "noLessonsTomorrow": "No lessons tomorrow."
+      "noLessonsTomorrow": "No lessons tomorrow.",
+      "upload": "Load schedule"
     },
     "goals": {
       "title": "My goals",
