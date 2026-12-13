@@ -5,6 +5,7 @@ import { withUser } from "@/db";
 import { aiMemories, aiMessages } from "@/db/schema";
 import { weekdayOf } from "@/lib/dates";
 import { ownModelEndpoint, ownModelConfigured, ownModelHeaders, ownModelName } from "./own-model";
+import { localTurn } from "./local-helper";
 import { runTool, todayContext, toolDefinitions, type ToolContext } from "./tools";
 
 /** Model per the architecture doc; override with PULSE_AI_MODEL (e.g. a self-hosted adapter later). */
@@ -74,7 +75,8 @@ export type TurnResult = { ok: true; text: string; toolsUsed: string[] } | { ok:
  * stores nothing itself (the caller persists both messages).
  */
 export async function runTurn(ctx: ToolContext & { grade: number | null; goals: string[] }, conversationId: string, userText: string, mode: MentorMode = "chat", examToday = false): Promise<TurnResult> {
-  if (!(await aiConfigured())) return { ok: false, error: "not_configured" };
+  // No model connected: the free rule-based helper answers from the student's own data.
+  if (!(await aiConfigured())) return localTurn(ctx, userText, mode);
   const { history, memories } = await withUser(ctx.userId, async (tx) => ({
     history: (await tx.select({ role: aiMessages.role, text: aiMessages.text }).from(aiMessages).where(eq(aiMessages.conversationId, conversationId)).orderBy(desc(aiMessages.createdAt)).limit(HISTORY)).reverse(),
     memories: ctx.personalization === false ? [] : await tx.select({ id: aiMemories.id, fact: aiMemories.fact }).from(aiMemories).where(eq(aiMemories.userId, ctx.userId)).orderBy(asc(aiMemories.createdAt)),
@@ -86,7 +88,11 @@ export async function runTurn(ctx: ToolContext & { grade: number | null; goals: 
   const contextNote = `Today is ${today} (weekday ${weekdayOf(today)}, 1 = Monday), time zone ${ctx.timeZone}.\nRemembered facts (id: fact):\n${memories.map((m) => `- ${m.id}: ${m.fact}`).join("\n") || "- none yet"}`;
   messages.push({ role: "user", content: [{ type: "text", text: contextNote }, { type: "text", text: userText }] });
 
-  if (!anthropicConfigured()) return runTurnOwnModel(ctx, systemPrompt(ctx, mode, examToday), history, contextNote, userText);
+  if (!anthropicConfigured()) {
+    const own = await runTurnOwnModel(ctx, systemPrompt(ctx, mode, examToday), history, contextNote, userText);
+    // The Mac with our model is off: the free helper answers instead of an error.
+    return own.ok || own.error !== "unavailable" ? own : localTurn(ctx, userText, mode);
+  }
 
   const toolsUsed: string[] = [];
   try {

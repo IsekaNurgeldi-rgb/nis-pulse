@@ -9,6 +9,7 @@ vi.mock("@/db", () => ({
   },
   db: { execute: async () => ({ rows: [{ base_url: "https://registered.trycloudflare.com/v1", token: "run-token-0123456789abcdef0123456789" }] }) },
 }));
+vi.mock("@/server/ai/local-helper", () => ({ localTurn: async () => ({ ok: true, text: "local", toolsUsed: [] }) }));
 vi.mock("@/server/ai/tools", async (orig) => ({ ...(await orig<typeof import("@/server/ai/tools")>()), runTool }));
 
 const ctx = { userId: "u1", classId: "c1", locale: "ru", timeZone: "Asia/Almaty", grade: 10, goals: [] };
@@ -65,12 +66,12 @@ describe("Pulse agent on our own model", () => {
     expect(toolMsg).toMatchObject({ role: "tool", tool_call_id: "c1" });
   });
 
-  it("reports the model as unavailable when the Mac is off", async () => {
+  it("falls back to the free helper when the Mac is off", async () => {
     vi.stubGlobal("fetch", async () => {
       throw new TypeError("fetch failed");
     });
     const { runTurn } = await import("@/server/ai/agent");
-    expect(await runTurn(ctx, "conv", "привет")).toEqual({ ok: false, error: "unavailable" });
+    expect(await runTurn(ctx, "conv", "привет")).toEqual({ ok: true, text: "local", toolsUsed: [] });
   });
 
   it("does not run a tool on malformed arguments", async () => {

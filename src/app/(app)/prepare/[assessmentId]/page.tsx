@@ -67,7 +67,7 @@ export default async function PrepareDetail({ params }: { params: Promise<{ asse
   const done = state.topics.filter((x) => x.done).length;
   const canClass = viewer.roles.some((r) => (r.role === "class_editor" && r.classId === viewer.profile.classId) || r.role === "platform_admin" || (r.role === "school_admin" && r.schoolId === viewer.profile.schoolId));
   const aiOn = await aiConfigured();
-  const aiReady = aiOn && consent.length > 0;
+  const aiReady = anthropicConfigured() && consent.length > 0;
 
   return (
     <>
@@ -123,12 +123,12 @@ export default async function PrepareDetail({ params }: { params: Promise<{ asse
           ) : (
             <p className="text-xs text-muted">{tm("noKnowledge")}</p>
           )}
-          {aiReady ? (
+          {!aiOn || consent.length > 0 ? (
             <div className="flex flex-wrap gap-2">
               {([kindMode, "explain", "check", "mistakes"] as const).map((m) => <Link key={m} href={`/ai?mode=${m}`} className="rounded-full border border-border px-3 py-1.5 text-xs font-semibold text-text hover:border-accent hover:bg-accent-soft">{tm(`modeLinks.${m}`)}</Link>)}
             </div>
           ) : (
-            <p className="text-xs text-muted">{aiOn ? tm("aiNoConsent") : tm("aiOff")}</p>
+            <p className="text-xs text-muted">{tm("aiNoConsent")}</p>
           )}
         </Card>
       </div>
@@ -142,8 +142,17 @@ export default async function PrepareDetail({ params }: { params: Promise<{ asse
 
         <Card className="flex flex-col gap-3">
           <h2 className="flex items-center gap-2 font-bold text-text"><Sparkles className="size-5 text-accent-ink" aria-hidden />{t("practice.title")}</h2>
-          {!anthropicConfigured() ? <Alert tone="warning">{t("practice.notConfigured")}</Alert> : consent.length === 0 ? <Alert tone="warning">{t("practice.noConsent")} <Link href="/profile" className="underline">{t("practice.toProfile")}</Link></Alert> : <p className="text-xs text-muted">{t("practice.aiNote")}</p>}
+          {!anthropicConfigured() ? (
+            <>
+              <p className="text-sm text-muted">{t("practice.localMode")}</p>
+              <Button asChild variant="secondary" className="self-start"><Link href={`/ai?mode=check`}>{t("practice.askHelper")}</Link></Button>
+            </>
+          ) : (
+            <>
+              {consent.length === 0 ? <Alert tone="warning">{t("practice.noConsent")} <Link href="/profile" className="underline">{t("practice.toProfile")}</Link></Alert> : <p className="text-xs text-muted">{t("practice.aiNote")}</p>}
           <PracticeStarter assessmentId={assessmentId} disabled={!aiReady} />
+            </>
+          )}
           {state.attempts.length > 0 && (
             <div className="mt-2">
               <p className="mb-2 flex items-center gap-2 text-sm font-semibold text-text"><ClipboardCheck className="size-4" aria-hidden />{t("practice.history")}</p>

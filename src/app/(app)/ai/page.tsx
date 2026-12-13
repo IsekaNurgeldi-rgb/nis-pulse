@@ -39,8 +39,8 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
   return (
     <>
       <PageHeader title={t("title")} description={t("description")} />
-      {!configured && <Alert tone="warning" className="mb-4">{t("notConfigured")}</Alert>}
-      {!data.consent && (
+      {!configured && <Alert tone="accent" className="mb-4">{t("localMode")}</Alert>}
+      {configured && !data.consent && (
         <Card className="mb-4 flex flex-col gap-3">
           <p className="font-bold text-text">{t("consent.title")}</p>
           <p className="text-sm text-muted">{t("consent.description")}</p>
@@ -48,7 +48,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
         </Card>
       )}
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-        <Chat key={data.current?.id ?? "new"} conversationId={data.current?.id ?? null} initial={data.messages} disabled={!configured || !data.consent} initialMode={(MENTOR_MODES as readonly string[]).includes(sp.mode ?? "") ? (sp.mode as MentorMode) : "chat"} />
+        <Chat key={data.current?.id ?? "new"} conversationId={data.current?.id ?? null} initial={data.messages} disabled={configured && !data.consent} initialMode={(MENTOR_MODES as readonly string[]).includes(sp.mode ?? "") ? (sp.mode as MentorMode) : "chat"} />
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-2">
             <Link href="/ai" className="mb-1 inline-flex items-center gap-2 text-sm font-semibold text-accent-ink"><MessageSquarePlus className="size-4" aria-hidden />{t("newChat")}</Link>

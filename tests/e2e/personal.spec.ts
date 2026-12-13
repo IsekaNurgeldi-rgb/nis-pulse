@@ -50,7 +50,7 @@ test("student edits own schedule and adds grades fast", async ({ page, isMobile 
   await expect(page.getByRole("heading", { name: "Алгебра" })).toBeVisible();
 });
 
-test("student loads a whole week at once from pasted text; a screenshot is honest without AI", async ({ page, isMobile }) => {
+test("student loads a whole week at once from pasted text; a screenshot is read on the device without AI", async ({ page, isMobile }) => {
   test.skip(isMobile, "desktop flow");
   await signUp(page, "Дана", uniqueEmail("week"));
   await completeOnboarding(page, "Э");
@@ -60,10 +60,11 @@ test("student loads a whole week at once from pasted text; a screenshot is hones
   await expect(panel).toBeVisible();
   await page.waitForLoadState("networkidle");
 
-  // Without an AI key a screenshot gets an honest message, not a fake result.
+  // Without an AI key a screenshot is read by free on-device OCR; a blank image finds nothing, never a fake result.
+  await expect(panel.getByText(/читаются бесплатно прямо на твоём устройстве/)).toBeVisible();
   await page.getByTestId("week-file").setInputFiles({ name: "week.png", mimeType: "image/png", buffer: Buffer.from("89504e470d0a1a0a0000000d4948445200000001000000010806000000", "hex") });
   await panel.getByRole("button", { name: "Составить расписание" }).click();
-  await expect(panel.getByText(/ИИ для скриншотов пока не подключён/).last()).toBeVisible();
+  await expect(panel.getByText(/Не получилось прочитать скриншот|Уроков не нашлось|Добавь скриншот, ссылку или текст/).last()).toBeVisible({ timeout: 60_000 });
   await panel.getByRole("button", { name: "Убрать файл" }).click();
 
   await panel.getByRole("button", { name: "Или вставить текстом" }).click();

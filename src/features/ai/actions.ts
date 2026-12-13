@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withUser } from "@/db";
 import { aiConversations, aiMemories, aiMessages, consents } from "@/db/schema";
-import { MENTOR_MODES, runTurn, type MentorMode } from "@/server/ai/agent";
+import { MENTOR_MODES, aiConfigured, runTurn, type MentorMode } from "@/server/ai/agent";
 import { localDate } from "@/lib/dates";
 import { getMentorSettings } from "@/server/mentor";
 import { getClassSchedule } from "@/server/schedule";
@@ -26,7 +26,8 @@ export async function sendMessage(conversationId: string | null, text: string, m
 
   const pre = await withUser(userId, async (tx) => {
     const [consent] = await tx.select({ id: consents.id }).from(consents).where(and(eq(consents.userId, userId), eq(consents.kind, "ai_processing"), isNull(consents.revokedAt)));
-    if (!consent) return { error: "no_consent" as const };
+    // The free local helper sends nothing outside our server, so it needs no AI consent.
+    if (!consent && (await aiConfigured())) return { error: "no_consent" as const };
     const [{ n }] = await tx.select({ n: count() }).from(aiMessages).where(and(eq(aiMessages.userId, userId), eq(aiMessages.role, "user"), gt(aiMessages.createdAt, new Date(Date.now() - 3600_000))));
     if (n >= HOURLY_LIMIT) return { error: "too_many" as const };
     let id = conversationId;
