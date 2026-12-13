@@ -35,7 +35,7 @@ const WEEKDAYS: string[][] = [
 export function detectIntent(text: string, mode: MentorMode = "chat"): Intent {
   if (REMEMBER.test(text)) return "remember";
   const ws = words(text);
-  if (mode === "plan" || mode === "prep_sor" || mode === "prep_soch") return has(ws, P.assessments) || mode !== "plan" ? "assessments" : "plan";
+  if (mode === "plan" || mode === "focus") return has(ws, P.assessments) ? "assessments" : "plan";
   if (mode === "explain" || mode === "check" || mode === "step_by_step" || mode === "test" || mode === "mistakes") return "search";
   if (has(ws, P.plan)) return "plan";
   if (has(ws, P.grades) && !has(ws, ["расписан", "кесте", "schedule"])) return "grades";

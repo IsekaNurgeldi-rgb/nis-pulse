@@ -48,7 +48,7 @@ export default async function AiPage({ searchParams }: { searchParams: Promise<{
         </Card>
       )}
       <div className="grid gap-4 lg:grid-cols-[1fr_300px]">
-        <Chat key={data.current?.id ?? "new"} conversationId={data.current?.id ?? null} initial={data.messages} disabled={configured && !data.consent} initialMode={(["plan", "prep_sor", "prep_soch"] as const).find((m) => m === sp.mode) ?? "chat"} />
+        <Chat key={data.current?.id ?? "new"} conversationId={data.current?.id ?? null} initial={data.messages} disabled={configured && !data.consent} initialMode={(["plan", "focus", "check"] as const).find((m) => m === sp.mode) ?? "chat"} />
         <div className="flex flex-col gap-4">
           <Card className="flex flex-col gap-2">
             <Link href="/ai" className="mb-1 inline-flex items-center gap-2 text-sm font-semibold text-accent-ink"><MessageSquarePlus className="size-4" aria-hidden />{t("newChat")}</Link>

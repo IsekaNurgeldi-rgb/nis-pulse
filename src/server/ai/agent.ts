@@ -30,7 +30,7 @@ function getClient() {
 
 const LANG: Record<string, string> = { ru: "Russian", kk: "Kazakh", en: "English" };
 
-export const MENTOR_MODES = ["chat", "explain", "check", "prep_sor", "prep_soch", "mistakes", "plan", "test", "step_by_step"] as const;
+export const MENTOR_MODES = ["chat", "explain", "check", "prep_sor", "prep_soch", "mistakes", "plan", "test", "step_by_step", "focus"] as const;
 export type MentorMode = (typeof MENTOR_MODES)[number];
 
 const MODE_PROMPTS: Record<MentorMode, string> = {
@@ -42,6 +42,7 @@ const MODE_PROMPTS: Record<MentorMode, string> = {
   mistakes: "Mode: review my mistakes. Ask the student to paste a task they got wrong (or use get_study_progress), find the likely cause (concept, calculation, reading the task), explain it more simply and give one similar task to try.",
   plan: "Mode: make a study plan. Use get_schedule, get_study_progress and get_tasks; build a realistic plan with breaks and rest, at most 3 study blocks a day; the student can change it. Suggest opening the preparation page to save it.",
   test: "Mode: create a practice test. Make 5 original questions of rising difficulty on the requested topic (use search_knowledge), show answers only after the student answers.",
+  focus: "Mode: focus and motivation advice. Give 3-4 short practical tips on concentration, avoiding distractions, rest and a realistic routine, using get_schedule and get_tasks for today. Offer to start a Focus Garden session or add a task or reminder. Do not explain school topics.",
   step_by_step: "Mode: help solve a task step by step. Do not give the final answer at once: guide with hints and questions, one step at a time, and let the student do each step.",
 };
 

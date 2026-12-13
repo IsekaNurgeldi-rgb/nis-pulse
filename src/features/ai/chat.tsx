@@ -11,7 +11,7 @@ import { addMemory, deleteConversation, deleteMemory, sendMessage } from "./acti
 export type ChatMessage = { id: string; role: "user" | "assistant"; text: string; toolsUsed: string[] };
 
 // Advice and actions only: no "explain a topic" / quiz modes (owner's decision).
-const MODES = ["chat", "plan", "prep_sor", "prep_soch"] as const;
+const MODES = ["chat", "plan", "focus", "check"] as const;
 type Mode = (typeof MODES)[number];
 
 export function Chat({ conversationId, initial, disabled, initialMode = "chat" }: { conversationId: string | null; initial: ChatMessage[]; disabled: boolean; initialMode?: Mode }) {
