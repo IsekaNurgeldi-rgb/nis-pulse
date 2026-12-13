@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import path from "node:path";
 import { completeOnboarding, signUp, uniqueEmail } from "./helpers";
 
 test.use({ locale: "ru-RU" });
@@ -75,4 +76,25 @@ test("student loads a whole week at once from pasted text; a screenshot is read 
   await expect(page).toHaveURL(/view=week/);
   await expect(page.locator("li", { hasText: "Физика" }).first()).toBeVisible();
   await expect(page.locator("li", { hasText: "Химия" }).first()).toBeVisible();
+});
+
+test("a NIS grid timetable screenshot (days × lesson numbers, double lessons) is read cell by cell without AI", async ({ page, isMobile }) => {
+  test.skip(isMobile, "desktop only");
+  test.setTimeout(120_000);
+  await signUp(page, "Сетка", uniqueEmail("grid"));
+  await completeOnboarding(page);
+  await page.goto("/schedule?edit=1&import=1");
+  await page.waitForLoadState("networkidle");
+  await page.getByTestId("week-file").setInputFiles(path.join(import.meta.dirname, "fixtures", "nis-grid-timetable.png"));
+  await page.getByRole("button", { name: "Составить расписание" }).click();
+  await expect(page.getByText("Неделя собрана. Проверь и сохрани.")).toBeVisible({ timeout: 90_000 });
+  // 43 lessons in the grid; only the class hour "Hour of Dev" is not a subject.
+  await expect(page.getByRole("button", { name: /Сохранить расписание \(4[0-3] ур\.\)/ })).toBeVisible();
+  const rooms = await page.locator("input").evaluateAll((els) => els.map((e) => (e as HTMLInputElement).value));
+  expect(rooms).toContain("SportHall2");
+  expect(rooms).toContain("GEK-218");
+  expect(rooms).toContain("08:30");
+  expect(rooms).toContain("12:25");
+  const subjects = await page.locator("select").evaluateAll((els) => els.map((e) => (e as HTMLSelectElement).selectedOptions[0]?.text ?? ""));
+  for (const s of ["Биология", "Физика", "Химия", "География", "Всемирная история", "История Казахстана", "Информатика", "Основы права", "Физическая культура"]) expect(subjects).toContain(s);
 });

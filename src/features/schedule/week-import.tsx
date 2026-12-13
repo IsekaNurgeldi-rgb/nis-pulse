@@ -93,10 +93,16 @@ export function WeekImport({
       const form = new FormData();
       if (file && file.type.startsWith("image/") && !(aiReady && aiConsent)) {
         // No cloud AI: read the screenshot for free on the device; only the text goes on.
-        const { readImageText } = await import("@/lib/ocr/local-ocr");
-        const ocr = await readImageText(file, ["rus", "eng", "kaz"]).catch(() => null);
-        if (ocr === null) return setError({ code: "ocr_failed" });
-        form.set("text", normalizeOcrText(ocr) || " ");
+        // A grid timetable (days × lesson numbers) is read cell by cell; anything else as plain text.
+        const { readScheduleGrid } = await import("@/lib/ocr/schedule-grid");
+        const grid = await readScheduleGrid(file).catch(() => null);
+        if (grid) form.set("text", grid);
+        else {
+          const { readImageText } = await import("@/lib/ocr/local-ocr");
+          const ocr = await readImageText(file, ["rus", "eng", "kaz"]).catch(() => null);
+          if (ocr === null) return setError({ code: "ocr_failed" });
+          form.set("text", normalizeOcrText(ocr) || " ");
+        }
       } else if (file) form.set("file", await shrinkImage(file));
       else if (url.trim()) form.set("url", url.trim());
       else form.set("text", text);

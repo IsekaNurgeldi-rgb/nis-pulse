@@ -31,6 +31,16 @@ const norm = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+/** Short names used in school timetables (aSc exports, NIS grids) → subject code. */
+const ABBREVIATIONS: Record<string, string> = {
+  bio: "biology", blo: "biology", biol: "biology", phys: "physics", chem: "chemistry", geo: "geography", geog: "geography",
+  wh: "world_history", hkz: "kazakhstan_history", hk: "kazakhstan_history", hok: "kazakhstan_history",
+  cs: "informatics", ict: "informatics", pe: "physical_education", workout: "physical_education",
+  art: "art", law: "law", math: "mathematics", maths: "mathematics", alg: "algebra", geom: "geometry",
+  gp: "global_perspectives", eng: "english", "boost your english": "english", kaz: "kazakh_language",
+  rus: "russian_language", "kaz lit": "kazakh_literature", "rus lit": "russian_literature",
+};
+
 /** Exact name/alias first, then a prefix match ("матем" → "Математика"), longest name wins. */
 export function matchSubjectName(raw: string, subjects: SubjectNames[]): string | null {
   const v = norm(raw);
@@ -38,6 +48,11 @@ export function matchSubjectName(raw: string, subjects: SubjectNames[]): string 
   const variants = (s: SubjectNames) => [s.code, ...s.aliases, ...s.names].map(norm).filter(Boolean);
   const exact = subjects.find((s) => variants(s).includes(v));
   if (exact) return exact.id;
+  const abbr = ABBREVIATIONS[v] ?? ABBREVIATIONS[v.replace(/0/g, "o")];
+  if (abbr) {
+    const hit = subjects.find((s) => s.code === abbr);
+    if (hit) return hit.id;
+  }
   if (v.length < 4) return null;
   let best: { id: string; len: number } | null = null;
   for (const s of subjects) {
