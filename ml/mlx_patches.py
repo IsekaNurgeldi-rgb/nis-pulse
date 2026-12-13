@@ -11,9 +11,10 @@ with "Insufficient Memory" on a 16 GB Mac even with 4 LoRA layers.
 The patch changes two things, without changing the math:
 1. Frozen layers (below the LoRA layers) keep using the Metal kernel. No gradient
    flows through them, so they need no backward pass.
-2. Trainable layers run the reference loop in chunks of CHUNK tokens wrapped in
-   mx.checkpoint: only the state at chunk borders is kept, each chunk is
-   recomputed during the backward pass.
+2. Trainable layers use a chunkwise-parallel (WY) form of the same recurrence:
+   inside a chunk of CHUNK tokens it is solved with matmuls, so autodiff keeps
+   one state per chunk instead of one per token. With a padding mask (batch > 1)
+   it falls back to the reference loop run in mx.checkpoint-ed chunks.
 
 Import this module before mlx_lm.lora runs (see train.py).
 """
