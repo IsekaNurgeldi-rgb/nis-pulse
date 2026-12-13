@@ -95,7 +95,7 @@ test("exam mode: upcoming SAT, topics, personal material, honest AI and video st
   await expect(page.getByText("Линзы").first()).toBeVisible();
   await page.getByRole("checkbox", { name: /Линзы/ }).click();
   await expect(page.getByText("1 из 1").first()).toBeVisible();
-  await expect(page.getByRole("link", { name: "Найти по теме" })).toHaveAttribute("href", /\/ai\?mode=check/);
+  await expect(page.getByRole("link", { name: "Спросить совет" })).toHaveAttribute("href", /\/ai\?mode=plan/);
   await expect(page.getByRole("link", { name: /Искать на YouTube/ })).toHaveAttribute("href", /youtube\.com\/results/);
   await page.getByRole("button", { name: "Добавить материал" }).click();
   await page.getByLabel("Название").fill("Конспект по оптике");
