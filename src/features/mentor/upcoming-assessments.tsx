@@ -47,7 +47,7 @@ export function UpcomingAssessments({ items, calendar, timeZone, serverNow, limi
             <Badge tone={i.kind === "soch" ? "warning" : "neutral"}>{t(`kinds.${i.kind}`)}</Badge>
             <span className={cn("truncate font-bold", past ? "text-muted" : "text-text")}>{i.subject}</span>
           </div>
-          <p className="text-xs text-muted">
+          <p className="text-xs text-muted" suppressHydrationWarning>
             {format.dateTime(new Date(`${i.date}T12:00:00Z`), { weekday: "short", day: "numeric", month: "long", timeZone: "UTC" })}
             {i.startsAt ? `, ${i.startsAt.slice(0, 5)}` : ` · ${t("noTime")}`}
             {week ? ` · ${t("week", { n: week })}` : ""}
