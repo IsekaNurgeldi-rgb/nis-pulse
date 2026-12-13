@@ -1,5 +1,5 @@
 {
-  "id": "8322fd1a-0662-4b2c-bbf0-3f9f63e498b3",
+  "id": "4922e3b1-7567-4d40-a348-bd6ca6c2291e",
   "prevId": "27f9da30-cc95-4d32-a0eb-bceb7ced60a7",
   "version": "7",
   "dialect": "postgresql",
@@ -3310,12 +3310,6 @@
         },
         "base_url": {
           "name": "base_url",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "token": {
-          "name": "token",
           "type": "text",
           "primaryKey": false,
           "notNull": true

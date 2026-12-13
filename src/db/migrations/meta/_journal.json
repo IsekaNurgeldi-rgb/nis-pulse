@@ -145,15 +145,22 @@
     {
       "idx": 20,
       "version": "7",
-      "when": 1797163582079,
+      "when": 1797163227520,
       "tag": "0020_ai_endpoint",
       "breakpoints": true
     },
     {
       "idx": 21,
       "version": "7",
-      "when": 1797163583296,
+      "when": 1797163228627,
       "tag": "0021_ai_endpoint_rls",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797163803118,
+      "tag": "0022_ai_endpoint_token",
       "breakpoints": true
     }
   ]
