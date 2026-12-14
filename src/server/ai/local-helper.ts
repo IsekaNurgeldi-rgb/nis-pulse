@@ -48,7 +48,7 @@ export async function localTurn(ctx: ToolContext, userText: string, mode: Mentor
         // No date: today if that time is still ahead, otherwise tomorrow.
         const nowHm = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: ctx.timeZone }).format(new Date());
         const date = action.date ?? (time > nowHm ? today : addDays(today, 1));
-        const r = await tool<{ created?: boolean; error?: string }>(ctx, "set_reminder", { reminder_id: null, title: action.title.slice(0, 200), date, time, recurrence: "none" }, used);
+        const r = await tool<{ created?: boolean; error?: string }>(ctx, "create_reminder", { title: action.title.slice(0, 200), date, time, recurrence: "none" }, used);
         out.push(r?.created ? t("reminderSet", { title: action.title, when: fmtWhen(date, time) }) : r?.error ? t("reminderPast") : t("actionFailed"));
         break;
       }

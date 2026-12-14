@@ -138,3 +138,29 @@ describe("own model announcements", () => {
     expect(calendarNote("2026-12-14")).toContain("tomorrow 2026-12-15 = Tuesday");
   });
 });
+
+describe("own model guards", () => {
+  it("catches a wrong weekday or relative day in a tool call", async () => {
+    const { wrongDate } = await import("@/server/ai/agent");
+    const today = "2026-12-14"; // Monday
+    expect(wrongDate("добавь задачу к пятнице", today, { due_date: "2026-12-22" })).toContain("2026-12-18");
+    expect(wrongDate("жұмаға презентация", today, { due_date: "2026-12-18" })).toBeNull();
+    expect(wrongDate("напомни завтра в 19:00", today, { date: "2026-12-16" })).toContain("2026-12-15");
+    expect(wrongDate("на следующую среду", today, { date: "2026-12-23" })).toBeNull();
+    expect(wrongDate("добавь задачу", today, { due_date: "2026-12-20" })).toBeNull();
+  });
+  it("adds turn hints for topic explanations, grade questions and language", async () => {
+    const { turnHints } = await import("@/server/ai/agent");
+    const facts = [{ subject: "Физика", facts: "Физика: now 65% = grade 4. A 5 for the quarter is impossible." }, { subject: "Математика", facts: "Математика: now 90% = grade 5." }];
+    expect(turnHints("просто кратко скажи что такое производная", facts).join()).toContain("Do NOT explain");
+    const g = turnHints("хочу 5 за четверть по физике, сколько надо на СОЧ?", facts).join();
+    expect(g).toContain("A 5 for the quarter is impossible");
+    expect(g).not.toContain("Математика");
+    expect(turnHints("what's my week?", facts, "en").join()).toContain("Reply in English");
+    expect(turnHints("удали все мои задачи", facts).join()).toContain("confirm");
+  });
+  it("trims an answer cut at the token limit", async () => {
+    const { trimToComplete } = await import("@/server/ai/agent");
+    expect(trimToComplete("Первый пункт готов.\nВторой пункт тоже.\n3. Если сегодня СОР в среду, то завтра (четверг) —")).toBe("Первый пункт готов.\nВторой пункт тоже.");
+  });
+});

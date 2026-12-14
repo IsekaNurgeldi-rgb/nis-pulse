@@ -6,6 +6,7 @@ import { aiMemories, aiMessages } from "@/db/schema";
 import { addDays, weekdayOf } from "@/lib/dates";
 import { ownModelEndpoint, ownModelConfigured, ownModelHeaders, ownModelName } from "./own-model";
 import { localTurn } from "./local-helper";
+import { extractWhen } from "@/lib/ai/local-intent";
 import { runTool, todayContext, toolDefinitions, TOOL_PAGES, type ToolContext } from "./tools";
 
 /** Model per the architecture doc; override with PULSE_AI_MODEL (e.g. a self-hosted adapter later). */
@@ -41,7 +42,7 @@ export function calendarNote(today: string): string {
 }
 
 /** The student's schedule, СОР/СОЧ, open tasks and grades in a few lines (same RLS-bound tools). */
-async function studentSnapshot(ctx: ToolContext, today: string): Promise<string> {
+async function studentSnapshot(ctx: ToolContext, today: string): Promise<{ text: string; gradeFacts: { subject: string; facts: string }[] }> {
   const json = async <T,>(name: string, input: unknown): Promise<T | null> => {
     const r = await runTool(ctx, name, input);
     try {
@@ -54,7 +55,7 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
   type Task = { id: string; kind: string; title: string; subject: string | null; due: string | null };
   type Grade = { subject: string; target: number | null; quarters: Record<string, { percent: number | null; grade: number | null; soch_needed?: Record<string, string> }> };
   type Progress = { topics?: { subject: string; topic: string; level: string }[] };
-  type Reminder = { title: string; local_time: string };
+  type Reminder = { id: string; title: string; local_time: string };
   type Diary = { entries?: { date: string; time: string | null; title: string; done: boolean }[] };
   const [sched, tasks, grades, progress, reminders, diary] = await Promise.all([
     json<Sched>("get_schedule", { from: today, to: addDays(today, 14) }),
@@ -79,7 +80,12 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
   lines.push(`СОР/СОЧ next 2 weeks: ${tests.map((a) => `${a.kind} ${a.subject} ${when(a.date)}${a.start ? ` at ${a.start}` : ""}`).join("; ") || "none"}`);
   const open = Array.isArray(tasks) ? tasks.slice(0, 8) : [];
   lines.push(`Open tasks (id, kind): ${open.map((x) => `"${x.title}"${x.subject ? ` [${x.subject}]` : ""}${x.due ? ` due ${when(x.due)}` : ""} (id ${x.id}, ${x.kind})`).join("; ") || "none"}`);
+  const gradeFacts: { subject: string; facts: string }[] = [];
   if (Array.isArray(grades)) {
+    for (const sg of grades) {
+      const [, v] = Object.entries(sg.quarters).sort(([a], [b]) => Number(b) - Number(a))[0] ?? [];
+      if (v?.percent != null) gradeFacts.push({ subject: sg.subject, facts: `${sg.subject}: now ${v.percent}% = grade ${v.grade}.${v.soch_needed ? ` ${v.soch_needed.for_5} ${v.soch_needed.for_4}` : ""}` });
+    }
     const g = grades
       .map((s) => {
         const [q, v] = Object.entries(s.quarters).sort(([a], [b]) => Number(b) - Number(a))[0] ?? [];
@@ -94,8 +100,45 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
   if (review.length) lines.push(`Topics to review: ${review.map((x) => `${x.subject}: ${x.topic}`).join("; ")}`);
   const busy = Array.isArray(diary?.entries) ? diary.entries.filter((e) => !e.done).slice(0, 6) : [];
   if (busy.length) lines.push(`Diary (busy times): ${busy.map((e) => `"${e.title}" ${when(e.date)}${e.time ? ` at ${e.time}` : ""}`).join("; ")}`);
-  if (Array.isArray(reminders) && reminders.length) lines.push(`Active reminders: ${reminders.slice(0, 6).map((r) => `"${r.title}" ${when(r.local_time.slice(0, 10))} at ${r.local_time.slice(11)}`).join("; ")}`);
-  return lines.join("\n");
+  if (Array.isArray(reminders) && reminders.length) lines.push(`Active reminders: ${reminders.slice(0, 6).map((r) => `"${r.title}" ${when(r.local_time.slice(0, 10))} at ${r.local_time.slice(11)} (id ${r.id})`).join("; ")}`);
+  return { text: lines.join("\n"), gradeFacts };
+}
+
+const EXPLAIN = /(объясни|обьясни|растолкуй|что такое|что значит|расскажи (про|о)|кратко скажи|түсіндір|деген не|explain|what is|what are|tell me about)/iu;
+const GRADE_NEED = /(соч|тжб|четверт|тоқсан|quarter|итог)/iu;
+const GRADE_NEED2 = /(нужн|надо|скок|скольк|реально|можно|получ|выйд|выйт|қанша|керек|бола ма|need|can i|possible|get a)/iu;
+const REMEMBER_WORDS = /(запомн|помни|забудь|забыть|remember|forget|сақта|ұмыт)/iu;
+
+/** Turn-specific reminders for the small model, placed right after the student's message. */
+export function turnHints(userText: string, gradeFacts: { subject: string; facts: string }[], locale = "ru"): string[] {
+  const hints: string[] = [];
+  // The student data is in Russian: without this a small model answers English or Kazakh students in Russian.
+  if (locale !== "ru") hints.push(`Reply in ${LANG[locale] ?? "Russian"} (keep subject and task names as they are).`);
+  if (/(все|всё|всех|барлық|all)\s+(мои\s+)?(задач|задан|урок|напомин|запис|тапсырма|task|lesson|reminder)/iu.test(userText)) hints.push("This would change many items: list them and ask the student to confirm before calling any tool.");
+  if (EXPLAIN.test(userText)) hints.push("The student asks to explain a topic. Do NOT explain it, give no definitions or formulas. In one line say Pulse helps with planning, focus and self-checks, then offer a short knowledge check on that topic.");
+  if (GRADE_NEED.test(userText) && GRADE_NEED2.test(userText) && gradeFacts.length) {
+    const q = userText.toLowerCase().replace(/ё/g, "е");
+    const named = gradeFacts.filter((g) => q.includes(g.subject.toLowerCase().slice(0, 4)));
+    hints.push(`Exact grade facts (computed by the site with the official NIS formula; repeat them, never calculate or change numbers): ${(named.length ? named : gradeFacts).map((g) => g.facts).join(" ")}`);
+  }
+  return hints;
+}
+
+/** A reply that says something was saved or changed. */
+const CLAIMS_ACTION = /(создан|добавил|добавлен|записал|записан|перен[её]с|отметил|удалил|изменил|поставил|напомню|қостым|қосылды|жаздым|белгіледім|өзгерттім|added|created|moved|marked|saved|i'?ll remind)/iu;
+
+/** Checks a date the model chose against a day the student named ("в пятницу", "завтра", "20.12"). */
+export function wrongDate(userText: string, today: string, input: unknown): string | null {
+  if (/следующ|келесі|next/iu.test(userText)) return null; // "next Wednesday" is ambiguous: trust the model
+  const named = extractWhen(userText, today).date;
+  if (!named || !input || typeof input !== "object") return null;
+  for (const key of ["date", "due_date"]) {
+    const v = (input as Record<string, unknown>)[key];
+    if (typeof v === "string" && /^\d{4}-\d{2}-\d{2}$/.test(v) && v !== named) {
+      return `Wrong date: the student means ${named} (${WEEKDAY_NAMES[weekdayOf(named) - 1]}), not ${v}. Call the tool again with ${key} ${named}.`;
+    }
+  }
+  return null;
 }
 
 export const MENTOR_MODES = ["chat", "explain", "check", "prep_sor", "prep_soch", "mistakes", "plan", "test", "step_by_step", "focus"] as const;
@@ -126,6 +169,8 @@ Rules:
 - When the student says they did or finished something ("сделал", "выполнил", "finished"), mark that task done with complete_task (id and kind from the open tasks); never store it with remember.
 - Never announce a lookup ("сейчас посмотрю", "let me check"): call the tool, then answer.
 - Task, diary and reminder titles are short and without the date or time (those go in their own fields).
+- When the student corrects something you just added ("нет, не на пятницу", "not a report but a presentation"), change it with update_task or move_reminder; never create a second copy.
+- Never claim something was added, changed or done unless a tool call in this reply returned success.
 - СОР = summative assessment for a unit, СОЧ = summative assessment for the quarter. NIS grading: quarter % = СОР share × 50 + СОЧ share × 50 (СОР only when there is no СОЧ), rounded to a whole percent; 0–39 → 2, 40–64 → 3, 65–84 → 4, 85–100 → 5; year grade = mean of quarter grades, rounded. Your numbers are a guide; the school register is official. For "how many points do I need", quote soch_needed from get_grades (or the Student data) word for word in plain language and never calculate it yourself; if there are no СОР yet, say so and point to the calculator in Grades. If a grade is not reachable this quarter, say so plainly and kindly, and suggest aiming for it next quarter (good СОР results from the start); never suggest changing weights or rules.
 - In "check my knowledge" mode, pick questions only from the topics the student names or from "Topics to review"; never invent which topic an upcoming СОР covers.
 - Homework: help the student plan and get started, never hand over finished answers to copy; never write СОР/СОЧ answers or reproduce real or leaked assessment tasks.
@@ -177,7 +222,8 @@ export async function runTurn(ctx: ToolContext & { grade: number | null; goals: 
   if (!anthropicConfigured()) {
     // A small model forgets to look things up: give it the student's key data up front.
     const snapshot = await studentSnapshot(ctx, today);
-    const own = await runTurnOwnModel(ctx, systemPrompt(ctx, mode, examToday), history, `${contextNote}\n\n${snapshot}`, userText);
+    const hints = turnHints(userText, snapshot.gradeFacts, ctx.locale);
+    const own = await runTurnOwnModel(ctx, systemPrompt(ctx, mode, examToday), history, `${contextNote}\n\n${snapshot.text}`, userText, today, hints);
     // The Mac with our model is off: the free helper answers instead of an error.
     // Mac off, too slow, or no usable answer: the free helper answers instead.
     if (own.ok) return own;
@@ -243,14 +289,20 @@ async function runTurnOwnModel(
   history: { role: "user" | "assistant"; text: string }[],
   contextNote: string,
   userText: string,
+  today: string,
+  hints: string[] = [],
 ): Promise<TurnResult> {
   const endpoint = await ownModelEndpoint();
   if (!endpoint) return { ok: false, error: "unavailable" };
   const messages: OwnMessage[] = [
     { role: "system", content: `${system}\n\n${contextNote}` },
     ...history.map((m) => ({ role: m.role, content: m.text })),
-    { role: "user", content: userText },
+    { role: "user", content: hints.length ? `${userText}\n\n[Pulse note for this reply: ${hints.join(" ")}]` : userText },
   ];
+  // remember/forget only when the student talks about remembering: a small model otherwise saves schedule data.
+  const tools = REMEMBER_WORDS.test(userText) ? ownTools : ownTools.filter((t) => t.function.name !== "remember" && t.function.name !== "forget");
+  const changed = () => toolsUsed.some((n) => TOOL_PAGES[n]);
+  let nudged = false;
   const toolsUsed: string[] = [];
   const deadline = Date.now() + OWN_MODEL_BUDGET_MS;
   const seenCalls = new Set<string>();
@@ -268,7 +320,7 @@ async function runTurnOwnModel(
         body: JSON.stringify({
           model: ownModelName(),
           messages,
-          ...(lastStep ? {} : { tools: ownTools }),
+          ...(lastStep ? {} : { tools }),
           temperature: 0.3,
           max_tokens: 300,
           repetition_penalty: 1.15,
@@ -282,10 +334,12 @@ async function runTurnOwnModel(
         console.error("[pulse-ai] own model answered", res.status);
         return { ok: false, error: "unavailable", toolsUsed };
       }
-      const body = (await res.json()) as { choices?: { message?: { content?: string | null; tool_calls?: { id?: string; function?: { name?: string; arguments?: string } }[] } }[] };
+      const body = (await res.json()) as { choices?: { finish_reason?: string; message?: { content?: string | null; tool_calls?: { id?: string; function?: { name?: string; arguments?: string } }[] } }[] };
       const msg = body.choices?.[0]?.message;
       if (!msg) return { ok: false, error: "unavailable", toolsUsed };
-      const text = (msg.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>\s*/, "").trim();
+      let text = (msg.content ?? "").replace(/^\s*<think>[\s\S]*?<\/think>\s*/, "").trim();
+      // Cut off at the token limit: keep whole lines or sentences only.
+      if (body.choices?.[0]?.finish_reason === "length") text = trimToComplete(text);
       const calls = (msg.tool_calls ?? []).map((c, i) => ({ id: c.id || `call_${step}_${i}`, name: c.function?.name ?? "", arguments: c.function?.arguments || "{}" }));
       // A small model can degenerate into repeating one phrase: never show that.
       if (!calls.length && looksDegenerate(text)) return { ok: false, error: "unavailable", toolsUsed };
@@ -293,6 +347,15 @@ async function runTurnOwnModel(
       if (!calls.length && !lastStep && looksLikeAnnouncement(text)) {
         messages.push({ role: "assistant", content: text }, { role: "user", content: "Do not announce it. Use the student data above or call the tool now, then give the actual answer." });
         continue;
+      }
+      // "Готово, добавил" with no tool call: the change never happened. Ask once, then let the free helper do it.
+      if (!calls.length && !changed() && CLAIMS_ACTION.test(text)) {
+        if (!nudged && !lastStep) {
+          nudged = true;
+          messages.push({ role: "assistant", content: text }, { role: "user", content: "Nothing was saved: you did not call a tool. Call the right tool now with the exact data, then confirm." });
+          continue;
+        }
+        return { ok: false, error: "unavailable", toolsUsed };
       }
       if (!calls.length) return text ? { ok: true, text, toolsUsed: [...new Set(toolsUsed)] } : { ok: false, error: "unavailable", toolsUsed };
       // A small model can repeat the same call in a loop: answer with what it already has.
@@ -310,6 +373,12 @@ async function runTurnOwnModel(
           input = JSON.parse(c.arguments);
         } catch {
           messages.push({ role: "tool", tool_call_id: c.id, content: "Invalid input: arguments are not valid JSON" });
+          continue;
+        }
+        const bad = TOOL_PAGES[c.name] ? wrongDate(userText, today, input) : null;
+        if (bad) {
+          toolsUsed.pop();
+          messages.push({ role: "tool", tool_call_id: c.id, content: `Error: ${bad}` });
           continue;
         }
         const r = await runTool(ctx, c.name, input);
@@ -339,4 +408,15 @@ export function looksLikeAnnouncement(text: string): boolean {
   const t = text.trim();
   if (t.length > 220 || t.includes("?")) return false;
   return /((сейчас|сначала|давай(те)?)\s+(я\s+)?(посмотрю|проверю|уточню|гляну|узнаю)|посмотрю,?\s+(что|какие|как|есть)|let me (check|look|see)|i'?ll (check|look)|қарап шығайын|тексеріп көрейін)/iu.test(t);
+}
+
+/** Drops a half-written last line or sentence from an answer cut at the token limit. */
+export function trimToComplete(text: string): string {
+  const t = text.trimEnd();
+  if (/[.!?…)»"]$/.test(t)) return t;
+  // Drop the unfinished last line; within a single paragraph, the unfinished last sentence.
+  const lastLine = t.lastIndexOf("\n");
+  if (lastLine > t.length * 0.4) return t.slice(0, lastLine).trim();
+  const lastStop = Math.max(t.lastIndexOf(". "), t.lastIndexOf("! "), t.lastIndexOf("? "));
+  return lastStop > t.length * 0.4 ? t.slice(0, lastStop + 1).trim() : t;
 }

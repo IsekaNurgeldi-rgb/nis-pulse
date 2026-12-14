@@ -58,7 +58,9 @@ export const TOOL_PAGES: Partial<Record<string, string[]>> = {
   create_task: ["/tasks", "/home"],
   complete_task: ["/tasks", "/home", "/weekly"],
   create_diary_entry: ["/diary", "/home"],
-  set_reminder: ["/diary"],
+  create_reminder: ["/diary"],
+  move_reminder: ["/diary"],
+  update_task: ["/tasks", "/home"],
   add_assessment: ["/schedule", "/home", "/diary", "/prepare", "/grades"],
   set_lesson: ["/schedule", "/home", "/diary"],
   remove_lesson: ["/schedule", "/home", "/diary"],
@@ -278,26 +280,55 @@ const TOOLS = {
       return rows.slice(0, 50).map((r) => ({ id: r.id, title: r.title, local_time: fmt.format(r.remindAt), recurrence: r.recurrence }));
     },
   },
-  set_reminder: {
-    description: "Create a reminder (reminder_id null) or move an existing one to a new local date and time. Only when the student asks.",
-    schema: z.object({ reminder_id: opt(z.uuid()), title: z.string().trim().min(1).max(200), date: isoDate, time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), recurrence: z.enum(["none", "daily", "weekly", "monthly"]) }),
+  create_reminder: {
+    description: "Create a NEW reminder at a local date and time. Only when the student asks. Title short, without the date or time.",
+    schema: z.object({ title: z.string().trim().min(1).max(200), date: isoDate, time: hhmm, recurrence: z.preprocess((v) => v ?? "none", z.enum(["none", "daily", "weekly", "monthly"])) }),
     input_schema: {
       type: "object",
-      properties: { reminder_id: { type: ["string", "null"] }, title: { type: "string" }, date: { type: "string", format: "date" }, time: { type: "string", description: "HH:MM" }, recurrence: { type: "string", enum: ["none", "daily", "weekly", "monthly"] } },
-      required: ["reminder_id", "title", "date", "time", "recurrence"],
+      properties: { title: { type: "string" }, date: { type: "string", format: "date" }, time: { type: "string", description: "HH:MM" }, recurrence: { type: "string", enum: ["none", "daily", "weekly", "monthly"] } },
+      required: ["title", "date", "time", "recurrence"],
       additionalProperties: false,
     },
-    async run(ctx: ToolContext, input: { reminder_id: string | null; title: string; date: string; time: string; recurrence: "none" | "daily" | "weekly" | "monthly" }) {
+    async run(ctx: ToolContext, input: { title: string; date: string; time: string; recurrence: "none" | "daily" | "weekly" | "monthly" }) {
+      const at = zonedToUtc(input.date, input.time, ctx.timeZone);
+      if (at <= new Date()) return { error: "That time is in the past. Ask the student for a later time." };
+      await withUser(ctx.userId, (tx) => tx.insert(reminders).values({ userId: ctx.userId, title: input.title, remindAt: at, recurrence: input.recurrence }));
+      return { created: true };
+    },
+  },
+  move_reminder: {
+    description: "Move an EXISTING reminder (id from Active reminders or list_reminders) to a new local date and time. Never use it to create a new one.",
+    schema: z.object({ reminder_id: z.uuid(), date: isoDate, time: hhmm }),
+    input_schema: {
+      type: "object",
+      properties: { reminder_id: { type: "string" }, date: { type: "string", format: "date" }, time: { type: "string", description: "HH:MM" } },
+      required: ["reminder_id", "date", "time"],
+      additionalProperties: false,
+    },
+    async run(ctx: ToolContext, input: { reminder_id: string; date: string; time: string }) {
       const at = zonedToUtc(input.date, input.time, ctx.timeZone);
       if (at <= new Date()) return { error: "That time is in the past." };
-      return withUser(ctx.userId, async (tx) => {
-        if (input.reminder_id) {
-          const [r] = await tx.update(reminders).set({ remindAt: at, title: input.title, recurrence: input.recurrence, updatedAt: new Date() }).where(and(eq(reminders.id, input.reminder_id), isNull(reminders.doneAt))).returning({ id: reminders.id });
-          return r ? { moved: true } : { error: "Reminder not found." };
-        }
-        await tx.insert(reminders).values({ userId: ctx.userId, title: input.title, remindAt: at, recurrence: input.recurrence });
-        return { created: true };
-      });
+      const [r] = await withUser(ctx.userId, (tx) =>
+        tx.update(reminders).set({ remindAt: at, updatedAt: new Date() }).where(and(eq(reminders.id, input.reminder_id), isNull(reminders.doneAt))).returning({ id: reminders.id, title: reminders.title }),
+      );
+      return r ? { moved: true, title: r.title } : { error: "Reminder not found. Call list_reminders for ids." };
+    },
+  },
+  update_task: {
+    description: "Change the student's OWN task (kind personal, id from get_tasks): new title and/or new due date. Class homework cannot be changed: offer a personal reminder instead.",
+    schema: z.object({ task_id: z.uuid(), title: opt(z.string().trim().min(1).max(200)), due_date: opt(isoDate) }),
+    input_schema: {
+      type: "object",
+      properties: { task_id: { type: "string" }, title: { type: ["string", "null"], description: "null keeps the title" }, due_date: { type: ["string", "null"], format: "date", description: "null keeps the date" } },
+      required: ["task_id", "title", "due_date"],
+      additionalProperties: false,
+    },
+    async run(ctx: ToolContext, input: { task_id: string; title: string | null; due_date: string | null }) {
+      const set = { ...(input.title ? { title: input.title } : {}), ...(input.due_date ? { dueDate: input.due_date } : {}), updatedAt: new Date() };
+      const r = await withUser(ctx.userId, (tx) =>
+        tx.update(personalTasks).set(set).where(and(eq(personalTasks.id, input.task_id), eq(personalTasks.userId, ctx.userId))).returning({ id: personalTasks.id, title: personalTasks.title, due: personalTasks.dueDate }),
+      );
+      return r.length ? { updated: true, title: r[0].title, due: r[0].due } : { error: "Not the student's own task: class homework can't be changed. Offer a reminder instead." };
     },
   },
   search_knowledge: {
