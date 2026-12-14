@@ -63,6 +63,12 @@ test("Pulse AI works without a model key: the free helper answers from the stude
   await box.fill("мои оценки");
   await box.press("Enter");
   await expect(page.getByText(/Оценок пока нет|Твои оценки/)).toBeVisible({ timeout: 30_000 });
+  await box.fill("добавь задачу: эссе по истории к пятнице");
+  await box.press("Enter");
+  await expect(page.getByText(/Добавил задачу «Эссе по истории»/)).toBeVisible({ timeout: 30_000 });
+  await page.goto("/tasks");
+  await expect(page.getByText("Эссе по истории")).toBeVisible();
+  await page.goto("/ai");
   await page.getByPlaceholder("Например: хочу 5 по физике").fill("Хочу 5 по физике");
   await page.getByRole("button", { name: "Запомнить" }).click();
   await expect(page.getByText("Хочу 5 по физике", { exact: true })).toBeVisible();
@@ -127,7 +133,7 @@ test("diary: event with reminder, undated note, search, and an in-app reminder f
   await page.getByLabel("Название").fill("Идея проекта по биологии");
   await page.getByRole("button", { name: "Сохранить" }).click();
   await page.getByPlaceholder("Поиск по дневнику").fill("биолог");
-  await page.getByRole("button", { name: "Показать" }).click();
+  await page.getByPlaceholder("Поиск по дневнику").press("Enter");
   await expect(page.getByText("Идея проекта по биологии")).toBeVisible();
 
   const pool = new Pool({ connectionString: process.env.DATABASE_OWNER_URL, max: 1 });
