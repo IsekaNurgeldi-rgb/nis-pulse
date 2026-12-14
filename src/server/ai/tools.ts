@@ -3,7 +3,8 @@ import type Anthropic from "@anthropic-ai/sdk";
 import { and, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 import { withUser } from "@/db";
-import { aiMemories, diaryEntries, personalTasks, reminders } from "@/db/schema";
+import { aiMemories, diaryEntries, homeworkStatus, personalAssessments, personalTasks, reminders } from "@/db/schema";
+import { clearSlot, upsertPersonalLesson } from "@/server/personal-schedule";
 import { zonedToUtc } from "@/lib/time-zone";
 import { getDiary, getReminders } from "@/server/diary";
 import { academicYearStart } from "@/lib/academic-year";
@@ -20,6 +21,31 @@ export type ToolContext = { userId: string; classId: string | null; locale: stri
 const NO_PERSONALIZATION = { error: "The student turned off personalization: do not use their grades or progress. Help in general terms." };
 
 const isoDate = z.iso.date();
+const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+/** Finds the student's subject by a name in any language or a close spelling. */
+async function findSubject(ctx: ToolContext, name: string) {
+  const { getSubjects } = await import("@/server/schedule");
+  const list = await getSubjects(ctx.userId, ctx.locale);
+  const q = name.trim().toLowerCase().replace(/ё/g, "е");
+  const norm = (x: string) => x.toLowerCase().replace(/ё/g, "е");
+  const hit =
+    list.find((s) => norm(s.name) === q) ??
+    list.find((s) => norm(s.name).includes(q) || q.includes(norm(s.name))) ??
+    list.find((s) => q.length >= 4 && norm(s.name).startsWith(q.slice(0, 4)));
+  return { hit: hit ?? null, names: list.map((s) => s.name) };
+}
+
+/** Pages whose data a tool changes; the chat refreshes them after the turn. */
+export const TOOL_PAGES: Partial<Record<string, string[]>> = {
+  create_task: ["/tasks", "/home"],
+  complete_task: ["/tasks", "/home", "/weekly"],
+  create_diary_entry: ["/diary", "/home"],
+  set_reminder: ["/diary"],
+  add_assessment: ["/schedule", "/home", "/diary", "/prepare", "/grades"],
+  set_lesson: ["/schedule", "/home", "/diary"],
+  remove_lesson: ["/schedule", "/home", "/diary"],
+};
 
 /**
  * Pulse Agent tools. Every tool runs as the signed-in student through withUser(),
@@ -69,7 +95,7 @@ const TOOLS = {
     input_schema: { type: "object", properties: {}, additionalProperties: false },
     async run(ctx: ToolContext) {
       const tasks = await getTasks(ctx.userId, ctx.classId, ctx.locale);
-      return tasks.filter((t) => !t.done).slice(0, 50).map((t) => ({ kind: t.kind, title: t.title, subject: t.subject, due: t.dueDate }));
+      return tasks.filter((t) => !t.done).slice(0, 50).map((t) => ({ id: t.id, kind: t.kind, title: t.title, subject: t.subject, due: t.dueDate }));
     },
   },
   create_task: {
@@ -84,6 +110,72 @@ const TOOLS = {
     async run(ctx: ToolContext, input: { title: string; due_date: string | null }) {
       await withUser(ctx.userId, (tx) => tx.insert(personalTasks).values({ userId: ctx.userId, title: input.title, dueDate: input.due_date }));
       return { created: true };
+    },
+  },
+  complete_task: {
+    description: "Mark a task from get_tasks as done (or not done). Use the id and kind from get_tasks. Only when the student says they finished it or asks.",
+    schema: z.object({ task_id: z.uuid(), kind: z.enum(["class", "personal"]), done: z.boolean() }),
+    input_schema: {
+      type: "object",
+      properties: { task_id: { type: "string" }, kind: { type: "string", enum: ["class", "personal"], description: "class = homework from the class, personal = own task" }, done: { type: "boolean" } },
+      required: ["task_id", "kind", "done"],
+      additionalProperties: false,
+    },
+    async run(ctx: ToolContext, input: { task_id: string; kind: "class" | "personal"; done: boolean }) {
+      return withUser(ctx.userId, async (tx) => {
+        if (input.kind === "personal") {
+          const r = await tx.update(personalTasks).set({ doneAt: input.done ? new Date() : null }).where(and(eq(personalTasks.id, input.task_id), eq(personalTasks.userId, ctx.userId))).returning({ id: personalTasks.id });
+          return r.length ? { updated: true } : { error: "Task not found. Call get_tasks for ids." };
+        }
+        const tasks = await getTasks(ctx.userId, ctx.classId, ctx.locale);
+        if (!tasks.some((t) => t.id === input.task_id && t.kind === "class")) return { error: "Task not found. Call get_tasks for ids." };
+        if (input.done) await tx.insert(homeworkStatus).values({ homeworkId: input.task_id, userId: ctx.userId }).onConflictDoNothing();
+        else await tx.delete(homeworkStatus).where(and(eq(homeworkStatus.homeworkId, input.task_id), eq(homeworkStatus.userId, ctx.userId)));
+        return { updated: true };
+      });
+    },
+  },
+  add_assessment: {
+    description: "Add a СОР or СОЧ to the student's own schedule (only for them). Only when the student asks. Subject name in any language.",
+    schema: z.object({ subject: z.string().trim().min(1).max(80), kind: z.enum(["sor", "soch"]), date: isoDate, time: hhmm.nullable(), title: z.string().trim().max(200).nullable() }),
+    input_schema: {
+      type: "object",
+      properties: { subject: { type: "string" }, kind: { type: "string", enum: ["sor", "soch"], description: "sor = СОР, soch = СОЧ" }, date: { type: "string", format: "date" }, time: { type: ["string", "null"], description: "HH:MM or null" }, title: { type: ["string", "null"] } },
+      required: ["subject", "kind", "date", "time", "title"],
+      additionalProperties: false,
+    },
+    async run(ctx: ToolContext, input: { subject: string; kind: "sor" | "soch"; date: string; time: string | null; title: string | null }) {
+      const { hit, names } = await findSubject(ctx, input.subject);
+      if (!hit) return { error: `Subject not found. Ask which one of: ${names.join(", ")}` };
+      await withUser(ctx.userId, (tx) => tx.insert(personalAssessments).values({ userId: ctx.userId, subjectId: hit.id, kind: input.kind, date: input.date, startsAt: input.time, title: input.title || null }));
+      return { added: true, subject: hit.name };
+    },
+  },
+  set_lesson: {
+    description: "Put a lesson into the student's own weekly schedule (weekday 1 = Monday, period = lesson number). Replaces what was in that slot, for this student only. Only when the student asks.",
+    schema: z
+      .object({ weekday: z.number().int().min(1).max(7), period: z.number().int().min(0).max(15), subject: z.string().trim().min(1).max(80), start: hhmm, end: hhmm, room: z.string().trim().max(40).nullable() })
+      .refine((v) => v.end > v.start, { message: "end must be after start" }),
+    input_schema: {
+      type: "object",
+      properties: { weekday: { type: "integer" }, period: { type: "integer" }, subject: { type: "string" }, start: { type: "string", description: "HH:MM" }, end: { type: "string", description: "HH:MM" }, room: { type: ["string", "null"] } },
+      required: ["weekday", "period", "subject", "start", "end", "room"],
+      additionalProperties: false,
+    },
+    async run(ctx: ToolContext, input: { weekday: number; period: number; subject: string; start: string; end: string; room: string | null }) {
+      const { hit, names } = await findSubject(ctx, input.subject);
+      if (!hit) return { error: `Subject not found. Ask which one of: ${names.join(", ")}` };
+      await withUser(ctx.userId, (tx) => upsertPersonalLesson(tx, ctx.userId, { weekday: input.weekday, period: input.period, subjectId: hit.id, startsAt: input.start, endsAt: input.end, room: input.room }));
+      return { saved: true, subject: hit.name };
+    },
+  },
+  remove_lesson: {
+    description: "Remove a lesson slot from the student's own weekly schedule (weekday 1 = Monday, period from get_schedule). Only when the student asks.",
+    schema: z.object({ weekday: z.number().int().min(1).max(7), period: z.number().int().min(0).max(15) }),
+    input_schema: { type: "object", properties: { weekday: { type: "integer" }, period: { type: "integer" } }, required: ["weekday", "period"], additionalProperties: false },
+    async run(ctx: ToolContext, input: { weekday: number; period: number }) {
+      await withUser(ctx.userId, (tx) => clearSlot(tx, ctx.userId, input.weekday, input.period));
+      return { removed: true };
     },
   },
   remember: {
@@ -224,7 +316,10 @@ const TOOLS = {
 
 export type ToolName = keyof typeof TOOLS;
 
-export const toolDefinitions: Anthropic.Beta.BetaTool[] = Object.entries(TOOLS).map(([name, t]) => ({
+/** search_knowledge stays for the free helper only: Pulse AI does not teach topics (owner's decision). */
+const MODEL_HIDDEN = new Set<string>(["search_knowledge"]);
+
+export const toolDefinitions: Anthropic.Beta.BetaTool[] = Object.entries(TOOLS).filter(([name]) => !MODEL_HIDDEN.has(name)).map(([name, t]) => ({
   name,
   description: t.description,
   input_schema: t.input_schema as Anthropic.Beta.BetaTool.InputSchema,

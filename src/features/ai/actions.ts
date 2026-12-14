@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withUser } from "@/db";
 import { aiConversations, aiMemories, aiMessages, consents } from "@/db/schema";
+import { TOOL_PAGES } from "@/server/ai/tools";
 import { MENTOR_MODES, aiConfigured, runTurn, type MentorMode } from "@/server/ai/agent";
 import { localDate } from "@/lib/dates";
 import { getMentorSettings } from "@/server/mentor";
@@ -69,6 +70,8 @@ export async function sendMessage(conversationId: string | null, text: string, m
     await tx.update(aiConversations).set({ updatedAt: new Date() }).where(eq(aiConversations.id, pre.id));
   });
   revalidatePath("/ai");
+  // Pulse AI may have changed tasks, the diary or the schedule: refresh those pages too.
+  for (const path of new Set(result.toolsUsed.flatMap((n) => TOOL_PAGES[n] ?? []))) revalidatePath(path);
   return { ok: true, conversationId: pre.id, reply: { text: result.text, toolsUsed: result.toolsUsed } };
 }
 
