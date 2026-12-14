@@ -46,7 +46,7 @@ cleanup() { kill "${pids[@]}" 2>/dev/null || true; }
 trap cleanup EXIT INT TERM
 
 echo "Starting the model…"
-.venv/bin/mlx_lm.server --model "$BASE" "${ADAPTER_ARGS[@]}" --host 127.0.0.1 --port 8080 \
+.venv/bin/mlx_lm.server --model "$BASE" ${ADAPTER_ARGS[@]+"${ADAPTER_ARGS[@]}"} --host 127.0.0.1 --port 8080 \
   --chat-template-args '{"enable_thinking": false}' >"$LOGS/model.log" 2>&1 &
 pids+=($!)
 for _ in $(seq 1 120); do curl -fs http://127.0.0.1:8080/v1/models >/dev/null 2>&1 && break; sleep 1; done
@@ -77,4 +77,4 @@ echo "Keep this window open. The Mac stays awake while it runs. Ctrl+C to stop."
 caffeinate -dimsu -w $$ &
 pids+=($!)
 # Re-register every 10 minutes in case the site lost the address.
-while true; do sleep 600; register || echo "Could not reach the site, will retry"; done
+while true; do sleep 600 & wait $!; register || echo "Could not reach the site, will retry"; done
