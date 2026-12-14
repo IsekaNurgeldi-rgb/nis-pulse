@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { Card, EmptyState } from "@/components/ui/card";
+import { AutoSubmitForm } from "@/components/ui/auto-submit-form";
 import { TaskForm, TaskItem } from "@/features/tasks/task-ui";
 import { localDate } from "@/lib/dates";
 import { getSubjects } from "@/server/schedule";
@@ -42,7 +43,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         <TaskForm subjects={subjects} mode="personal" />
         {canManageClass && <TaskForm subjects={subjects} mode="class" />}
       </div>
-      <form action="/tasks" className="mb-4 flex flex-wrap gap-2">
+      <AutoSubmitForm action="/tasks" className="mb-4 flex flex-wrap gap-2">
         <div className="relative min-w-48 flex-1">
           <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
           <input name="q" defaultValue={sp.q ?? ""} placeholder={t("search")} aria-label={t("search")} className="h-10 w-full rounded-control border border-border bg-surface pr-3 pl-9 text-sm outline-none focus:border-accent" />
@@ -62,10 +63,11 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
             </option>
           ))}
         </select>
-        <button type="submit" className="h-10 rounded-control bg-accent px-4 text-sm font-semibold text-on-accent">
+        {/* Selects apply at once; Enter in the search box submits. Kept for no-JS. */}
+        <button type="submit" className="sr-only">
           {t("apply")}
         </button>
-      </form>
+      </AutoSubmitForm>
       <Card>
         {shown.length === 0 ? (
           <EmptyState
@@ -76,7 +78,7 @@ export default async function TasksPage({ searchParams }: { searchParams: Promis
         ) : (
           <ul className="flex flex-col gap-2">
             {shown.map((task) => (
-              <TaskItem key={`${task.kind}-${task.id}`} task={task} canManageClass={canManageClass} overdue={Boolean(task.dueDate && task.dueDate < today)} dueLabel={task.dueDate ? fmt(task.dueDate) : null} />
+              <TaskItem key={`${task.kind}-${task.id}`} task={task} canManageClass={canManageClass} overdue={Boolean(task.dueDate && task.dueDate < today)} dueLabel={task.dueDate ? fmt(task.dueDate) : null} subjects={subjects} />
             ))}
           </ul>
         )}

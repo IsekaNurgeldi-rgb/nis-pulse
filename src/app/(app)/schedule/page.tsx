@@ -2,6 +2,7 @@ import { CalendarDays, ChevronLeft, ChevronRight, Check, PencilLine, Sparkles } 
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { AutoSubmitForm } from "@/components/ui/auto-submit-form";
 import { PageHeader } from "@/components/page-header";
 import { Card, EmptyState } from "@/components/ui/card";
 import { AssessmentRow, LessonRow } from "@/features/schedule/schedule-items";
@@ -189,7 +190,7 @@ export default async function SchedulePage({
             );
           })}
         </div>
-        <form className="flex flex-wrap gap-2" action="/schedule">
+        <AutoSubmitForm className="flex flex-wrap gap-2" action="/schedule">
           <input type="hidden" name="view" value={view} />
           <input type="hidden" name="day" value={day} />
           <select name="subject" defaultValue={subject} aria-label={t("filters.subject")} className="h-10 rounded-control border border-border bg-surface px-3 text-sm">
@@ -207,10 +208,10 @@ export default async function SchedulePage({
               </option>
             ))}
           </select>
-          <button type="submit" className="h-10 rounded-control bg-accent px-4 text-sm font-semibold text-on-accent">
+          <button type="submit" className="sr-only">
             {t("filters.apply")}
           </button>
-        </form>
+        </AutoSubmitForm>
       </div>
 
       {noScheduleAtAll && view !== "month" ? (

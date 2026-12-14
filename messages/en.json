@@ -239,7 +239,8 @@
       "emptyDescription": "Load it from one screenshot or a sheet link: we read it for free, you check and save.",
       "noLessons": "No lessons today.",
       "noLessonsTomorrow": "No lessons tomorrow.",
-      "upload": "Load schedule"
+      "upload": "Load schedule",
+      "noLessonsNext": "No lessons today. Next up — {day}:"
     },
     "goals": {
       "title": "My goals",
@@ -641,7 +642,9 @@
       "unauthorized": "Your session has ended. Please sign in again.",
       "network": "Can’t reach the server.",
       "generic": "Couldn’t save."
-    }
+    },
+    "edit": "Edit",
+    "editTitle": "Edit task"
   },
   "schoolAdmin": {
     "title": "School management",
@@ -1090,9 +1093,9 @@
       "test": "Practice test",
       "step_by_step": "Step-by-step problem"
     },
-    "localMode": "The free Pulse helper is on: it answers from your schedule, grades, СОР/СОЧ, tasks and the knowledge base, and remembers facts (\"remember …\"). Free-form explanations arrive once our own model is connected.",
+    "localMode": "The free Pulse helper is answering now (the AI model is offline right now). It shows your schedule, grades, СОР/СОЧ and tasks, adds tasks, diary entries and reminders, marks things done and remembers facts (\"remember …\").",
     "local": {
-      "help": "I'm the Pulse helper. Try asking:\n• \"schedule for tomorrow\" or \"what's on Tuesday\"\n• \"upcoming СОР and СОЧ\"\n• \"my grades\"\n• \"homework\"\n• \"plan for today\"\n• \"remember: I want a 5 in physics\"\n• or a topic: \"Pythagorean theorem\" — I'll look in the knowledge base and materials.",
+      "help": "I'm the Pulse helper. I can:\n• show \"schedule for tomorrow\", \"upcoming СОР and СОЧ\", \"my grades\", \"homework\"\n• \"add task: history essay by Friday\"\n• \"add to diary: club on Wednesday at 16:00\"\n• \"remind me to review formulas tomorrow at 19:00\"\n• \"finished algebra\" — I'll mark the task done\n• \"remember: I want a 5 in physics\"\n• below: Plan, Focus and Check my knowledge modes.",
       "rememberEmpty": "Tell me what to remember, e.g. \"remember: I want a 5 in physics\".",
       "remembered": "Remembered: {fact}",
       "memoryFull": "Memory is full (50 facts). Delete some on the right.",
@@ -1116,13 +1119,20 @@
       "min": "min",
       "noPlanNext": "No plan for today. Next up: {what}, {date}. Open it in Prepare and press Start preparing, the plan builds itself.",
       "noPlan": "No plan for today and no upcoming СОР/СОЧ.",
-      "foundTitle": "Here's what the knowledge base has:",
-      "source": "Source",
-      "materials": "Materials:",
-      "notFound": "Nothing in the knowledge base for this yet. Try a shorter topic, e.g. \"quadratic equations\".",
-      "video": "Videos on YouTube",
       "footer": "— free Pulse helper, no AI",
-      "wikiTitle": "From Wikipedia — “{title}”:"
+      "taskCreated": "Added the task \"{title}\"{when}. It's in Tasks now.",
+      "diaryCreated": "Added to your diary: \"{title}\"{when}.",
+      "reminderSet": "I'll remind you: \"{title}\" — {when}. Reminders arrive while the site is open.",
+      "reminderPast": "That time has passed. Try another one, e.g. \"remind me … tomorrow at 19:00\".",
+      "taskDone": "Marked \"{title}\" as done. Nice work!",
+      "taskNotFound": "I couldn't find that open task. Here's what you have:",
+      "actionFailed": "Couldn't save that. Try again or do it in that section.",
+      "focusTips": "How to focus:\n• Put your phone in another room or turn on Do Not Disturb.\n• Pick one thing and work for 25 minutes, then rest for 5.\n• Start with the smallest step: open the notebook, read the task.\n• Water and fresh air help more than you'd think.",
+      "focusStartWith": "Start with these (due today or tomorrow):",
+      "focusLink": "Start a Focus Garden timer: your tree grows with every session.",
+      "checkIntro": "A quick self-check without hints: close your notes and in 3 minutes write down everything you remember about the topic, then compare with the textbook. What you missed is what to review.",
+      "checkTopics": "Topics worth checking:",
+      "checkSteps": "When the AI is online, send a topic and I'll ask questions one at a time and tell you what to review."
     }
   },
   "prepare": {
@@ -1528,7 +1538,8 @@
     "noUpcoming": "No upcoming SAU or SAT",
     "prep": "prep {done}/{total}",
     "diary": "Diary",
-    "disclaimer": "The review is computed from your grades, tasks, focus and diary. Links between them are hints, not proof."
+    "disclaimer": "The review is computed from your grades, tasks, focus and diary. Links between them are hints, not proof.",
+    "doneMark": "done"
   },
   "academic": {
     "label": "School week",

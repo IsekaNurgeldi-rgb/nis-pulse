@@ -1,5 +1,5 @@
 "use client";
-import { Calculator, Check, Plus, Trash2, X } from "lucide-react";
+import { Calculator, Check, ChevronDown, Plus, Trash2, X } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { useRef, useState, useSyncExternalStore, useTransition } from "react";
@@ -102,7 +102,7 @@ export function QuickGradeEntry({ subjects, mySubjectIds, quarter, today }: { su
           aria-label={t("quick.otherSubject")}
           value={mine.some((s) => s.id === subjectId) ? "" : subjectId}
           onChange={(e) => e.target.value && pick(e.target.value)}
-          className={cn(chip(Boolean(subjectId) && !mine.some((s) => s.id === subjectId)), "w-full max-w-full truncate pr-2 sm:w-56")}
+          className={cn(chip(Boolean(subjectId) && !mine.some((s) => s.id === subjectId)), "w-full max-w-full min-w-0 basis-full truncate pr-2 sm:w-56 sm:basis-auto")}
         >
           <option value="">{mine.length ? t("quick.otherSubject") : t("quick.chooseSubject")}</option>
           {subjects.map((s) => (
@@ -308,13 +308,23 @@ export function SochCalculator({ subjectId, entries, target, persist = true }: {
   const [, start] = useTransition();
   const maxNum = Number(max.replace(",", "."));
   const res = maxNum > 0 ? requiredSoch(entries, maxNum, goal) : null;
+  const summary = !res ? t("calc.badMax")
+    : res.status === "no_sor" ? t("calc.noSor")
+    : res.status === "reached" ? t("calc.reached", { mark: goal })
+    : res.status === "impossible" ? t("calc.impossible", { mark: goal, best: res.best })
+    : t("calc.needs", { score: res.score, max: maxNum, percent: res.percentOfMax, mark: goal });
+  // Folded to one line: the result is what matters; target and СОЧ max open on tap.
   return (
-    <div className="rounded-field bg-surface-2 p-4">
-      <p className="mb-3 flex items-center gap-2 text-sm font-bold text-text">
-        <Calculator className="size-4 text-accent-ink" aria-hidden />
-        {t("calc.title")}
-      </p>
-      <div className="flex flex-wrap items-end gap-3 text-sm">
+    <details className="group rounded-field bg-surface-2 px-4 py-3">
+      <summary className="flex cursor-pointer list-none items-start gap-2 text-sm [&::-webkit-details-marker]:hidden">
+        <Calculator className="mt-0.5 size-4 shrink-0 text-accent-ink" aria-hidden />
+        <span className="min-w-0 flex-1">
+          <span className="font-bold text-text">{t("calc.title")}</span>
+          <span className="mt-0.5 block text-text" aria-live="polite">{summary}</span>
+        </span>
+        <ChevronDown className="mt-0.5 size-4 shrink-0 text-muted transition-transform group-open:rotate-180" aria-hidden />
+      </summary>
+      <div className="mt-3 flex flex-wrap items-end gap-3 text-sm">
         <label className="flex flex-col gap-1">
           <span className="text-muted">{t("calc.target")}</span>
           <select
@@ -336,13 +346,6 @@ export function SochCalculator({ subjectId, entries, target, persist = true }: {
           <input value={max} onChange={(e) => setMax(e.target.value)} inputMode="decimal" className="h-10 w-24 rounded-control border border-border bg-surface px-3" />
         </label>
       </div>
-      <p className="mt-3 text-sm text-text" aria-live="polite">
-        {!res ? t("calc.badMax")
-          : res.status === "no_sor" ? t("calc.noSor")
-          : res.status === "reached" ? t("calc.reached", { mark: goal })
-          : res.status === "impossible" ? t("calc.impossible", { mark: goal, best: res.best })
-          : t("calc.needs", { score: res.score, max: maxNum, percent: res.percentOfMax, mark: goal })}
-      </p>
-    </div>
+    </details>
   );
 }

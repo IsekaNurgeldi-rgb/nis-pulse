@@ -24,7 +24,8 @@ export async function addGrade(input: GradeInput): Promise<ActionResult> {
     tx.insert(gradeEntries).values({
       userId,
       subjectId: v.subjectId,
-      academicYear: academicYearStart(new Date()),
+      // A dated grade belongs to the school year of its date (e.g. a May СОЧ entered in June).
+      academicYear: v.date ? academicYearStart(new Date(`${v.date}T12:00:00Z`), "UTC") : academicYearStart(new Date()),
       quarter: v.quarter,
       kind: v.kind,
       score: v.score,

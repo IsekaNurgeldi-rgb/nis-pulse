@@ -1,15 +1,15 @@
 "use server";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
 import { withUser } from "@/db";
-import { assessments, lessons, personalAssessments, personalLessons, userProfiles } from "@/db/schema";
+import { assessments, personalAssessments, personalLessons } from "@/db/schema";
+import { clearSlot, upsertPersonalLesson } from "@/server/personal-schedule";
 import { getSession } from "@/server/session";
 import { personalAssessmentSchema, personalLessonSchema, type PersonalAssessmentInput, type PersonalLessonInput } from "./schema";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
-type Tx = Parameters<Parameters<typeof withUser>[1]>[0];
-
+const SLOT = z.object({ weekday: z.number().int().min(1).max(7), period: z.number().int().min(0).max(15) });
 async function uid() {
   return (await getSession())?.user.id ?? null;
 }
@@ -17,33 +17,6 @@ async function uid() {
 function done(): ActionResult {
   for (const p of ["/schedule", "/home", "/diary", "/prepare", "/weekly"]) revalidatePath(p);
   return { ok: true };
-}
-
-/** The class lesson in a slot (RLS limits it to the student's own class). */
-async function classLessonAt(tx: Tx, userId: string, weekday: number, period: number) {
-  const [profile] = await tx.select({ classId: userProfiles.classId }).from(userProfiles).where(eq(userProfiles.userId, userId));
-  if (!profile?.classId) return null;
-  const [l] = await tx
-    .select({ startsAt: lessons.startsAt, endsAt: lessons.endsAt })
-    .from(lessons)
-    .where(and(eq(lessons.classId, profile.classId), eq(lessons.weekday, weekday), eq(lessons.period, period), isNull(lessons.deletedAt), eq(lessons.status, "published")));
-  return l ?? null;
-}
-
-/** Removes a slot for this student: hides the class lesson there, or drops their own row. */
-async function clearSlot(tx: Tx, userId: string, weekday: number, period: number) {
-  const cls = await classLessonAt(tx, userId, weekday, period);
-  if (cls) {
-    await tx
-      .insert(personalLessons)
-      .values({ userId, weekday, period, startsAt: cls.startsAt, endsAt: cls.endsAt, hidden: true, subjectId: null })
-      .onConflictDoUpdate({
-        target: [personalLessons.userId, personalLessons.weekday, personalLessons.period],
-        set: { hidden: true, subjectId: null, room: null, updatedAt: new Date() },
-      });
-  } else {
-    await tx.delete(personalLessons).where(and(eq(personalLessons.userId, userId), eq(personalLessons.weekday, weekday), eq(personalLessons.period, period)));
-  }
 }
 
 export async function savePersonalLesson(input: PersonalLessonInput): Promise<ActionResult> {
@@ -54,11 +27,7 @@ export async function savePersonalLesson(input: PersonalLessonInput): Promise<Ac
   const v = parsed.data;
   await withUser(userId, async (tx) => {
     if (v.from && (v.from.weekday !== v.weekday || v.from.period !== v.period)) await clearSlot(tx, userId, v.from.weekday, v.from.period);
-    const values = { subjectId: v.subjectId, startsAt: v.startsAt, endsAt: v.endsAt, room: v.room || null, hidden: false };
-    await tx
-      .insert(personalLessons)
-      .values({ userId, weekday: v.weekday, period: v.period, ...values })
-      .onConflictDoUpdate({ target: [personalLessons.userId, personalLessons.weekday, personalLessons.period], set: { ...values, updatedAt: new Date() } });
+    await upsertPersonalLesson(tx, userId, { weekday: v.weekday, period: v.period, subjectId: v.subjectId, startsAt: v.startsAt, endsAt: v.endsAt, room: v.room || null });
   });
   return done();
 }
@@ -66,8 +35,7 @@ export async function savePersonalLesson(input: PersonalLessonInput): Promise<Ac
 export async function removeLesson(weekday: number, period: number): Promise<ActionResult> {
   const userId = await uid();
   if (!userId) return { ok: false, error: "unauthorized" };
-  const slot = z.object({ weekday: z.number().int().min(1).max(7), period: z.number().int().min(0).max(15) }).safeParse({ weekday, period });
-  if (!slot.success) return { ok: false, error: "invalid" };
+  if (!SLOT.safeParse({ weekday, period }).success) return { ok: false, error: "invalid" };
   await withUser(userId, (tx) => clearSlot(tx, userId, weekday, period));
   return done();
 }
@@ -76,7 +44,7 @@ export async function removeLesson(weekday: number, period: number): Promise<Act
 export async function resetLesson(weekday: number, period: number): Promise<ActionResult> {
   const userId = await uid();
   if (!userId) return { ok: false, error: "unauthorized" };
-  if (![weekday, period].every(Number.isInteger)) return { ok: false, error: "invalid" };
+  if (!SLOT.safeParse({ weekday, period }).success) return { ok: false, error: "invalid" };
   await withUser(userId, (tx) =>
     tx.delete(personalLessons).where(and(eq(personalLessons.userId, userId), eq(personalLessons.weekday, weekday), eq(personalLessons.period, period))),
   );

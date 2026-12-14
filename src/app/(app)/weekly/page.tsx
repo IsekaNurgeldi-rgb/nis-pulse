@@ -1,4 +1,4 @@
-import { AlertTriangle, BookOpenCheck, CalendarClock, ChevronLeft, ChevronRight, ListChecks, NotebookPen, Timer } from "lucide-react";
+import { AlertTriangle, BookOpenCheck, Check, CalendarClock, ChevronLeft, ChevronRight, ListChecks, NotebookPen, Timer } from "lucide-react";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
@@ -7,6 +7,7 @@ import { Badge, Card, CardHeader, EmptyState } from "@/components/ui/card";
 import { academicYearStart } from "@/lib/academic-year";
 import { addDays, localDate, startOfWeek } from "@/lib/dates";
 import { weeklyHints } from "@/lib/weekly";
+import { cn } from "@/lib/utils";
 import { getDiary } from "@/server/diary";
 import { getFocusStats } from "@/server/focus";
 import { currentQuarter, getGrades } from "@/server/grades";
@@ -75,10 +76,10 @@ export default async function WeeklyPage({ searchParams }: { searchParams: Promi
         }
       />
 
-      <div className="grid gap-3 sm:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {[
           { v: newGrades.length, l: t("stat.grades") },
-          { v: `${dueTasks.filter((x) => x.done).length}/${dueTasks.length}`, l: t("stat.tasks") },
+          { v: dueTasks.length ? `${dueTasks.filter((x) => x.done).length}/${dueTasks.length}` : "—", l: t("stat.tasks") },
           { v: focusMin.thisWeek, l: t("stat.focus") },
           { v: diary.dated.length, l: t("stat.diary") },
         ].map((s) => (
@@ -142,9 +143,10 @@ export default async function WeeklyPage({ searchParams }: { searchParams: Promi
           ) : (
             <ul className="mt-3 divide-y divide-border">
               {dueTasks.map((x) => (
-                <li key={x.id} className="flex items-center justify-between py-2 text-sm">
-                  <span className={x.done ? "text-muted line-through" : "text-text"}>{x.title}</span>
-                  <span className="text-muted">{x.subject ?? ""} · {day(x.dueDate!)}</span>
+                <li key={x.id} className="flex items-center gap-3 py-2 text-sm">
+                  {x.done ? <Check className="size-4 shrink-0 text-accent-ink" aria-label={t("doneMark")} /> : <span className="size-4 shrink-0 rounded-full border border-border" aria-hidden />}
+                  <span className={cn("min-w-0 flex-1 truncate", x.done ? "text-muted" : "text-text")}>{x.title}</span>
+                  <span className="shrink-0 text-right text-muted">{x.subject ? `${x.subject} · ` : ""}{day(x.dueDate!)}</span>
                 </li>
               ))}
             </ul>

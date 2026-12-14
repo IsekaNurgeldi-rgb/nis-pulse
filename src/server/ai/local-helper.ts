@@ -1,8 +1,7 @@
 import "server-only";
 import { getTranslations } from "next-intl/server";
-import { detectIntent, detectRange, REMEMBER } from "@/lib/ai/local-intent";
+import { detectAction, detectIntent, detectRange, matchTask, REMEMBER } from "@/lib/ai/local-intent";
 import { addDays, weekdayOf } from "@/lib/dates";
-import { youtubeSearchUrl } from "@/server/videos";
 import type { MentorMode } from "./agent";
 import { runTool, todayContext, type ToolContext } from "./tools";
 
@@ -27,8 +26,50 @@ export async function localTurn(ctx: ToolContext, userText: string, mode: Mentor
   const today = todayContext(ctx.timeZone);
   const used: string[] = [];
   const fmtDate = (d: string) => new Intl.DateTimeFormat(ctx.locale, { weekday: "short", day: "numeric", month: "short", timeZone: "UTC" }).format(new Date(`${d}T12:00:00Z`));
-  const intent = detectIntent(userText, mode);
   const out: string[] = [];
+  const fmtWhen = (date: string | null, time: string | null) => [date ? fmtDate(date) : null, time].filter(Boolean).join(", ");
+
+  // Changes first: "добавь задачу …", "запиши в дневник …", "напомни …", "сделал …".
+  const action = detectAction(userText, today);
+  if (action) {
+    switch (action.type) {
+      case "task": {
+        const r = await tool<{ created?: boolean }>(ctx, "create_task", { title: action.title.slice(0, 200), due_date: action.date }, used);
+        out.push(r?.created ? t("taskCreated", { title: action.title, when: action.date ? ` — ${fmtDate(action.date)}` : "" }).replace("..", ".") : t("actionFailed"));
+        break;
+      }
+      case "diary": {
+        const r = await tool<{ created?: boolean }>(ctx, "create_diary_entry", { kind: action.date ? "event" : "note", title: action.title.slice(0, 200), date: action.date, time: action.time, remind_minutes_before: null }, used);
+        out.push(r?.created ? t("diaryCreated", { title: action.title, when: action.date ? ` — ${fmtWhen(action.date, action.time)}` : "" }).replace("..", ".") : t("actionFailed"));
+        break;
+      }
+      case "reminder": {
+        const time = action.time ?? "18:00";
+        // No date: today if that time is still ahead, otherwise tomorrow.
+        const nowHm = new Intl.DateTimeFormat("en-GB", { hour: "2-digit", minute: "2-digit", hour12: false, timeZone: ctx.timeZone }).format(new Date());
+        const date = action.date ?? (time > nowHm ? today : addDays(today, 1));
+        const r = await tool<{ created?: boolean; error?: string }>(ctx, "set_reminder", { reminder_id: null, title: action.title.slice(0, 200), date, time, recurrence: "none" }, used);
+        out.push(r?.created ? t("reminderSet", { title: action.title, when: fmtWhen(date, time) }) : r?.error ? t("reminderPast") : t("actionFailed"));
+        break;
+      }
+      case "done": {
+        const list = (await tool<{ id: string; kind: string; title: string; subject: string | null; due: string | null }[]>(ctx, "get_tasks", {}, used)) ?? [];
+        const hit = matchTask(action.query, list);
+        if (!hit) {
+          out.push(t("taskNotFound"));
+          if (list.length) out.push(...list.slice(0, 6).map((x) => `• ${x.title}${x.subject ? ` (${x.subject})` : ""}`));
+          break;
+        }
+        const r = await tool<{ updated?: boolean }>(ctx, "complete_task", { task_id: hit.id, kind: hit.kind === "class" ? "class" : "personal", done: true }, used);
+        out.push(r?.updated ? t("taskDone", { title: hit.title }) : t("actionFailed"));
+        break;
+      }
+    }
+    out.push("", t("footer"));
+    return { ok: true, text: out.join("\n"), toolsUsed: [...new Set(used)] };
+  }
+
+  const intent = detectIntent(userText, mode);
 
   const assessmentsLines = (list: Assessment[]) => list.map((a) => `• ${fmtDate(a.date)}${a.start ? `, ${a.start}` : ""} — ${a.kind} ${a.subject}${a.title ? `: ${a.title}` : ""}`);
 
@@ -111,42 +152,23 @@ export async function localTurn(ctx: ToolContext, userText: string, mode: Mentor
     case "help":
       out.push(t("help"));
       break;
-    case "search": {
-      const k = await tool<{ knowledge: { title: string; objective: string | null; text: string; source: string; source_url: string | null }[]; materials: { title: string; url: string | null }[] }>(ctx, "search_knowledge", { query: userText.slice(0, 200), subject: null, quarter: null }, used);
-      const kn = k?.knowledge ?? [];
-      const mats = k?.materials ?? [];
-      if (kn.length + mats.length > 0) {
-        out.push(t("foundTitle"));
-        for (const h of kn.slice(0, 3)) {
-          out.push("", `▸ ${h.title}${h.objective ? ` (${h.objective})` : ""}`, h.text.slice(0, 600).trim() + (h.text.length > 600 ? "…" : ""), `${t("source")}: ${h.source}${h.source_url ? ` — ${h.source_url}` : ""}`);
-        }
-        if (mats.length) out.push("", t("materials"), ...mats.slice(0, 4).map((m) => `• ${m.title}${m.url ? ` — ${m.url}` : ""}`));
-      } else {
-        const wiki = await wikiSummary(userText, ctx.locale);
-        out.push(...(wiki ? [t("wikiTitle", { title: wiki.title }), wiki.text, `${t("source")}: ${wiki.url}`] : [t("notFound")]));
-      }
-      out.push("", `${t("video")}: ${youtubeSearchUrl(userText.slice(0, 120))}`);
+    case "focus": {
+      out.push(t("focusTips"));
+      const list = (await tool<{ title: string; subject: string | null; due: string | null }[]>(ctx, "get_tasks", {}, used)) ?? [];
+      const soon = list.filter((x) => x.due && x.due <= addDays(today, 1)).slice(0, 3);
+      if (soon.length) out.push("", t("focusStartWith"), ...soon.map((x) => `• ${x.title}${x.subject ? ` (${x.subject})` : ""}`));
+      out.push("", t("focusLink"));
+      break;
+    }
+    case "check": {
+      const p = await tool<{ topics?: { subject: string; topic: string; level: string }[]; error?: string }>(ctx, "get_study_progress", {}, used);
+      const topics = (p?.topics ?? []).filter((x) => x.level === "needs_review" || x.level === "getting_there").slice(0, 3);
+      out.push(t("checkIntro"));
+      if (topics.length) out.push("", t("checkTopics"), ...topics.map((x) => `• ${x.subject}: ${x.topic}`));
+      out.push("", t("checkSteps"));
       break;
     }
   }
   out.push("", t("footer"));
   return { ok: true, text: out.join("\n"), toolsUsed: [...new Set(used)] };
-}
-
-/**
- * Free fallback when our knowledge base has nothing: the intro of the best Wikipedia
- * article in the student's language. Only the question text is sent, never personal data.
- */
-async function wikiSummary(query: string, locale: string): Promise<{ title: string; text: string; url: string } | null> {
-  const lang = ["ru", "kk", "en"].includes(locale) ? locale : "ru";
-  const params = new URLSearchParams({ action: "query", generator: "search", gsrsearch: query.slice(0, 120), gsrlimit: "1", prop: "extracts", exintro: "1", explaintext: "1", exchars: "900", format: "json", formatversion: "2" });
-  try {
-    const res = await fetch(`https://${lang}.wikipedia.org/w/api.php?${params}`, { headers: { "User-Agent": "NISPulse/1.0 (education app)" }, signal: AbortSignal.timeout(5000), next: { revalidate: 86400 } });
-    if (!res.ok) return null;
-    const page = ((await res.json()) as { query?: { pages?: { title?: string; extract?: string }[] } }).query?.pages?.[0];
-    if (!page?.title || !page.extract?.trim()) return null;
-    return { title: page.title, text: page.extract.trim(), url: `https://${lang}.wikipedia.org/wiki/${encodeURIComponent(page.title.replace(/ /g, "_"))}` };
-  } catch {
-    return null;
-  }
 }

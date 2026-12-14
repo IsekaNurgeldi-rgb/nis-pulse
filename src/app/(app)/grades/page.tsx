@@ -134,10 +134,10 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
     <>
       {header}
       {modeSwitch}
-      <nav aria-label={t("periods")} className="mb-5 inline-flex flex-wrap gap-1 rounded-card border border-border bg-surface p-1">
+      <nav aria-label={t("periods")} className="mb-5 flex max-w-full gap-1 overflow-x-auto rounded-card border border-border bg-surface p-1 sm:inline-flex">
         {tabs.map((tab) => (
           <Link key={tab.key} href={`/grades?q=${tab.key}`} aria-current={String(view) === tab.key ? "page" : undefined}
-            className={cn("rounded-control px-4 py-2 text-sm font-semibold", String(view) === tab.key ? "bg-accent-soft text-accent-ink" : "text-muted hover:text-text")}>
+            className={cn("shrink-0 rounded-control px-4 py-2 text-sm font-semibold", String(view) === tab.key ? "bg-accent-soft text-accent-ink" : "text-muted hover:text-text")}>
             {tab.label}
           </Link>
         ))}
@@ -209,7 +209,7 @@ export default async function GradesPage({ searchParams }: { searchParams: Promi
                     ))}
                   </ul>
                 )}
-                {!entries.some((e) => e.kind === "soch") && <SochCalculator subjectId={g.subjectId} entries={entries} target={g.target} />}
+                {!entries.some((e) => e.kind === "soch") && entries.some((e) => e.kind === "sor") && <SochCalculator subjectId={g.subjectId} entries={entries} target={g.target} />}
               </Card>
             );
           })}

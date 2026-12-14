@@ -47,6 +47,7 @@ export async function startFocus(input: z.input<typeof startSchema>): Promise<Re
     return { ok: false, error: "already_active" };
   }
   revalidatePath("/focus");
+  revalidatePath("/home");
   return { ok: true };
 }
 
@@ -54,7 +55,8 @@ export async function pauseFocus(paused: boolean): Promise<Result> {
   const userId = await uid();
   if (!userId) return { ok: false, error: "unauthorized" };
   await withUser(userId, async (tx) => {
-    const [s] = await tx.select().from(focusSessions).where(and(eq(focusSessions.userId, userId), eq(focusSessions.status, "active")));
+    // FOR UPDATE: two taps or two tabs at once must not add the pause twice.
+    const [s] = await tx.select().from(focusSessions).where(and(eq(focusSessions.userId, userId), eq(focusSessions.status, "active"))).for("update");
     if (!s) return;
     if (paused && !s.pausedAt) await tx.update(focusSessions).set({ pausedAt: new Date(), updatedAt: new Date() }).where(eq(focusSessions.id, s.id));
     if (!paused && s.pausedAt) {
@@ -71,7 +73,8 @@ export async function finishFocus(save: boolean): Promise<{ ok: true; counted: n
   const userId = await uid();
   if (!userId) return { ok: false, error: "unauthorized" };
   const counted = await withUser(userId, async (tx) => {
-    const [s] = await tx.select().from(focusSessions).where(and(eq(focusSessions.userId, userId), eq(focusSessions.status, "active")));
+    // FOR UPDATE: a double tap, two tabs or an offline replay must not count the time twice.
+    const [s] = await tx.select().from(focusSessions).where(and(eq(focusSessions.userId, userId), eq(focusSessions.status, "active"))).for("update");
     if (!s) return { counted: 0, planItemId: null };
     const now = new Date();
     let focused = focusedSeconds(s, now);
@@ -87,6 +90,8 @@ export async function finishFocus(save: boolean): Promise<{ ok: true; counted: n
     return { counted: keep ? focused : 0, planItemId: keep ? s.planItemId : null };
   });
   revalidatePath("/focus");
+  revalidatePath("/home");
+  revalidatePath("/weekly");
   revalidatePath("/prepare", "layout");
   return { ok: true, ...counted };
 }
@@ -100,5 +105,6 @@ export async function gardenPlant(): Promise<Result> {
     return rows.length > 0;
   });
   revalidatePath("/focus");
+  revalidatePath("/home");
   return moved ? { ok: true } : { ok: false, error: "not_grown" };
 }

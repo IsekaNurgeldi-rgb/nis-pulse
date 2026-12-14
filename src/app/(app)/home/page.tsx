@@ -21,6 +21,7 @@ import { dayPart, hourIn } from "@/lib/time";
 import { cn } from "@/lib/utils";
 import { getClassSchedule } from "@/server/schedule";
 import { requireViewer } from "@/server/session";
+import { HomeTaskRow } from "@/features/tasks/task-ui";
 import { getTasks } from "@/server/tasks";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -64,7 +65,13 @@ export default async function HomePage() {
   const hasSchedule = (schedule?.lessons.length ?? 0) > 0;
   const current = todayLessons.find((l) => nowTime >= hhmm(l.startsAt) && nowTime < hhmm(l.endsAt));
   const next = todayLessons.find((l) => hhmm(l.startsAt) > nowTime);
-  const dueTasks = tasks.filter((x) => !x.done && x.dueDate && x.dueDate <= addDays(today, 7)).slice(0, 5);
+  // Dated tasks for the week first, then open tasks without a date so they are not forgotten.
+  const dueTasks = [
+    ...tasks.filter((x) => !x.done && x.dueDate && x.dueDate <= addDays(today, 7)).sort((a, b) => a.dueDate!.localeCompare(b.dueDate!)),
+    ...tasks.filter((x) => !x.done && !x.dueDate),
+  ].slice(0, 5);
+  // No lessons today (weekend, holiday): show the next school day right here.
+  const nextSchoolDay = hasSchedule && todayLessons.length === 0 ? Array.from({ length: 7 }, (_, i) => addDays(today, i + 1)).find((d) => lessonsOn(d).length > 0) ?? null : null;
   const dateLabel = (d: string) => {
     const n = daysBetween(today, d);
     if (n === 0) return t("relative.today");
@@ -132,7 +139,18 @@ export default async function HomePage() {
               action={<Button asChild><Link href="/schedule?edit=1&import=1"><Upload className="size-4" aria-hidden />{t("today.upload")}</Link></Button>}
             />
           ) : todayLessons.length === 0 ? (
-            <p className="py-3 text-sm text-muted">{t("today.noLessons")}</p>
+            nextSchoolDay ? (
+              <div className="flex flex-col gap-2">
+                <p className="text-sm text-muted">{t("today.noLessonsNext", { day: dateLabel(nextSchoolDay) })}</p>
+                <ul className="flex flex-col gap-2">
+                  {lessonsOn(nextSchoolDay).map((l) => (
+                    <LessonRow key={l.id} lesson={l} />
+                  ))}
+                </ul>
+              </div>
+            ) : (
+              <p className="py-3 text-sm text-muted">{t("today.noLessons")}</p>
+            )
           ) : (
             <ul className="flex flex-col gap-2">
               {todayLessons.map((l) => (
@@ -155,17 +173,14 @@ export default async function HomePage() {
             ) : (
               <ul className="flex flex-col gap-2">
                 {dueTasks.map((x) => (
-                  <li key={`${x.kind}-${x.id}`} className="flex items-center justify-between gap-3 rounded-field bg-surface-2 px-4 py-2.5 text-[15px]">
-                    <span className="min-w-0 truncate font-semibold text-text">{x.title}</span>
-                    <span className={cn("shrink-0 text-sm", x.dueDate! < today ? "font-semibold text-danger" : "text-muted")}>{dateLabel(x.dueDate!)}</span>
-                  </li>
+                  <HomeTaskRow key={`${x.kind}-${x.id}`} task={x} dueLabel={x.dueDate ? dateLabel(x.dueDate) : null} overdue={Boolean(x.dueDate && x.dueDate < today)} />
                 ))}
               </ul>
             )}
           </Card>
         </div>
 
-        {hasSchedule && (
+        {hasSchedule && nextSchoolDay !== tomorrow && (
           <Card className={cn("animate-fade-up [animation-delay:120ms]", linkCardClass)}>
             <CardHeader title={t("tomorrow.title")} action={<StretchedLink href="/schedule">{t("openSchedule")}</StretchedLink>} />
             {tomorrowLessons.length === 0 ? (
