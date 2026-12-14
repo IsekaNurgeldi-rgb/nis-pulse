@@ -1,10 +1,30 @@
 import "server-only";
 import { LOCALE_COOKIE, isLocale, type Locale } from "@/i18n/config";
 
-// Transactional email through Resend's HTTP API (no SDK dependency).
-// Only active when RESEND_API_KEY and EMAIL_FROM are set; otherwise the UI says honestly that email is not connected.
+import nodemailer from "nodemailer";
+
+// Transactional email. Free options, first configured wins:
+// 1) SMTP (e.g. Gmail: SMTP_USER=you@gmail.com, SMTP_PASS=16-char app password; host defaults to smtp.gmail.com)
+// 2) Resend HTTP API (RESEND_API_KEY + EMAIL_FROM, needs a verified domain to mail other people)
+// Without either the UI says honestly that email is not connected.
+const smtpConfigured = () => Boolean(process.env.SMTP_USER && process.env.SMTP_PASS);
+const resendConfigured = () => Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+
 export function emailConfigured(): boolean {
-  return Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM);
+  return smtpConfigured() || resendConfigured();
+}
+
+async function sendViaSmtp(to: string, subject: string, text: string): Promise<void> {
+  const port = Number(process.env.SMTP_PORT ?? 465);
+  const transport = nodemailer.createTransport({
+    host: process.env.SMTP_HOST ?? "smtp.gmail.com",
+    port,
+    secure: port === 465,
+    auth: { user: process.env.SMTP_USER, pass: process.env.SMTP_PASS?.replace(/\s+/g, "") },
+    connectionTimeout: 10_000,
+  });
+  const from = process.env.EMAIL_FROM ?? `NIS Pulse <${process.env.SMTP_USER}>`;
+  await transport.sendMail({ from, to, subject, text });
 }
 
 const RESET_TEXT: Record<Locale, { subject: string; body: (url: string) => string }> = {
@@ -35,6 +55,14 @@ export function localeFromRequest(request?: Request): Locale {
 export async function sendResetEmail(to: string, url: string, locale: Locale): Promise<void> {
   if (!emailConfigured()) return;
   const text = RESET_TEXT[locale];
+  if (smtpConfigured()) {
+    try {
+      await sendViaSmtp(to, text.subject, text.body(url));
+    } catch (err) {
+      console.error("reset email (smtp) failed", (err as Error).message);
+    }
+    return;
+  }
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },

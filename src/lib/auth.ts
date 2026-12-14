@@ -34,7 +34,7 @@ export const auth = betterAuth({
     autoSignIn: true,
     // Email delivery is not connected yet, so verification cannot be required.
     requireEmailVerification: false,
-    // Password reset by email (Resend). Without RESEND_API_KEY/EMAIL_FROM nothing is sent and the UI says so.
+    // Password reset by email (Gmail SMTP or Resend, see server/email.ts). Without keys nothing is sent and the UI says so.
     resetPasswordTokenExpiresIn: 60 * 60,
     revokeSessionsOnPasswordReset: true,
     sendResetPassword: async ({ user, url }, request) => {
