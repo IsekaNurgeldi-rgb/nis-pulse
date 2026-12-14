@@ -21,9 +21,11 @@ export type ToolContext = { userId: string; classId: string | null; locale: stri
 
 /** What the СОЧ must give for a 5 and a 4 this quarter, as plain sentences a small model can quote. */
 function sochNeeded(entries: { kind: "sor" | "soch"; score: number; maxScore: number }[]) {
-  const out: Record<string, string> = {};
+  const out: Record<string, string> & { status?: Record<string, { status: string; percent?: number }> } = {};
+  out.status = {};
   for (const mark of [5, 4] as const) {
     const r = requiredSoch(entries, 100, mark);
+    out.status[mark] = { status: r.status, ...(r.status === "needs" ? { percent: r.percentOfMax } : {}) };
     out[`for_${mark}`] =
       r.status === "needs" ? `A ${mark} for the quarter needs at least ${r.percentOfMax}% on the СОЧ.`
       : r.status === "reached" ? `A ${mark} for the quarter is already secured whatever the СОЧ.`

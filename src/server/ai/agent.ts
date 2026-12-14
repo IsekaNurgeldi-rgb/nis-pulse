@@ -221,6 +221,8 @@ export async function runTurn(ctx: ToolContext & { grade: number | null; goals: 
 
   if (!anthropicConfigured()) {
     // A small model forgets to look things up: give it the student's key data up front.
+    // "Сколько нужно на СОЧ?": a small model contradicts itself on grade maths, so the site answers exactly.
+    if (GRADE_NEED.test(userText) && GRADE_NEED2.test(userText) && !EXPLAIN.test(userText)) return localTurn(ctx, userText, mode, "grades");
     const snapshot = await studentSnapshot(ctx, today);
     const hints = turnHints(userText, snapshot.gradeFacts, ctx.locale);
     const own = await runTurnOwnModel(ctx, systemPrompt(ctx, mode, examToday), history, `${contextNote}\n\n${snapshot.text}`, userText, today, hints);
@@ -357,6 +359,8 @@ async function runTurnOwnModel(
         }
         return { ok: false, error: "unavailable", toolsUsed };
       }
+      // Tools changed the data, then the model says it can't: the change did happen.
+      if (!calls.length && changed() && /(не могу|не имею права|cannot|can't|алмаймын)/iu.test(text)) return { ok: true, text: DONE_TEXT[ctx.locale] ?? DONE_TEXT.ru, toolsUsed: [...new Set(toolsUsed)] };
       if (!calls.length) return text ? { ok: true, text, toolsUsed: [...new Set(toolsUsed)] } : { ok: false, error: "unavailable", toolsUsed };
       // A small model can repeat the same call in a loop: answer with what it already has.
       const fresh = calls.filter((c) => !seenCalls.has(`${c.name}:${c.arguments}`));

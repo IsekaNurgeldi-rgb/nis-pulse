@@ -20,7 +20,7 @@ async function tool<T>(ctx: ToolContext, name: string, input: unknown, used: str
   return JSON.parse(r.content) as T;
 }
 
-export async function localTurn(ctx: ToolContext, userText: string, mode: MentorMode): Promise<{ ok: true; text: string; toolsUsed: string[] }> {
+export async function localTurn(ctx: ToolContext, userText: string, mode: MentorMode, force?: "grades"): Promise<{ ok: true; text: string; toolsUsed: string[] }> {
   // Typed lookup exceeds TS instantiation depth for this large namespace; keys are covered by the i18n test.
   const t = (await getTranslations({ locale: ctx.locale as "ru", namespace: "ai.local" as never })) as unknown as (key: string, values?: Record<string, string | number>) => string;
   const today = todayContext(ctx.timeZone);
@@ -69,7 +69,7 @@ export async function localTurn(ctx: ToolContext, userText: string, mode: Mentor
     return { ok: true, text: out.join("\n"), toolsUsed: [...new Set(used)] };
   }
 
-  const intent = detectIntent(userText, mode);
+  const intent = force ?? detectIntent(userText, mode);
 
   const assessmentsLines = (list: Assessment[]) => list.map((a) => `• ${fmtDate(a.date)}${a.start ? `, ${a.start}` : ""} — ${a.kind} ${a.subject}${a.title ? `: ${a.title}` : ""}`);
 
@@ -107,7 +107,7 @@ export async function localTurn(ctx: ToolContext, userText: string, mode: Mentor
       break;
     }
     case "grades": {
-      const g = await tool<{ subject: string; target: number | null; year_grade: number | null; quarters: Record<string, { percent: number | null; grade: number | null; entries: string[] }> }[] | { error: string }>(ctx, "get_grades", {}, used);
+      const g = await tool<{ subject: string; target: number | null; year_grade: number | null; quarters: Record<string, { percent: number | null; grade: number | null; entries: string[]; soch_needed?: { status?: Record<string, { status: string; percent?: number }> } }> }[] | { error: string }>(ctx, "get_grades", {}, used);
       if (!g || !Array.isArray(g)) { out.push(t("noPersonalization")); break; }
       const rows = g
         .map((s) => {
@@ -120,6 +120,16 @@ export async function localTurn(ctx: ToolContext, userText: string, mode: Mentor
       for (const { s, q, v } of rows) {
         const low = s.target !== null && v.grade !== null && v.grade < s.target;
         out.push(`• ${s.subject}: ${v.grade ?? "—"} (${Math.round(v.percent!)}%), ${t("quarterShort", { n: q })}${s.target ? ` · ${t("target", { n: s.target })}` : ""}${low ? " ⚠" : ""}`);
+        // Exact СОЧ needed for a 5 / 4 (official formula), never guessed.
+        const st = v.soch_needed?.status;
+        if (st) {
+          const part = (m: 5 | 4) => {
+            const r = st[m];
+            return !r ? null : r.status === "needs" ? t("sochNeeds", { mark: m, n: r.percent! }) : r.status === "reached" ? t("sochReached", { mark: m }) : r.status === "impossible" ? t("sochImpossible", { mark: m }) : null;
+          };
+          const parts = [part(5), part(4)].filter(Boolean);
+          if (parts.length) out.push(`  ${parts.join("; ")}`);
+        }
       }
       const weak = rows.filter((r) => (r.v.percent ?? 100) < 65).map((r) => r.s.subject);
       if (weak.length) out.push("", t("weakHint", { list: weak.join(", ") }));
