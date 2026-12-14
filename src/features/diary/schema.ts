@@ -20,6 +20,7 @@ export const entrySchema = z
     remindBefore: z.number().int().min(0).max(10080).nullable().optional(),
   })
   .refine((v) => v.kind !== "event" || Boolean(v.date), { path: ["date"], message: "date_required" })
+  .refine((v) => !v.repeatUntil || !v.date || v.repeatUntil >= v.date, { path: ["repeatUntil"], message: "repeat_before_date" })
   .refine((v) => !v.startTime || !v.endTime || v.endTime > v.startTime, { path: ["endTime"], message: "end_before_start" });
 export type EntryInput = z.input<typeof entrySchema>;
 
