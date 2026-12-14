@@ -90,13 +90,14 @@ def snapshot():
     out.append("Active reminders: " + "; ".join(f"\"{r['title']}\" {when(r['local_time'][:10])} at {r['local_time'][11:]}" for r in FAKE["list_reminders"]))
     return "\n".join(out)
 
-def run(mode, q):
+def run(mode, q, locale="ru", history=None):
     days = []
     for i in range(8):
         d = TODAY + datetime.timedelta(days=i)
         days.append(f"{'today' if i == 0 else 'tomorrow' if i == 1 else 'then'} {d.isoformat()} = {WD[d.isoweekday() - 1]} (weekday {d.isoweekday()})")
     ctx = f"Dates: {'; '.join(days)}.\nTime zone Asia/Almaty.\nRemembered facts (id: fact):\n- none yet\n\n{snapshot()}"
-    msgs = [{"role": "system", "content": FIX["prompts"][mode] + "\n\n" + ctx}, {"role": "user", "content": q}]
+    prompt = FIX.get("by_locale", {}).get(locale, FIX["prompts"])[mode]
+    msgs = [{"role": "system", "content": prompt + "\n\n" + ctx}, *(history or []), {"role": "user", "content": q}]
     t0, calls = time.time(), []
     for step in range(3):
         m = call(msgs, None if step == 2 else FIX["tools"])
@@ -115,6 +116,22 @@ def run(mode, q):
             res = FAKE.get(name) or WRITE.get(name) or {"error": "unknown tool"}
             msgs.append({"role": "tool", "tool_call_id": c.get("id") or f"c{step}{i}", "content": json.dumps(res, ensure_ascii=False)})
     return "(no text after 3 steps)", calls, time.time() - t0
+
+QFILE = os.environ.get("PROBE_QUESTIONS")
+if QFILE:
+    # One JSON line per case: {"id", "locale", "mode", "turns": [{"q", "tools", "time", "a"}], "expect"}.
+    # Sequential, one request at a time, so the Mac is never overloaded.
+    for case in json.load(open(QFILE)):
+        history, turns = [], []
+        for q in case["turns"]:
+            try:
+                text, calls, dt = run(case["mode"], q, case["locale"], history)
+            except Exception as e:
+                text, calls, dt = f"ERROR {e}", [], 0
+            turns.append({"q": q, "tools": calls, "time": round(dt, 1), "a": text})
+            history += [{"role": "user", "content": q}, {"role": "assistant", "content": text}]
+        print(json.dumps({"id": case["id"], "locale": case["locale"], "mode": case["mode"], "expect": case["expect"], "turns": turns}, ensure_ascii=False), flush=True)
+    sys.exit(0)
 
 only = sys.argv[1:]
 for i, (mode, q) in enumerate(QUESTIONS):
