@@ -55,12 +55,14 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
   type Grade = { subject: string; target: number | null; quarters: Record<string, { percent: number | null; grade: number | null; soch_needed?: Record<string, string> }> };
   type Progress = { topics?: { subject: string; topic: string; level: string }[] };
   type Reminder = { title: string; local_time: string };
-  const [sched, tasks, grades, progress, reminders] = await Promise.all([
+  type Diary = { entries?: { date: string; time: string | null; title: string; done: boolean }[] };
+  const [sched, tasks, grades, progress, reminders, diary] = await Promise.all([
     json<Sched>("get_schedule", { from: today, to: addDays(today, 14) }),
     json<Task[]>("get_tasks", {}),
     json<Grade[] | { error: string }>("get_grades", {}),
     json<Progress>("get_study_progress", {}),
     json<Reminder[]>("list_reminders", {}),
+    json<Diary>("list_diary", { from: today, to: addDays(today, 2) }),
   ]);
   // "2026-12-16 (Wednesday, in 2 days)": small models get weekdays and distances wrong otherwise.
   const when = (d: string) => {
@@ -90,6 +92,8 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
   }
   const review = (progress?.topics ?? []).filter((x) => x.level === "needs_review" || x.level === "getting_there").slice(0, 5);
   if (review.length) lines.push(`Topics to review: ${review.map((x) => `${x.subject}: ${x.topic}`).join("; ")}`);
+  const busy = Array.isArray(diary?.entries) ? diary.entries.filter((e) => !e.done).slice(0, 6) : [];
+  if (busy.length) lines.push(`Diary (busy times): ${busy.map((e) => `"${e.title}" ${when(e.date)}${e.time ? ` at ${e.time}` : ""}`).join("; ")}`);
   if (Array.isArray(reminders) && reminders.length) lines.push(`Active reminders: ${reminders.slice(0, 6).map((r) => `"${r.title}" ${when(r.local_time.slice(0, 10))} at ${r.local_time.slice(11)}`).join("; ")}`);
   return lines.join("\n");
 }

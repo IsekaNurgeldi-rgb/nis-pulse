@@ -207,7 +207,7 @@ const TOOLS = {
     },
   },
   remember: {
-    description: "Save a short fact about the student for future conversations (goals, preferences, weak topics). Only facts the student shared and would expect you to keep. The student can see and delete them.",
+    description: "Save a short fact about the student for future conversations (goals, preferences, weak topics). Only when the student asks you to remember something or shares a lasting personal fact; never for schedule, grades or tasks (the site already has them) and never guesses. Write it in the student's language. The student can see and delete them.",
     schema: z.object({ fact: z.string().trim().min(3).max(300) }),
     input_schema: { type: "object", properties: { fact: { type: "string" } }, required: ["fact"], additionalProperties: false },
     async run(ctx: ToolContext, input: { fact: string }) {
