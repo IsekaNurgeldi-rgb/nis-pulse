@@ -24,6 +24,7 @@
   --accent-ink: #4b7a17;
   --on-accent: #17210c;
   --danger: #c23b3b;
+  --on-danger: #ffffff;
   --danger-soft: #fbeaea;
   --warning: #9a6a00;
   --warning-soft: #fbf3dc;
@@ -50,6 +51,7 @@
   --accent-ink: #a9d46a;
   --on-accent: #142008;
   --danger: #f07a7a;
+  --on-danger: #2a0b0b;
   --danger-soft: rgba(240, 122, 122, 0.12);
   --warning: #e3b553;
   --warning-soft: rgba(227, 181, 83, 0.12);
@@ -76,6 +78,7 @@
   --color-accent-ink: var(--accent-ink);
   --color-on-accent: var(--on-accent);
   --color-danger: var(--danger);
+  --color-on-danger: var(--on-danger);
   --color-danger-soft: var(--danger-soft);
   --color-warning: var(--warning);
   --color-warning-soft: var(--warning-soft);

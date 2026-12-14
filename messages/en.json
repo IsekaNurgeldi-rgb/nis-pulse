@@ -68,7 +68,7 @@
       "INVALID_EMAIL": "Check the email address.",
       "PASSWORD_TOO_SHORT": "The password must be at least 8 characters.",
       "PASSWORD_TOO_LONG": "The password is too long.",
-      "TOO_MANY_REQUESTS": "Too many attempts. Wait a minute and try again.",
+      "TOO_MANY_REQUESTS": "Too many attempts. Wait 10 minutes and try again.",
       "generic": "Something went wrong. Please try again.",
       "network": "Can’t reach the server. Check your connection and try again."
     },
@@ -302,7 +302,7 @@
     "removeGoal": "Remove goal",
     "goalsEmpty": "No goals yet.",
     "privacyTitle": "Data access",
-    "privacyDescription": "AI memory and history settings arrive together with Pulse AI.",
+    "privacyDescription": "You can view and clear Pulse AI memory and history in the “AI mentor and memory” section.",
     "aiConsent": {
       "label": "The AI assistant may work with my study data",
       "description": "We remove your name, email and school before anything is sent to the model. If you turn this off, AI features are unavailable."
@@ -1372,6 +1372,7 @@
       "invalid": "Check the fields.",
       "date_required": "An event needs a date.",
       "end_before_start": "The end must be after the start.",
+      "repeat_before_date": "Repeat must end on or after the event date.",
       "in_past": "That time has already passed.",
       "unauthorized": "Your session has ended. Please sign in again.",
       "network": "Can’t reach the server.",
