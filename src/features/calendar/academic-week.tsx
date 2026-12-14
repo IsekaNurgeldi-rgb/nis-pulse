@@ -51,6 +51,7 @@ export function AcademicWeek({ calendar, timeZone, serverNow, isAdmin }: { calen
         {s.state !== "unconfigured" && s.unconfirmed && (
           <span className="inline-flex items-center gap-1 rounded-full bg-warning-soft px-2.5 py-1 font-semibold text-warning" title={t("unconfirmedHint")}><Info className="size-3.5" aria-hidden />{t("unconfirmed")}</span>
         )}
+        {s.state !== "unconfigured" && s.unconfirmed && <p className="w-full text-xs text-muted">{t("unconfirmedHint")}</p>}
         {s.state === "unconfigured" && isAdmin && <a href="/admin/calendar" className="rounded-full bg-accent-soft px-2.5 py-1 font-semibold text-accent-ink">{t("configure")}</a>}
       </div>
     </section>
