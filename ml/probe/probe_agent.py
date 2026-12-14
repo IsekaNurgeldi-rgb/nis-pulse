@@ -19,8 +19,8 @@ FAKE = {
         "assessments": [{"kind": "СОР", "date": D(2), "start": "10:40", "subject": "Физика", "title": "СОР 3", "quarter": 2},
                         {"kind": "СОЧ", "date": D(9), "start": None, "subject": "Математика", "title": None, "quarter": 2}],
         "schedule_connected": True},
-    "get_grades": [{"subject": "Физика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 65, "grade": 4, "entries": ["СОР 14/20", "СОР 12/20"], "soch_needed": {"for_5": "not reachable this quarter (best 4)", "for_4": "at least 65% of the СОЧ max"}}}},
-                   {"subject": "Математика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 90, "grade": 5, "entries": ["СОР 18/20"], "soch_needed": {"for_5": "at least 80% of the СОЧ max", "for_4": "at least 40% of the СОЧ max"}}}}],
+    "get_grades": [{"subject": "Физика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 65, "grade": 4, "entries": ["СОР 14/20", "СОР 12/20"], "soch_needed": {"for_5": "impossible this quarter even with a full СОЧ (best possible grade 4)", "for_4": "needs at least 64% on the СОЧ"}}}},
+                   {"subject": "Математика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 90, "grade": 5, "entries": ["СОР 18/20"], "soch_needed": {"for_5": "needs at least 80% on the СОЧ", "for_4": "needs at least 40% on the СОЧ"}}}}],
     "get_tasks": [{"id": "11111111-1111-4111-8111-111111111111", "kind": "class", "title": "Упражнения 5-9", "subject": "Алгебра", "due": D(1)},
                   {"id": "22222222-2222-4222-8222-222222222222", "kind": "personal", "title": "Эссе по истории", "subject": None, "due": D(3)}],
     "list_diary": {"entries": [{"date": D(1), "time": "16:00", "kind": "event", "title": "Кружок робототехники", "done": False}], "hidden_private_entries": 1},
@@ -83,7 +83,7 @@ def snapshot():
     g = []
     for s_ in FAKE["get_grades"]:
         q, v = sorted(s_["quarters"].items())[-1]
-        need = f"; to finish the quarter with a 5 the СОЧ must be {v['soch_needed']['for_5']}; with a 4: {v['soch_needed']['for_4']}" if v.get("soch_needed") else ""
+        need = f"; quarter grade 5: {v['soch_needed']['for_5']}; quarter grade 4: {v['soch_needed']['for_4']}" if v.get("soch_needed") else ""
         g.append(f"- {s_['subject']}: quarter {q} now {v['percent']}% = grade {v['grade']}, goal {s_['target']}{need}")
     out.append("Grades:\n" + "\n".join(g))
     out.append("Topics to review: " + "; ".join(f"{t['subject']}: {t['topic']}" for t in FAKE["get_study_progress"]["topics"]))

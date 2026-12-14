@@ -24,7 +24,7 @@ function sochNeeded(entries: { kind: "sor" | "soch"; score: number; maxScore: nu
   const out: Record<string, string> = {};
   for (const mark of [5, 4] as const) {
     const r = requiredSoch(entries, 100, mark);
-    out[`for_${mark}`] = r.status === "needs" ? `at least ${r.percentOfMax}% of the СОЧ max` : r.status === "reached" ? "already secured" : r.status === "impossible" ? `not reachable this quarter (best ${r.best})` : "no СОР yet";
+    out[`for_${mark}`] = r.status === "needs" ? `needs at least ${r.percentOfMax}% on the СОЧ` : r.status === "reached" ? "already secured whatever the СОЧ" : r.status === "impossible" ? `impossible this quarter even with a full СОЧ (best possible grade ${r.best})` : "no СОР yet";
   }
   return out;
 }

@@ -82,7 +82,7 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
       .map((s) => {
         const [q, v] = Object.entries(s.quarters).sort(([a], [b]) => Number(b) - Number(a))[0] ?? [];
         if (!v || v.percent === null) return null;
-        const need = v.soch_needed ? `; to finish the quarter with a 5 the СОЧ must be ${v.soch_needed.for_5}; with a 4: ${v.soch_needed.for_4}` : "";
+        const need = v.soch_needed ? `; quarter grade 5: ${v.soch_needed.for_5}; quarter grade 4: ${v.soch_needed.for_4}` : "";
         return `${s.subject}: quarter ${q} now ${v.percent}% = grade ${v.grade}${s.target ? `, goal ${s.target}` : ""}${need}`;
       })
       .filter(Boolean);
