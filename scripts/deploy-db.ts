@@ -7,6 +7,7 @@
 import { Pool } from "pg";
 import { runMigrations } from "../src/db/migrate";
 import { seedReferenceData } from "../src/db/seed";
+import { seedDefaultCalendar } from "../src/db/seed-calendar";
 import { seedDemoAccount } from "../src/db/seed-demo";
 import { ownerDatabaseUrl } from "../src/db/urls";
 
@@ -38,6 +39,7 @@ console.log(`deploy-db: role ok, migrations applied, ${schools} schools seeded`)
 // Demo student (public login on the start page). Never blocks a deploy.
 const demoPool = new Pool({ connectionString: ownerUrl, max: 1 });
 try {
+  if (await seedDefaultCalendar(demoPool)) console.log("deploy-db: default 2026-27 calendar added (unconfirmed)");
   await seedDemoAccount(demoPool);
   console.log("deploy-db: demo account refreshed");
 } catch (e) {

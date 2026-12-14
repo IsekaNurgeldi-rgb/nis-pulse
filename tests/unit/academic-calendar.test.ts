@@ -101,3 +101,23 @@ describe("academic calendar", () => {
     expect(h.some((x) => x.startsOn.startsWith("2027-07"))).toBe(false);
   });
 });
+
+describe("default 2026–27 calendar (general KZ school calendar)", async () => {
+  const { PERIODS, YEAR } = await import("@/db/seed-calendar");
+  const { academicStatus, publicHolidaysFor, validateCalendar } = await import("@/lib/academic-calendar");
+  const periods = [...PERIODS, ...publicHolidaysFor(YEAR)];
+  const cal = { academicYear: YEAR, status: "unconfirmed" as const, source: null, schoolDaysPerWeek: 5, periods };
+
+  it("is valid and matches the official quarter lengths (8/8/10/8 weeks)", () => {
+    expect(validateCalendar(YEAR, periods)).toEqual([]);
+    const weeks = PERIODS.filter((p) => p.kind === "quarter").map((q) => Math.round((Date.parse(q.endsOn) - Date.parse(q.startsOn) + 864e5) / (7 * 864e5)));
+    expect(weeks).toEqual([8, 8, 10, 8]);
+  });
+
+  it("puts 14 Dec 2026 in the 2nd quarter and winter holidays on 28 Dec", () => {
+    const s = academicStatus(cal, "2026-12-14");
+    expect(s.state).toBe("school_day");
+    expect("quarter" in s && s.quarter).toBe(2);
+    expect(academicStatus(cal, "2026-12-29").state).toBe("holiday");
+  });
+});

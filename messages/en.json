@@ -1547,7 +1547,7 @@
     "daysLeft": "School days left: {n}",
     "nextHoliday": "{title} in {n, plural, one {# day} other {# days}}",
     "unconfirmed": "Calendar not confirmed",
-    "unconfirmedHint": "The dates were entered by an admin without official confirmation and may change."
+    "unconfirmedHint": "Dates come from the general Kazakhstan school calendar or were entered without official confirmation. NIS dates may differ."
   },
   "countdown": {
     "daysHours": "{days}d {hours}h",
