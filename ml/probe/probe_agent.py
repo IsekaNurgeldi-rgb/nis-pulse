@@ -19,8 +19,8 @@ FAKE = {
         "assessments": [{"kind": "СОР", "date": D(2), "start": "10:40", "subject": "Физика", "title": "СОР 3", "quarter": 2},
                         {"kind": "СОЧ", "date": D(9), "start": None, "subject": "Математика", "title": None, "quarter": 2}],
         "schedule_connected": True},
-    "get_grades": [{"subject": "Физика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 65, "grade": 4, "entries": ["СОР 14/20", "СОР 12/20"], "soch_needed": {"for_5": "impossible this quarter even with a full СОЧ (best possible grade 4)", "for_4": "needs at least 64% on the СОЧ"}}}},
-                   {"subject": "Математика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 90, "grade": 5, "entries": ["СОР 18/20"], "soch_needed": {"for_5": "needs at least 80% on the СОЧ", "for_4": "needs at least 40% on the СОЧ"}}}}],
+    "get_grades": [{"subject": "Физика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 65, "grade": 4, "entries": ["СОР 14/20", "СОР 12/20"], "soch_needed": {"for_5": "A 5 for the quarter is impossible even with a perfect СОЧ (best possible: 4).", "for_4": "A 4 for the quarter needs at least 64% on the СОЧ."}}}},
+                   {"subject": "Математика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 90, "grade": 5, "entries": ["СОР 18/20"], "soch_needed": {"for_5": "A 5 for the quarter needs at least 80% on the СОЧ.", "for_4": "A 4 for the quarter needs at least 40% on the СОЧ."}}}}],
     "get_tasks": [{"id": "11111111-1111-4111-8111-111111111111", "kind": "class", "title": "Упражнения 5-9", "subject": "Алгебра", "due": D(1)},
                   {"id": "22222222-2222-4222-8222-222222222222", "kind": "personal", "title": "Эссе по истории", "subject": None, "due": D(3)}],
     "list_diary": {"entries": [{"date": D(1), "time": "16:00", "kind": "event", "title": "Кружок робототехники", "done": False}], "hidden_private_entries": 1},
@@ -31,7 +31,7 @@ WRITE = {"create_task": {"created": True}, "complete_task": {"updated": True}, "
          "create_diary_entry": {"created": True}, "set_reminder": {"created": True}, "add_assessment": {"added": True, "subject": "Химия"},
          "set_lesson": {"saved": True, "subject": "Физика"}, "remove_lesson": {"removed": True}}
 
-ANNOUNCE = re.compile(r"(посмотр|проверю|уточню|сначала|давай(те)? (я )?(посмотр|провер|узна)|қарап|тексерейін|let me (check|look|see)|i'?ll (check|look)|first,? i)", re.I)
+ANNOUNCE = re.compile(r"((сейчас|сначала|давай(те)?)\s+(я\s+)?(посмотрю|проверю|уточню|гляну|узнаю)|посмотрю,?\s+(что|какие|как|есть)|let me (check|look|see)|i'?ll (check|look)|қарап шығайын|тексеріп көрейін)", re.I)
 
 QUESTIONS = [
     ("chat", "привет, что ты умеешь?"),
@@ -83,11 +83,11 @@ def snapshot():
     g = []
     for s_ in FAKE["get_grades"]:
         q, v = sorted(s_["quarters"].items())[-1]
-        need = f"; quarter grade 5: {v['soch_needed']['for_5']}; quarter grade 4: {v['soch_needed']['for_4']}" if v.get("soch_needed") else ""
+        need = f". {v['soch_needed']['for_5']} {v['soch_needed']['for_4']}" if v.get("soch_needed") else ""
         g.append(f"- {s_['subject']}: quarter {q} now {v['percent']}% = grade {v['grade']}, goal {s_['target']}{need}")
     out.append("Grades:\n" + "\n".join(g))
     out.append("Topics to review: " + "; ".join(f"{t['subject']}: {t['topic']}" for t in FAKE["get_study_progress"]["topics"]))
-    out.append("Active reminders: " + "; ".join(f"\"{r['title']}\" {r['local_time']}" for r in FAKE["list_reminders"]))
+    out.append("Active reminders: " + "; ".join(f"\"{r['title']}\" {when(r['local_time'][:10])} at {r['local_time'][11:]}" for r in FAKE["list_reminders"]))
     return "\n".join(out)
 
 def run(mode, q):
@@ -102,7 +102,7 @@ def run(mode, q):
         m = call(msgs, None if step == 2 else FIX["tools"])
         tcs = m.get("tool_calls") or []
         text = (m.get("content") or "").strip()
-        if not tcs and step < 2 and ANNOUNCE.search(text) and len(text) <= 220 and not re.search(r"\d{1,2}[:.]\d{2}", text):
+        if not tcs and step < 2 and ANNOUNCE.search(text) and len(text) <= 220 and "?" not in text:
             calls.append("(retry after announcement)")
             msgs += [{"role": "assistant", "content": text}, {"role": "user", "content": "Do not announce it. Use the student data above or call the tool now, then give the actual answer."}]
             continue

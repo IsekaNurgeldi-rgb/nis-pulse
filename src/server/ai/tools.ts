@@ -19,12 +19,16 @@ import { masteryLevel } from "@/lib/mentor/mastery";
 
 export type ToolContext = { userId: string; classId: string | null; locale: string; timeZone: string; grade?: number | null; personalization?: boolean };
 
-/** Minimum СОЧ result (% of its max) for a 5 and a 4, from the СОР entered. */
+/** What the СОЧ must give for a 5 and a 4 this quarter, as plain sentences a small model can quote. */
 function sochNeeded(entries: { kind: "sor" | "soch"; score: number; maxScore: number }[]) {
   const out: Record<string, string> = {};
   for (const mark of [5, 4] as const) {
     const r = requiredSoch(entries, 100, mark);
-    out[`for_${mark}`] = r.status === "needs" ? `needs at least ${r.percentOfMax}% on the СОЧ` : r.status === "reached" ? "already secured whatever the СОЧ" : r.status === "impossible" ? `impossible this quarter even with a full СОЧ (best possible grade ${r.best})` : "no СОР yet";
+    out[`for_${mark}`] =
+      r.status === "needs" ? `A ${mark} for the quarter needs at least ${r.percentOfMax}% on the СОЧ.`
+      : r.status === "reached" ? `A ${mark} for the quarter is already secured whatever the СОЧ.`
+      : r.status === "impossible" ? `A ${mark} for the quarter is impossible even with a perfect СОЧ (best possible: ${r.best}).`
+      : `No СОР yet, so the СОЧ needed for a ${mark} is unknown.`;
   }
   return out;
 }

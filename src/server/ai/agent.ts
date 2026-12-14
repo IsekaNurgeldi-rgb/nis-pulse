@@ -82,7 +82,7 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
       .map((s) => {
         const [q, v] = Object.entries(s.quarters).sort(([a], [b]) => Number(b) - Number(a))[0] ?? [];
         if (!v || v.percent === null) return null;
-        const need = v.soch_needed ? `; quarter grade 5: ${v.soch_needed.for_5}; quarter grade 4: ${v.soch_needed.for_4}` : "";
+        const need = v.soch_needed ? `. ${v.soch_needed.for_5} ${v.soch_needed.for_4}` : "";
         return `${s.subject}: quarter ${q} now ${v.percent}% = grade ${v.grade}${s.target ? `, goal ${s.target}` : ""}${need}`;
       })
       .filter(Boolean);
@@ -90,7 +90,7 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
   }
   const review = (progress?.topics ?? []).filter((x) => x.level === "needs_review" || x.level === "getting_there").slice(0, 5);
   if (review.length) lines.push(`Topics to review: ${review.map((x) => `${x.subject}: ${x.topic}`).join("; ")}`);
-  if (Array.isArray(reminders) && reminders.length) lines.push(`Active reminders: ${reminders.slice(0, 6).map((r) => `"${r.title}" ${r.local_time}`).join("; ")}`);
+  if (Array.isArray(reminders) && reminders.length) lines.push(`Active reminders: ${reminders.slice(0, 6).map((r) => `"${r.title}" ${when(r.local_time.slice(0, 10))} at ${r.local_time.slice(11)}`).join("; ")}`);
   return lines.join("\n");
 }
 
@@ -100,11 +100,11 @@ export type MentorMode = (typeof MENTOR_MODES)[number];
 const MODE_PROMPTS: Record<MentorMode, string> = {
   chat: "",
   explain: "Mode: explain a topic. First find it with search_knowledge. Explain simply, step by step, with one example, then ask one short question to check understanding.",
-  check: "Mode: check my knowledge. If the student has not named a topic, ask which subject and topic (you may suggest one from get_study_progress or the nearest СОР/СОЧ in get_schedule). Then ask ONE short question at a time, wait for the answer, say briefly if it is right and why, then ask the next one; after 3-5 questions sum up which topics to review. Do not lecture.",
+  check: "Mode: check my knowledge. If the student has not named a topic, suggest one from Topics to review or ask which one. Ask ONE short question at a time and end your reply with that question; never include the answer or explain the topic before the student answers. After their answer, say briefly if it is right (one line why), then ask the next question; after 3-5 questions, list what to review.",
   prep_sor: "Mode: prepare for a СОР. Find the nearest СОР with get_schedule, its topics with search_knowledge and progress with get_study_progress, then give a short focused plan and start with the least known topic.",
   prep_soch: "Mode: prepare for a СОЧ. Find the nearest СОЧ with get_schedule, review the whole term's topics (search_knowledge), use get_study_progress, prioritise gaps and include spaced review.",
   mistakes: "Mode: review my mistakes. Ask the student to paste a task they got wrong (or use get_study_progress), find the likely cause (concept, calculation, reading the task), explain it more simply and give one similar task to try.",
-  plan: "Mode: plan my day or week. Use get_schedule, get_tasks and list_diary; build a realistic plan with breaks and rest, at most 3 study blocks a day, around lessons and deadlines. Offer to add the blocks to the diary or as tasks, and add them with tools when the student agrees.",
+  plan: "Mode: plan my day or week. Do not repeat the lesson list. Give a short plan for the asked day: 2-3 study blocks with clock times after the last lesson (start about an hour after it), each tied to a real open task or the nearest СОР/СОЧ from the student data, plus rest and a bedtime. Then offer to add the blocks to the diary, and add them with create_diary_entry when the student agrees.",
   test: "Mode: create a practice test. Make 5 original questions of rising difficulty on the requested topic (use search_knowledge), show answers only after the student answers.",
   focus: "Mode: focus and motivation advice. Give 3-4 short practical tips on concentration, avoiding distractions, rest and a realistic routine, using get_schedule and get_tasks for today. Offer to start a Focus Garden session or add a task or reminder. Do not explain school topics.",
   step_by_step: "Mode: help solve a task step by step. Do not give the final answer at once: guide with hints and questions, one step at a time, and let the student do each step.",
@@ -136,6 +136,7 @@ Rules:
 ${ctx.personalization === false ? "- The student turned personalization off: do not use their grades, progress or memories." : ""}
 ${examToday ? "- The student has a СОР/СОЧ today: be calm and supportive, suggest rest and a short self-check; do not give ready answers to tasks that could be from the assessment." : ""}
 ${MODE_PROMPTS[mode]}
+Always address the student as ты (сен in Kazakh), never вы.
 
 Student: grade ${ctx.grade ?? "unknown"}.${ctx.goals.length && ctx.personalization !== false ? ` Goals: ${ctx.goals.join("; ")}.` : ""}`;
 }
@@ -332,6 +333,6 @@ export function looksDegenerate(text: string): boolean {
 /** A short promise to look something up instead of an answer ("Сейчас посмотрю…"). */
 export function looksLikeAnnouncement(text: string): boolean {
   const t = text.trim();
-  if (t.length > 220) return false;
-  return /(посмотр|проверю|уточню|сначала|давай(те)? (я )?(посмотр|провер|узна)|қарап|тексерейін|let me (check|look|see)|i'?ll (check|look)|first,? i)/iu.test(t) && !/\d{1,2}[:.]\d{2}/.test(t);
+  if (t.length > 220 || t.includes("?")) return false;
+  return /((сейчас|сначала|давай(те)?)\s+(я\s+)?(посмотрю|проверю|уточню|гляну|узнаю)|посмотрю,?\s+(что|какие|как|есть)|let me (check|look|see)|i'?ll (check|look)|қарап шығайын|тексеріп көрейін)/iu.test(t);
 }
