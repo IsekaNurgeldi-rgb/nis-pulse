@@ -84,8 +84,8 @@ describe("Pulse agent on our own model", () => {
     const { runTurn } = await import("@/server/ai/agent");
     const r = await runTurn(ctx, "conv", "расписание");
     expect(r.ok).toBe(true);
-    // Only the three snapshot reads before the model runs; the malformed call itself never runs.
-    expect(runTool).toHaveBeenCalledTimes(3);
+    // Only the five snapshot reads before the model runs; the malformed call itself never runs.
+    expect(runTool).toHaveBeenCalledTimes(5);
   });
 });
 

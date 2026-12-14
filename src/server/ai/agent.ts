@@ -53,11 +53,20 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
   type Sched = { weekly_lessons?: { weekday: number; period: number; start: string; end: string; subject: string; room: string | null }[]; assessments?: { kind: string; date: string; start: string | null; subject: string; title: string | null }[] };
   type Task = { id: string; kind: string; title: string; subject: string | null; due: string | null };
   type Grade = { subject: string; target: number | null; quarters: Record<string, { percent: number | null; grade: number | null; soch_needed?: Record<string, string> }> };
-  const [sched, tasks, grades] = await Promise.all([
+  type Progress = { topics?: { subject: string; topic: string; level: string }[] };
+  type Reminder = { title: string; local_time: string };
+  const [sched, tasks, grades, progress, reminders] = await Promise.all([
     json<Sched>("get_schedule", { from: today, to: addDays(today, 14) }),
     json<Task[]>("get_tasks", {}),
     json<Grade[] | { error: string }>("get_grades", {}),
+    json<Progress>("get_study_progress", {}),
+    json<Reminder[]>("list_reminders", {}),
   ]);
+  // "2026-12-16 (Wednesday, in 2 days)": small models get weekdays and distances wrong otherwise.
+  const when = (d: string) => {
+    const n = Math.round((Date.parse(d) - Date.parse(today)) / 86_400_000);
+    return `${d} (${WEEKDAY_NAMES[weekdayOf(d) - 1]}, ${n === 0 ? "today" : n === 1 ? "tomorrow" : n > 0 ? `in ${n} days` : `${-n} days ago`})`;
+  };
   const lines: string[] = ["Student data now (use it; call tools for other dates or details):"];
   const lessons = Array.isArray(sched?.weekly_lessons) ? sched.weekly_lessons : [];
   for (const [label, d] of [["Today", today], ["Tomorrow", addDays(today, 1)]] as const) {
@@ -65,20 +74,23 @@ async function studentSnapshot(ctx: ToolContext, today: string): Promise<string>
     lines.push(`${label} ${d} lessons: ${ls.map((l) => `${l.period}. ${l.start}-${l.end} ${l.subject}`).join("; ") || "none"}`);
   }
   const tests = Array.isArray(sched?.assessments) ? sched.assessments.slice(0, 6) : [];
-  lines.push(`СОР/СОЧ next 2 weeks: ${tests.map((a) => `${a.kind} ${a.subject} ${a.date}${a.start ? ` ${a.start}` : ""}`).join("; ") || "none"}`);
+  lines.push(`СОР/СОЧ next 2 weeks: ${tests.map((a) => `${a.kind} ${a.subject} ${when(a.date)}${a.start ? ` at ${a.start}` : ""}`).join("; ") || "none"}`);
   const open = Array.isArray(tasks) ? tasks.slice(0, 8) : [];
-  lines.push(`Open tasks (id, kind): ${open.map((x) => `"${x.title}"${x.subject ? ` [${x.subject}]` : ""}${x.due ? ` due ${x.due}` : ""} (id ${x.id}, ${x.kind})`).join("; ") || "none"}`);
+  lines.push(`Open tasks (id, kind): ${open.map((x) => `"${x.title}"${x.subject ? ` [${x.subject}]` : ""}${x.due ? ` due ${when(x.due)}` : ""} (id ${x.id}, ${x.kind})`).join("; ") || "none"}`);
   if (Array.isArray(grades)) {
     const g = grades
       .map((s) => {
         const [q, v] = Object.entries(s.quarters).sort(([a], [b]) => Number(b) - Number(a))[0] ?? [];
         if (!v || v.percent === null) return null;
-        const need = v.soch_needed ? `, СОЧ needed: for 5 ${v.soch_needed.for_5}, for 4 ${v.soch_needed.for_4}` : "";
-        return `${s.subject} Q${q} ${v.percent}% = ${v.grade}${s.target ? ` (target ${s.target})` : ""}${need}`;
+        const need = v.soch_needed ? `; to finish the quarter with a 5 the СОЧ must be ${v.soch_needed.for_5}; with a 4: ${v.soch_needed.for_4}` : "";
+        return `${s.subject}: quarter ${q} now ${v.percent}% = grade ${v.grade}${s.target ? `, goal ${s.target}` : ""}${need}`;
       })
       .filter(Boolean);
-    lines.push(`Grades: ${g.join("; ") || "none entered"}`);
+    lines.push(`Grades:\n${g.map((x) => `- ${x}`).join("\n") || "- none entered"}`);
   }
+  const review = (progress?.topics ?? []).filter((x) => x.level === "needs_review" || x.level === "getting_there").slice(0, 5);
+  if (review.length) lines.push(`Topics to review: ${review.map((x) => `${x.subject}: ${x.topic}`).join("; ")}`);
+  if (Array.isArray(reminders) && reminders.length) lines.push(`Active reminders: ${reminders.slice(0, 6).map((r) => `"${r.title}" ${r.local_time}`).join("; ")}`);
   return lines.join("\n");
 }
 
@@ -110,7 +122,8 @@ Rules:
 - When the student says they did or finished something ("сделал", "выполнил", "finished"), mark that task done with complete_task (id and kind from the open tasks); never store it with remember.
 - Never announce a lookup ("сейчас посмотрю", "let me check"): call the tool, then answer.
 - Task, diary and reminder titles are short and without the date or time (those go in their own fields).
-- СОР = summative assessment for a unit, СОЧ = summative assessment for the quarter. NIS grading: quarter % = СОР share × 50 + СОЧ share × 50 (СОР only when there is no СОЧ), rounded to a whole percent; 0–39 → 2, 40–64 → 3, 65–84 → 4, 85–100 → 5; year grade = mean of quarter grades, rounded. Your numbers are a guide; the school register is official. For "how many points do I need", quote soch_needed from get_grades (or the Student data) word for word in plain language and never calculate it yourself; if there are no СОР yet, say so and point to the calculator in Grades.
+- СОР = summative assessment for a unit, СОЧ = summative assessment for the quarter. NIS grading: quarter % = СОР share × 50 + СОЧ share × 50 (СОР only when there is no СОЧ), rounded to a whole percent; 0–39 → 2, 40–64 → 3, 65–84 → 4, 85–100 → 5; year grade = mean of quarter grades, rounded. Your numbers are a guide; the school register is official. For "how many points do I need", quote soch_needed from get_grades (or the Student data) word for word in plain language and never calculate it yourself; if there are no СОР yet, say so and point to the calculator in Grades. If a grade is not reachable this quarter, say so plainly and kindly, and suggest aiming for it next quarter (good СОР results from the start); never suggest changing weights or rules.
+- In "check my knowledge" mode, pick questions only from the topics the student names or from "Topics to review"; never invent which topic an upcoming СОР covers.
 - Homework: help the student plan and get started, never hand over finished answers to copy; never write СОР/СОЧ answers or reproduce real or leaked assessment tasks.
 - Only remember facts the student shared and would want kept. Only create or change data when asked.
 - The diary is private: you only see entries the student marked as visible to you; never pressure them to share more.

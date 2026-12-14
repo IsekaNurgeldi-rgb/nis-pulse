@@ -2,7 +2,7 @@
 import { ExternalLink, Pencil, Plus, Trash2, Users } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
-import { useState, useTransition, type ComponentProps } from "react";
+import { useState, useTransition } from "react";
 import { Button } from "@/components/ui/button";
 import { Alert, Badge } from "@/components/ui/card";
 import { Field, Input, Select } from "@/components/ui/field";
@@ -217,11 +217,3 @@ export function HomeTaskRow({ task, dueLabel, overdue }: { task: TaskView; dueLa
   );
 }
 
-/** Applies a filter form as soon as a select changes (no extra button). */
-export function AutoSubmitForm({ children, ...props }: ComponentProps<"form">) {
-  return (
-    <form {...props} onChange={(e) => { if ((e.target as HTMLElement).tagName === "SELECT") e.currentTarget.requestSubmit(); }}>
-      {children}
-    </form>
-  );
-}

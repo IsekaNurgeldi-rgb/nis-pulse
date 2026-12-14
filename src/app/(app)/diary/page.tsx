@@ -2,6 +2,7 @@ import { Bell, ChevronLeft, ChevronRight, NotebookPen, Search } from "lucide-rea
 import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getLocale, getTranslations } from "next-intl/server";
+import { AutoSubmitForm } from "@/components/ui/auto-submit-form";
 import { PageHeader } from "@/components/page-header";
 import { Badge, Card, EmptyState } from "@/components/ui/card";
 import { DeleteReminder, EntryCard, EntryForm, ReminderForm, type EntryView } from "@/features/diary/diary-ui";
@@ -130,7 +131,7 @@ export default async function DiaryPage({ searchParams }: { searchParams: Promis
 
           <section className="flex flex-col gap-3">
             <h2 className="flex items-center gap-2 text-lg font-bold text-text"><NotebookPen className="size-5 text-accent-ink" aria-hidden />{t("notesTitle")}</h2>
-            <form action="/diary" className="flex flex-wrap gap-2">
+            <AutoSubmitForm action="/diary" className="flex flex-wrap gap-2">
               <input type="hidden" name="view" value={view} /><input type="hidden" name="date" value={anchor} />
               <div className="relative min-w-48 flex-1">
                 <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted" aria-hidden />
@@ -140,8 +141,8 @@ export default async function DiaryPage({ searchParams }: { searchParams: Promis
                 <option value="">{t("allCategories")}</option>
                 {categories.map((c) => <option key={c} value={c}>{c}</option>)}
               </select>
-              <button className="h-10 rounded-control bg-accent-soft px-3 text-sm font-semibold text-accent-ink">{t("apply")}</button>
-            </form>
+              <button className="sr-only">{t("apply")}</button>
+            </AutoSubmitForm>
             {(results ?? diary.undated).length === 0 ? (
               <Card><EmptyState icon={<NotebookPen className="size-6" aria-hidden />} title={searching ? t("noMatches") : t("noNotes")} description={searching ? undefined : t("noNotesDescription")} /></Card>
             ) : (

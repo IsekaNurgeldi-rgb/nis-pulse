@@ -1538,7 +1538,8 @@
     "noUpcoming": "No upcoming SAU or SAT",
     "prep": "prep {done}/{total}",
     "diary": "Diary",
-    "disclaimer": "The review is computed from your grades, tasks, focus and diary. Links between them are hints, not proof."
+    "disclaimer": "The review is computed from your grades, tasks, focus and diary. Links between them are hints, not proof.",
+    "doneMark": "done"
   },
   "academic": {
     "label": "School week",

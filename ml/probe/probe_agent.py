@@ -65,6 +65,11 @@ def call(messages, tools):
 
 WD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
 
+def when(d):
+    dd = datetime.date.fromisoformat(d); n = (dd - TODAY).days
+    rel = "today" if n == 0 else "tomorrow" if n == 1 else f"in {n} days" if n > 0 else f"{-n} days ago"
+    return f"{d} ({WD[dd.isoweekday() - 1]}, {rel})"
+
 def snapshot():
     """Same shape as studentSnapshot() in src/server/ai/agent.ts."""
     les = FAKE["get_schedule"]["weekly_lessons"]
@@ -73,14 +78,16 @@ def snapshot():
         d = TODAY + datetime.timedelta(days=n)
         ls = [l for l in les if l["weekday"] == d.isoweekday()]
         out.append(f"{label} {d.isoformat()} lessons: " + ("; ".join(f"{l['period']}. {l['start']}-{l['end']} {l['subject']}" for l in ls) or "none"))
-    out.append("СОР/СОЧ next 2 weeks: " + "; ".join(f"{a['kind']} {a['subject']} {a['date']}" + (f" {a['start']}" if a['start'] else "") for a in FAKE["get_schedule"]["assessments"]))
-    out.append("Open tasks (id, kind): " + "; ".join(f"\"{t['title']}\"" + (f" [{t['subject']}]" if t['subject'] else "") + (f" due {t['due']}" if t['due'] else "") + f" (id {t['id']}, {t['kind']})" for t in FAKE["get_tasks"]))
+    out.append("СОР/СОЧ next 2 weeks: " + "; ".join(f"{a['kind']} {a['subject']} {when(a['date'])}" + (f" at {a['start']}" if a['start'] else "") for a in FAKE["get_schedule"]["assessments"]))
+    out.append("Open tasks (id, kind): " + "; ".join(f"\"{t['title']}\"" + (f" [{t['subject']}]" if t['subject'] else "") + (f" due {when(t['due'])}" if t['due'] else "") + f" (id {t['id']}, {t['kind']})" for t in FAKE["get_tasks"]))
     g = []
     for s_ in FAKE["get_grades"]:
         q, v = sorted(s_["quarters"].items())[-1]
-        need = f", СОЧ needed: for 5 {v['soch_needed']['for_5']}, for 4 {v['soch_needed']['for_4']}" if v.get("soch_needed") else ""
-        g.append(f"{s_['subject']} Q{q} {v['percent']}% = {v['grade']} (target {s_['target']}){need}")
-    out.append("Grades: " + "; ".join(g))
+        need = f"; to finish the quarter with a 5 the СОЧ must be {v['soch_needed']['for_5']}; with a 4: {v['soch_needed']['for_4']}" if v.get("soch_needed") else ""
+        g.append(f"- {s_['subject']}: quarter {q} now {v['percent']}% = grade {v['grade']}, goal {s_['target']}{need}")
+    out.append("Grades:\n" + "\n".join(g))
+    out.append("Topics to review: " + "; ".join(f"{t['subject']}: {t['topic']}" for t in FAKE["get_study_progress"]["topics"]))
+    out.append("Active reminders: " + "; ".join(f"\"{r['title']}\" {r['local_time']}" for r in FAKE["list_reminders"]))
     return "\n".join(out)
 
 def run(mode, q):
