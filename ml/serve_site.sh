@@ -76,5 +76,26 @@ echo "Pulse AI is live on $SITE_URL through $URL"
 echo "Keep this window open. The Mac stays awake while it runs. Ctrl+C to stop."
 caffeinate -dimsu -w $$ &
 pids+=($!)
-# Re-register every 10 minutes in case the site lost the address.
-while true; do sleep 600 & wait $!; register || echo "Could not reach the site, will retry"; done
+# Every 2 minutes: check the tunnel (the proxy answers 401 without a token), re-register.
+# After a Mac sleep the quick tunnel dies; exit after 3 failures so the LaunchAgent
+# (KeepAlive) restarts the script with a new tunnel.
+HOST="${URL#https://}"
+tunnel_ok() {
+  # macOS caches NXDOMAIN for fresh trycloudflare names, so resolve via 1.1.1.1 too.
+  local code ip
+  code="$(curl -s -o /dev/null -m 20 -w '%{http_code}' "$URL/v1/models" || true)"
+  [ "$code" = "401" ] && return 0
+  ip="$(dig +short @1.1.1.1 "$HOST" A 2>/dev/null | grep -E '^[0-9.]+$' | head -1 || true)"
+  [ -n "$ip" ] || return 1
+  code="$(curl -s -o /dev/null -m 20 -w '%{http_code}' --resolve "$HOST:443:$ip" "$URL/v1/models" || true)"
+  [ "$code" = "401" ]
+}
+fails=0
+while true; do
+  sleep 120 & wait $!
+  if tunnel_ok; then fails=0; else
+    fails=$((fails + 1)); echo "Tunnel check failed ($fails/3)"
+    [ "$fails" -ge 3 ] && { echo "Tunnel is dead, exiting so it restarts with a new one"; exit 1; }
+  fi
+  register || echo "Could not reach the site, will retry"
+done
