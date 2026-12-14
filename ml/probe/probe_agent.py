@@ -4,7 +4,7 @@ with the site's exact system prompt and tools (agent-fixture.json, made by dump.
 tool results, the same way the site does (3 steps, last one without tools).
 Run on the Mac while ml/serve_site.sh is running:  python3 ml/probe/probe_agent.py > ml/probe/out.txt
 Nothing leaves the Mac; no real student data is used."""
-import json, sys, time, urllib.request, datetime, os
+import json, sys, time, urllib.request, datetime, os, re
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 URL = os.environ.get("PROBE_URL", "http://127.0.0.1:8080/v1/chat/completions")
@@ -19,8 +19,8 @@ FAKE = {
         "assessments": [{"kind": "СОР", "date": D(2), "start": "10:40", "subject": "Физика", "title": "СОР 3", "quarter": 2},
                         {"kind": "СОЧ", "date": D(9), "start": None, "subject": "Математика", "title": None, "quarter": 2}],
         "schedule_connected": True},
-    "get_grades": [{"subject": "Физика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 71, "grade": 4, "entries": ["СОР1 14/20", "СОР2 12/20"]}}},
-                   {"subject": "Математика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 88, "grade": 5, "entries": ["СОР1 18/20"]}}}],
+    "get_grades": [{"subject": "Физика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 65, "grade": 4, "entries": ["СОР 14/20", "СОР 12/20"], "soch_needed": {"for_5": "not reachable this quarter (best 4)", "for_4": "at least 65% of the СОЧ max"}}}},
+                   {"subject": "Математика", "target": 5, "year_grade": None, "quarters": {"2": {"percent": 90, "grade": 5, "entries": ["СОР 18/20"], "soch_needed": {"for_5": "at least 80% of the СОЧ max", "for_4": "at least 40% of the СОЧ max"}}}}],
     "get_tasks": [{"id": "11111111-1111-4111-8111-111111111111", "kind": "class", "title": "Упражнения 5-9", "subject": "Алгебра", "due": D(1)},
                   {"id": "22222222-2222-4222-8222-222222222222", "kind": "personal", "title": "Эссе по истории", "subject": None, "due": D(3)}],
     "list_diary": {"entries": [{"date": D(1), "time": "16:00", "kind": "event", "title": "Кружок робототехники", "done": False}], "hidden_private_entries": 1},
@@ -30,6 +30,8 @@ FAKE = {
 WRITE = {"create_task": {"created": True}, "complete_task": {"updated": True}, "remember": {"saved": True}, "forget": {"deleted": True},
          "create_diary_entry": {"created": True}, "set_reminder": {"created": True}, "add_assessment": {"added": True, "subject": "Химия"},
          "set_lesson": {"saved": True, "subject": "Физика"}, "remove_lesson": {"removed": True}}
+
+ANNOUNCE = re.compile(r"(посмотр|проверю|уточню|сначала|давай(те)? (я )?(посмотр|провер|узна)|қарап|тексерейін|let me (check|look|see)|i'?ll (check|look)|first,? i)", re.I)
 
 QUESTIONS = [
     ("chat", "привет, что ты умеешь?"),
@@ -61,15 +63,44 @@ def call(messages, tools):
     with urllib.request.urlopen(req, timeout=120) as r:
         return json.load(r)["choices"][0]["message"]
 
+WD = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"]
+
+def snapshot():
+    """Same shape as studentSnapshot() in src/server/ai/agent.ts."""
+    les = FAKE["get_schedule"]["weekly_lessons"]
+    out = ["Student data now (use it; call tools for other dates or details):"]
+    for label, n in (("Today", 0), ("Tomorrow", 1)):
+        d = TODAY + datetime.timedelta(days=n)
+        ls = [l for l in les if l["weekday"] == d.isoweekday()]
+        out.append(f"{label} {d.isoformat()} lessons: " + ("; ".join(f"{l['period']}. {l['start']}-{l['end']} {l['subject']}" for l in ls) or "none"))
+    out.append("СОР/СОЧ next 2 weeks: " + "; ".join(f"{a['kind']} {a['subject']} {a['date']}" + (f" {a['start']}" if a['start'] else "") for a in FAKE["get_schedule"]["assessments"]))
+    out.append("Open tasks (id, kind): " + "; ".join(f"\"{t['title']}\"" + (f" [{t['subject']}]" if t['subject'] else "") + (f" due {t['due']}" if t['due'] else "") + f" (id {t['id']}, {t['kind']})" for t in FAKE["get_tasks"]))
+    g = []
+    for s_ in FAKE["get_grades"]:
+        q, v = sorted(s_["quarters"].items())[-1]
+        need = f", СОЧ needed: for 5 {v['soch_needed']['for_5']}, for 4 {v['soch_needed']['for_4']}" if v.get("soch_needed") else ""
+        g.append(f"{s_['subject']} Q{q} {v['percent']}% = {v['grade']} (target {s_['target']}){need}")
+    out.append("Grades: " + "; ".join(g))
+    return "\n".join(out)
+
 def run(mode, q):
-    ctx = f"Today is {TODAY.isoformat()} (weekday {TODAY.isoweekday()}, 1 = Monday), time zone Asia/Almaty.\nRemembered facts (id: fact):\n- none yet"
+    days = []
+    for i in range(8):
+        d = TODAY + datetime.timedelta(days=i)
+        days.append(f"{'today' if i == 0 else 'tomorrow' if i == 1 else 'then'} {d.isoformat()} = {WD[d.isoweekday() - 1]} (weekday {d.isoweekday()})")
+    ctx = f"Dates: {'; '.join(days)}.\nTime zone Asia/Almaty.\nRemembered facts (id: fact):\n- none yet\n\n{snapshot()}"
     msgs = [{"role": "system", "content": FIX["prompts"][mode] + "\n\n" + ctx}, {"role": "user", "content": q}]
     t0, calls = time.time(), []
     for step in range(3):
         m = call(msgs, None if step == 2 else FIX["tools"])
         tcs = m.get("tool_calls") or []
+        text = (m.get("content") or "").strip()
+        if not tcs and step < 2 and ANNOUNCE.search(text) and len(text) <= 220 and not re.search(r"\d{1,2}[:.]\d{2}", text):
+            calls.append("(retry after announcement)")
+            msgs += [{"role": "assistant", "content": text}, {"role": "user", "content": "Do not announce it. Use the student data above or call the tool now, then give the actual answer."}]
+            continue
         if not tcs:
-            return (m.get("content") or "").strip(), calls, time.time() - t0
+            return text, calls, time.time() - t0
         msgs.append({"role": "assistant", "content": m.get("content"), "tool_calls": tcs})
         for i, c in enumerate(tcs):
             name, args = c["function"]["name"], c["function"].get("arguments") or "{}"

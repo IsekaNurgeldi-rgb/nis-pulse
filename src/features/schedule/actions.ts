@@ -9,6 +9,7 @@ import { getSession } from "@/server/session";
 import { personalAssessmentSchema, personalLessonSchema, type PersonalAssessmentInput, type PersonalLessonInput } from "./schema";
 
 export type ActionResult = { ok: true } | { ok: false; error: string };
+const SLOT = z.object({ weekday: z.number().int().min(1).max(7), period: z.number().int().min(0).max(15) });
 async function uid() {
   return (await getSession())?.user.id ?? null;
 }
@@ -34,8 +35,7 @@ export async function savePersonalLesson(input: PersonalLessonInput): Promise<Ac
 export async function removeLesson(weekday: number, period: number): Promise<ActionResult> {
   const userId = await uid();
   if (!userId) return { ok: false, error: "unauthorized" };
-  const slot = z.object({ weekday: z.number().int().min(1).max(7), period: z.number().int().min(0).max(15) }).safeParse({ weekday, period });
-  if (!slot.success) return { ok: false, error: "invalid" };
+  if (!SLOT.safeParse({ weekday, period }).success) return { ok: false, error: "invalid" };
   await withUser(userId, (tx) => clearSlot(tx, userId, weekday, period));
   return done();
 }
@@ -44,7 +44,7 @@ export async function removeLesson(weekday: number, period: number): Promise<Act
 export async function resetLesson(weekday: number, period: number): Promise<ActionResult> {
   const userId = await uid();
   if (!userId) return { ok: false, error: "unauthorized" };
-  if (![weekday, period].every(Number.isInteger)) return { ok: false, error: "invalid" };
+  if (!SLOT.safeParse({ weekday, period }).success) return { ok: false, error: "invalid" };
   await withUser(userId, (tx) =>
     tx.delete(personalLessons).where(and(eq(personalLessons.userId, userId), eq(personalLessons.weekday, weekday), eq(personalLessons.period, period))),
   );

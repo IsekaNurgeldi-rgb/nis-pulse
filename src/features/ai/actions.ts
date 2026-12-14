@@ -39,6 +39,8 @@ export async function sendMessage(conversationId: string | null, text: string, m
       const [c] = await tx.insert(aiConversations).values({ userId, title: body.slice(0, 80) }).returning({ id: aiConversations.id });
       id = c.id;
     }
+    // Saved before the model runs, so parallel sends count toward the hourly limit.
+    await tx.insert(aiMessages).values({ conversationId: id, userId, role: "user", text: body });
     return { id };
   });
   if ("error" in pre) return { ok: false, error: pre.error! };
@@ -59,13 +61,11 @@ export async function sendMessage(conversationId: string | null, text: string, m
     todaySchedule.assessments.length > 0,
   );
   if (!result.ok) {
-    // Keep the student's message so nothing they typed is lost.
-    await withUser(userId, (tx) => tx.insert(aiMessages).values({ conversationId: pre.id, userId, role: "user", text: body }));
+    // The student's message is already saved, so nothing they typed is lost.
     revalidatePath("/ai");
     return { ok: false, error: result.error, conversationId: pre.id };
   }
   await withUser(userId, async (tx) => {
-    await tx.insert(aiMessages).values({ conversationId: pre.id, userId, role: "user", text: body });
     await tx.insert(aiMessages).values({ conversationId: pre.id, userId, role: "assistant", text: result.text.slice(0, 20000), toolsUsed: result.toolsUsed });
     await tx.update(aiConversations).set({ updatedAt: new Date() }).where(eq(aiConversations.id, pre.id));
   });

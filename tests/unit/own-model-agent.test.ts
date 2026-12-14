@@ -84,7 +84,8 @@ describe("Pulse agent on our own model", () => {
     const { runTurn } = await import("@/server/ai/agent");
     const r = await runTurn(ctx, "conv", "расписание");
     expect(r.ok).toBe(true);
-    expect(runTool).not.toHaveBeenCalled();
+    // Only the three snapshot reads before the model runs; the malformed call itself never runs.
+    expect(runTool).toHaveBeenCalledTimes(3);
   });
 });
 
@@ -122,5 +123,18 @@ describe("looksDegenerate", () => {
     const { looksDegenerate } = await import("@/server/ai/agent");
     expect(looksDegenerate("Так не могу. " + "Чужие оценки, дневники и настройки школы. ".repeat(20))).toBe(true);
     expect(looksDegenerate("Завтра у тебя алгебра и физика. Перед СОРом по физике повтори законы Ньютона и реши пару задач, а вечером ляг пораньше: так ты лучше запомнишь материал и спокойно напишешь работу.")).toBe(false);
+  });
+});
+
+describe("own model announcements", () => {
+  it("spots a promise to look something up", async () => {
+    const { looksLikeAnnouncement } = await import("@/server/ai/agent");
+    expect(looksLikeAnnouncement("Давайте посмотрю, что у тебя запланировано на сегодня.")).toBe(true);
+    expect(looksLikeAnnouncement("Сначала посмотрю, что уже запланировано у тебя на завтра (понедельник).")).toBe(true);
+    expect(looksLikeAnnouncement("Завтра у тебя физика в 08:50.")).toBe(false);
+  });
+  it("lists exact weekdays", async () => {
+    const { calendarNote } = await import("@/server/ai/agent");
+    expect(calendarNote("2026-12-14")).toContain("tomorrow 2026-12-15 = Tuesday");
   });
 });

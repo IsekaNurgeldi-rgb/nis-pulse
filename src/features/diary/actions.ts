@@ -125,7 +125,7 @@ export async function acknowledgeReminder(id: string): Promise<Result> {
 /** Reminders due within the next `hours` (used by the in-browser scheduler). */
 export async function upcomingReminders(hours = 24): Promise<{ id: string; title: string; description: string | null; at: string; sound: boolean }[]> {
   const c = await ctx();
-  if (!c) return [];
+  if (!c || !Number.isInteger(hours) || hours < 1 || hours > 168) return [];
   const rows = await withUser(c.userId, (tx) =>
     tx.select().from(reminders).where(and(eq(reminders.userId, c.userId), isNull(reminders.doneAt), lte(reminders.remindAt, new Date(Date.now() + hours * 3600_000)))).limit(50),
   );

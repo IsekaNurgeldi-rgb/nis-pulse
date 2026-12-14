@@ -239,7 +239,8 @@
       "emptyDescription": "Load it from one screenshot or a sheet link: we read it for free, you check and save.",
       "noLessons": "No lessons today.",
       "noLessonsTomorrow": "No lessons tomorrow.",
-      "upload": "Load schedule"
+      "upload": "Load schedule",
+      "noLessonsNext": "No lessons today. Next up — {day}:"
     },
     "goals": {
       "title": "My goals",
@@ -641,7 +642,9 @@
       "unauthorized": "Your session has ended. Please sign in again.",
       "network": "Can’t reach the server.",
       "generic": "Couldn’t save."
-    }
+    },
+    "edit": "Edit",
+    "editTitle": "Edit task"
   },
   "schoolAdmin": {
     "title": "School management",

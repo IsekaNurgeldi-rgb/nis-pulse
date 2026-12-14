@@ -10,6 +10,7 @@ import { getDiary, getReminders } from "@/server/diary";
 import { academicYearStart } from "@/lib/academic-year";
 import { addDays, localDate } from "@/lib/dates";
 import { getGrades } from "@/server/grades";
+import { requiredSoch } from "@/lib/grades/nis";
 import { getClassSchedule } from "@/server/schedule";
 import { getTasks } from "@/server/tasks";
 import { searchKnowledge, searchMaterials } from "@/server/knowledge";
@@ -18,10 +19,22 @@ import { masteryLevel } from "@/lib/mentor/mastery";
 
 export type ToolContext = { userId: string; classId: string | null; locale: string; timeZone: string; grade?: number | null; personalization?: boolean };
 
+/** Minimum СОЧ result (% of its max) for a 5 and a 4, from the СОР entered. */
+function sochNeeded(entries: { kind: "sor" | "soch"; score: number; maxScore: number }[]) {
+  const out: Record<string, string> = {};
+  for (const mark of [5, 4] as const) {
+    const r = requiredSoch(entries, 100, mark);
+    out[`for_${mark}`] = r.status === "needs" ? `at least ${r.percentOfMax}% of the СОЧ max` : r.status === "reached" ? "already secured" : r.status === "impossible" ? `not reachable this quarter (best ${r.best})` : "no СОР yet";
+  }
+  return out;
+}
+
 const NO_PERSONALIZATION = { error: "The student turned off personalization: do not use their grades or progress. Help in general terms." };
 
 const isoDate = z.iso.date();
 const hhmm = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+/** Small models send "" for "no value": treat it as null. */
+const opt = <T extends z.ZodType>(t: T) => z.preprocess((v) => (v === "" ? null : v), t.nullable());
 
 /** Finds the student's subject by a name in any language or a close spelling. */
 async function findSubject(ctx: ToolContext, name: string) {
@@ -73,7 +86,7 @@ const TOOLS = {
     },
   },
   get_grades: {
-    description: "Get the student's own entered СОР/СОЧ scores and computed quarter/year grades for this academic year (official NIS formula).",
+    description: "Get the student's own entered СОР/СОЧ scores and computed quarter/year grades for this academic year (official NIS formula). For quarters without a СОЧ yet, soch_needed says exactly what СОЧ result gives a 5 or a 4: quote it, never calculate grades yourself.",
     schema: z.object({}),
     input_schema: { type: "object", properties: {}, additionalProperties: false },
     async run(ctx: ToolContext) {
@@ -84,7 +97,18 @@ const TOOLS = {
         target: g.target,
         year_grade: g.year,
         quarters: Object.fromEntries(
-          Object.entries(g.quarters).map(([q, v]) => [q, { percent: v.result?.percent ?? null, grade: v.result?.mark ?? null, entries: v.entries.map((e) => `${e.kind === "sor" ? "СОР" : "СОЧ"} ${e.score}/${e.maxScore}${e.title ? ` (${e.title})` : ""}`) }]),
+          Object.entries(g.quarters)
+            .filter(([, v]) => v.entries.length > 0)
+            .map(([q, v]) => [
+              q,
+              {
+                percent: v.result?.percent ?? null,
+                grade: v.result?.mark ?? null,
+                entries: v.entries.map((e) => `${e.kind === "sor" ? "СОР" : "СОЧ"} ${e.score}/${e.maxScore}${e.title ? ` (${e.title})` : ""}`),
+                // Exact, by the official formula: the model must quote this, never compute it.
+                ...(v.entries.some((e) => e.kind === "soch") ? {} : { soch_needed: sochNeeded(v.entries) }),
+              },
+            ]),
         ),
       }));
     },
@@ -100,7 +124,7 @@ const TOOLS = {
   },
   create_task: {
     description: "Create a personal task for the student. Only when the student asks for it.",
-    schema: z.object({ title: z.string().trim().min(1).max(200), due_date: isoDate.nullable() }),
+    schema: z.object({ title: z.string().trim().min(1).max(200), due_date: opt(isoDate) }),
     input_schema: {
       type: "object",
       properties: { title: { type: "string" }, due_date: { type: ["string", "null"], format: "date" } },
@@ -137,7 +161,7 @@ const TOOLS = {
   },
   add_assessment: {
     description: "Add a СОР or СОЧ to the student's own schedule (only for them). Only when the student asks. Subject name in any language.",
-    schema: z.object({ subject: z.string().trim().min(1).max(80), kind: z.enum(["sor", "soch"]), date: isoDate, time: hhmm.nullable(), title: z.string().trim().max(200).nullable() }),
+    schema: z.object({ subject: z.string().trim().min(1).max(80), kind: z.enum(["sor", "soch"]), date: isoDate, time: opt(hhmm), title: opt(z.string().trim().max(200)) }),
     input_schema: {
       type: "object",
       properties: { subject: { type: "string" }, kind: { type: "string", enum: ["sor", "soch"], description: "sor = СОР, soch = СОЧ" }, date: { type: "string", format: "date" }, time: { type: ["string", "null"], description: "HH:MM or null" }, title: { type: ["string", "null"] } },
@@ -154,7 +178,7 @@ const TOOLS = {
   set_lesson: {
     description: "Put a lesson into the student's own weekly schedule (weekday 1 = Monday, period = lesson number). Replaces what was in that slot, for this student only. Only when the student asks.",
     schema: z
-      .object({ weekday: z.number().int().min(1).max(7), period: z.number().int().min(0).max(15), subject: z.string().trim().min(1).max(80), start: hhmm, end: hhmm, room: z.string().trim().max(40).nullable() })
+      .object({ weekday: z.number().int().min(1).max(7), period: z.number().int().min(0).max(15), subject: z.string().trim().min(1).max(80), start: hhmm, end: hhmm, room: opt(z.string().trim().max(40)) })
       .refine((v) => v.end > v.start, { message: "end must be after start" }),
     input_schema: {
       type: "object",
@@ -217,7 +241,7 @@ const TOOLS = {
   },
   create_diary_entry: {
     description: "Create a diary entry (event, todo or note) when the student asks, optionally with a reminder N minutes before (for entries without time the reference time is 18:00). Use the student's local date/time.",
-    schema: z.object({ kind: z.enum(["event", "todo", "note"]), title: z.string().trim().min(1).max(200), date: isoDate.nullable(), time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/).nullable(), remind_minutes_before: z.number().int().min(0).max(10080).nullable() }),
+    schema: z.object({ kind: z.enum(["event", "todo", "note"]), title: z.string().trim().min(1).max(200), date: opt(isoDate), time: opt(hhmm), remind_minutes_before: opt(z.number().int().min(0).max(10080)) }),
     input_schema: {
       type: "object",
       properties: { kind: { type: "string", enum: ["event", "todo", "note"] }, title: { type: "string" }, date: { type: ["string", "null"], format: "date" }, time: { type: ["string", "null"], description: "HH:MM" }, remind_minutes_before: { type: ["integer", "null"] } },
@@ -252,7 +276,7 @@ const TOOLS = {
   },
   set_reminder: {
     description: "Create a reminder (reminder_id null) or move an existing one to a new local date and time. Only when the student asks.",
-    schema: z.object({ reminder_id: z.uuid().nullable(), title: z.string().trim().min(1).max(200), date: isoDate, time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), recurrence: z.enum(["none", "daily", "weekly", "monthly"]) }),
+    schema: z.object({ reminder_id: opt(z.uuid()), title: z.string().trim().min(1).max(200), date: isoDate, time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/), recurrence: z.enum(["none", "daily", "weekly", "monthly"]) }),
     input_schema: {
       type: "object",
       properties: { reminder_id: { type: ["string", "null"] }, title: { type: "string" }, date: { type: "string", format: "date" }, time: { type: "string", description: "HH:MM" }, recurrence: { type: "string", enum: ["none", "daily", "weekly", "monthly"] } },
