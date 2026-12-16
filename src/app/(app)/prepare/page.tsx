@@ -1,5 +1,6 @@
 import { BookOpen, CalendarClock, GraduationCap } from "lucide-react";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { getLocale, getTranslations } from "next-intl/server";
 import { PageHeader } from "@/components/page-header";
 import { Card, EmptyState } from "@/components/ui/card";
@@ -46,7 +47,7 @@ export default async function PreparePage({ searchParams }: { searchParams: Prom
       <section className="mb-8">
         <h2 className="mb-3 flex items-center gap-2 text-lg font-bold text-text"><CalendarClock className="size-5 text-accent-ink" aria-hidden />{t("upcoming")}</h2>
         {items.length === 0 ? (
-          <Card><EmptyState icon={<GraduationCap className="size-6" aria-hidden />} title={t("noUpcoming")} description={t("noUpcomingDescription")} /></Card>
+          <Card><EmptyState icon={<GraduationCap className="size-6" aria-hidden />} title={t("noUpcoming")} description={t("noUpcomingDescription")} action={<Link href="/schedule?edit=1" className="inline-flex h-10 items-center gap-1.5 rounded-control bg-accent px-4 text-sm font-semibold text-on-accent">{t("addOwn")}</Link>} /></Card>
         ) : (
           <Card><UpcomingAssessments items={items} calendar={calendar} timeZone={tz} serverNow={now.getTime()} limit={30} /></Card>
         )}
