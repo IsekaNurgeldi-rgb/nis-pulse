@@ -5,6 +5,7 @@
  * Skipped when DATABASE_OWNER_URL is not set (e.g. local builds).
  */
 import { Pool } from "pg";
+import { copyDatabase } from "./copy-db";
 import { runMigrations } from "../src/db/migrate";
 import { seedReferenceData } from "../src/db/seed";
 import { seedDefaultCalendar } from "../src/db/seed-calendar";
@@ -34,6 +35,15 @@ try {
   await pool.end();
 }
 await runMigrations(ownerUrl);
+// Region move: with DB_COPY_FROM_OLD=1 and the old database connected under the
+// OLD_ prefix, copy all its rows once into this (still empty) database.
+if (process.env.DB_COPY_FROM_OLD === "1") {
+  const oldUrl = process.env.OLD_DATABASE_URL_UNPOOLED || process.env.OLD_POSTGRES_URL_NON_POOLING;
+  if (!oldUrl) throw new Error("DB_COPY_FROM_OLD=1 but the old database URL is not set");
+  if (new URL(oldUrl).host === new URL(ownerUrl).host) throw new Error("copy-db: old and new database are the same");
+  const copied = await copyDatabase(oldUrl, ownerUrl);
+  if (copied) console.log(`deploy-db: copied ${copied.rows} rows from ${copied.tables} tables of the old database`);
+}
 const schools = await seedReferenceData(ownerUrl);
 console.log(`deploy-db: role ok, migrations applied, ${schools} schools seeded`);
 // Demo student (public login on the start page). Never blocks a deploy.
